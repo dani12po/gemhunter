@@ -1,0 +1,23 @@
+# GEM HUNTER — Implementation Status
+
+Master plan: 10 fase (lihat `GEM_HUNTER_UPGRADE_PROMPT_PACK/prompts/00_MASTER_ORCHESTRATOR.md`).
+Diperbarui oleh setiap fase. Status: DONE / PARTIAL / PENDING / BLOCKED.
+
+| Fase | Prompt | Status | Laporan | Catatan |
+|---|---|---|---|---|
+| 01 | REPOSITORY_AUDIT | **DONE** | `docs/reports/PHASE-01-AUDIT.md`, `-FEATURE-MATRIX.md`, `-SECURITY-FINDINGS.md`, `-UI-REVIEW.md` | Audit-only; 2 temuan CRITICAL (Burn LP, lockLpTokens); tsc & build PASS; lint BLOCKED (ESLint tidak di-setup); 134 vulns. |
+| 02 | PRODUCT_ARCHITECTURE | PENDING | — | Input keputusan tersedia di bagian akhir PHASE-01-AUDIT.md |
+| 03 | UI_UX_REDESIGN | PENDING | — | Baseline visual: dark `#1a1a1a` + amber `#f5a623` (lihat UI-REVIEW) |
+| 04 | MULTICHAIN_ENGINES | PENDING | — | Saat ini Solana-only; klaim "Base" tidak ada implementasinya |
+| 05 | NATIVE_AI_INTELLIGENCE | PENDING | — | Belum ada komponen AI sama sekali |
+| 06 | ONCHAIN_SUBSCRIPTIONS_ECONOMICS | PENDING | — | Platform fee 0.5% (swap) & 0.10–0.16 SOL (create token) → wallet hardcode `GFK2...` |
+| 07 | MCP_AGENT_PLATFORM | PENDING | — | — |
+| 08 | SECURITY_REDTEAM | PENDING | — | Temuan fase 01 jadi input awal (SEC-01..SEC-20) |
+| 09 | DOCUMENTATION_DELIVERY | PENDING | — | README saat ini mengandung klaim tidak akurat (multi-chain, notifikasi ≥70, default devnet) |
+| 10 | FINAL_RELEASE_GATE | PENDING | — | — |
+
+## Blocker lintas fase (dari audit 01)
+1. **SEC-01 (CRITICAL)**: `/burn-liquidity` membakar token apa pun (isLPToken selalu true, decimals 6 hardcode, mock-token button di produksi). Wajib diperbaiki/dihapus sebelum rilis apa pun.
+2. **SEC-02 (CRITICAL)**: `lockLpTokens` mengirim LP ke PDA SystemProgram — dana tidak dapat ditarik. Hapus/replace dengan lock program nyata.
+3. Install rusak di Windows dengan scripts aktif (`@stellar/stellar-sdk` postinstall) — perlu pruning `wallet-adapter-wallets` (SEC-06).
+4. Tidak ada test/CI sama sekali — fase 02 harus menambah harness test sebelum refactor besar.
