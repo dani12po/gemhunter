@@ -95,12 +95,14 @@ export function buildWalletSummaryPrompt(
   tokenCount: number,
   totalValueUsd: number
 ): string {
-  const safeAddress = InputSanitizer.sanitize(walletAddress, 100);
+  // walletAddress is accepted for API compatibility but is NOT embedded in the prompt —
+  // wallet addresses are quota keys only and are never forwarded to the inference model.
+  void walletAddress;
 
   return [
     SYSTEM_INSTRUCTION,
     '',
-    `Wallet: ${safeAddress}`,
+    'Portfolio summary for the requested wallet:',
     `Token count: ${tokenCount}`,
     `Estimated total value: $${totalValueUsd.toFixed(2)} USD`,
     '',
