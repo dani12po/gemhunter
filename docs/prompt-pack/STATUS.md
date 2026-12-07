@@ -20,7 +20,7 @@ Catatan baseline:
 
 | Fase | Status | Commit |
 |---|---|---|
-| 01 SECURITY_HOTFIX | PARTIAL (T1+T2 DONE, T3-T5 pending) | TBD |
+| 01 SECURITY_HOTFIX | **DONE** | T1+T2: c96d7cd / T3+T4+T5: 6b6662c |
 | 02 FOUNDATION_TOOLING | PENDING | |
 | 03 DESIGN_SYSTEM | PENDING | |
 | 04 APP_SHELL_ROUTING | PENDING | |
@@ -57,4 +57,27 @@ Catatan baseline:
 
 ## Backlog (temuan di luar scope fase berjalan)
 
-- T3-T5 dari PROMPT-01 (open proxy inference, upload validasi, console.log cleanup) — dikerjakan di langkah berikutnya
+- GH-F05: polling 15 detik + cache-buster di useScanner → fase 06
+- GH-F03: narrative detection substring → fase 06
+- create-token console.error handler → fase 09
+
+## T3+T4+T5 Summary (selesai — commit 6b6662c)
+
+### T3 — /api/ai/inference bukan open proxy (GH-S04)
+- `src/lib/ai/ollamaServer.ts` dibuat: callOllama(prompt, maxTokens, signal) — validasi ≤8000, clamp 1–1024, no prompt log
+- `src/lib/log.ts` dibuat: debug(no-op prod)/info/error tanpa user data
+- `src/app/api/ai/inference/route.ts`: POST→405, GET→{available} + rate-limit 10/mnt/IP
+- `src/app/api/ai/analyze/route.ts`: import callOllama; quota dari proof.sub; PromptTooLongError→400
+
+### T4 — /api/upload (GH-S05)
+- `src/app/api/upload/route.ts` rewrite: wajib Bearer proof, magic-bytes (PNG/JPEG/GIF/WEBP), zod schema, rate-limit per sub+IP, error generik, filename sanitize
+- `src/app/create-token/page.tsx`: getAuthProof() + proofCacheRef + Bearer header ke /api/upload
+
+### T5 — Higiene (GH-S11)
+- 0 console.log di src/ non-test (liquidity/page.tsx, raydium.ts, useScanner.ts → diganti log.debug atau dihapus)
+- useScanner.ts: localStorage schema v1 guard (R7)
+
+### Quality Gate (T3+T4+T5)
+- tsc: 0 error
+- vitest: 119/119 (dari 109 → +10 tes baru)
+- build: PASS
