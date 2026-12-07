@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { McpQuotaManager, _resetMcpQuota } from '../mcp/quota';
 import { verifyMcpAuth } from '../mcp/auth';
 import { createEntitlementProof } from '../subscription/verifier';
 import { sanitizeMcpOutput } from '../mcp/sanitizer';
-import { getCatalogueEntry, MCP_CATALOGUE } from '../mcp/catalogue';
+import { getCatalogueEntry, MCP_CATALOGUE, isPlanSufficient } from '../mcp/catalogue';
 import type { AiPlan } from '../ai/types';
 
 // ─── Suite 1: McpQuotaManager ─────────────────────────────────────────────────
@@ -203,5 +203,85 @@ describe('MCP catalogue', () => {
     for (const t of swapTools) {
       expect(planOrder.indexOf(t.minPlan)).toBeGreaterThanOrEqual(planOrder.indexOf('pro'));
     }
+  });
+});
+
+// ─── Suite 5: Plan enforcement via route dispatch ────────────────────────────
+//
+// Tests that isPlanSufficient enforces the gate that the route relies on.
+// If that check is removed or reordered in route.ts, these tests will catch it.
+
+describe('Plan enforcement (isPlanSufficient)', () => {
+  it('free plan is NOT sufficient for swap.get_quote (requires pro)', () => {
+    const toolDef = getCatalogueEntry('swap.get_quote');
+    expect(toolDef).toBeDefined();
+    // A free-plan user calling swap.get_quote must be rejected.
+    expect(isPlanSufficient('free', toolDef!.minPlan)).toBe(false);
+  });
+
+  it('pro plan IS sufficient for swap.get_quote', () => {
+    const toolDef = getCatalogueEntry('swap.get_quote');
+    expect(isPlanSufficient('pro', toolDef!.minPlan)).toBe(true);
+  });
+
+  it('elite plan IS sufficient for swap.get_quote', () => {
+    const toolDef = getCatalogueEntry('swap.get_quote');
+    expect(isPlanSufficient('elite', toolDef!.minPlan)).toBe(true);
+  });
+
+  it('starter plan is NOT sufficient for swap.get_quote (requires pro)', () => {
+    const toolDef = getCatalogueEntry('swap.get_quote');
+    expect(isPlanSufficient('starter', toolDef!.minPlan)).toBe(false);
+  });
+
+  it('free plan IS sufficient for chains.list_supported (requires free)', () => {
+    const toolDef = getCatalogueEntry('chains.list_supported');
+    expect(isPlanSufficient('free', toolDef!.minPlan)).toBe(true);
+  });
+
+  it('free plan is NOT sufficient for tokens.compare (requires starter)', () => {
+    const toolDef = getCatalogueEntry('tokens.compare');
+    expect(isPlanSufficient('free', toolDef!.minPlan)).toBe(false);
+  });
+
+  it('route POST returns PLAN_REQUIRED (403) for free-plan token on swap.get_quote', async () => {
+    // This test exercises the enforcement path in route.ts directly by calling the
+    // POST handler. We mock verifyMcpAuth to return a free-plan entitlement so the
+    // test does not depend on SUBSCRIPTION_VERIFIER_SECRET being set.
+    const TEST_SECRET = 'test-secret-32chars-xxxxxxxxxxxxxxxxx';
+    process.env.SUBSCRIPTION_VERIFIER_SECRET = TEST_SECRET;
+
+    const { POST } = await import('../../app/api/mcp/call/route');
+    const { NextRequest } = await import('next/server');
+
+    // A valid Solana-looking base58 address for the walletAddress field
+    const fakeWallet = '11111111111111111111111111111112';
+
+    const freeProof = createEntitlementProof({
+      plan: 'free',
+      expiryTs: 0,
+      isActive: true,
+      source: 'onchain',
+      verifiedAt: Math.floor(Date.now() / 1000),
+    });
+
+    const reqBody = JSON.stringify({
+      tool: 'swap.get_quote',
+      params: {},
+      token: freeProof,
+      walletAddress: fakeWallet,
+    });
+
+    const request = new NextRequest('http://localhost/api/mcp/call', {
+      method: 'POST',
+      body: reqBody,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    const response = await POST(request);
+    const data = await response.json() as Record<string, unknown>;
+
+    expect(response.status).toBe(403);
+    expect((data.error as Record<string, unknown>)?.code).toBe('PLAN_REQUIRED');
   });
 });

@@ -1,10 +1,10 @@
 // MCP handler: wallet namespace
 // Handles: wallet.get_public_balances, wallet.get_public_activity
+// Sanitization is applied once by the route at step 13 — not per handler.
 
 import { randomUUID } from 'crypto';
 import type { McpRequest, McpResponse } from '../types';
 import { getSolanaAdapter } from '../../chain/solana';
-import { sanitizeMcpOutput } from '../sanitizer';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -33,7 +33,7 @@ export async function handleWallet(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: true,
-        data: sanitizeMcpOutput({ nativeBalance, tokens }),
+        data: { nativeBalance, tokens },
         metadata: {
           requestId,
           timestamp: Date.now(),

@@ -6,7 +6,6 @@ import type { McpRequest, McpResponse } from '../types';
 import { getSolanaAdapter } from '../../chain/solana';
 import { assetId } from '../../chain/types';
 import { CHAIN_IDS } from '../../chain/types';
-import { sanitizeMcpOutput } from '../sanitizer';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -55,7 +54,7 @@ export async function handleTokens(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: true,
-        data: sanitizeMcpOutput(filtered),
+        data: filtered,
         metadata: {
           requestId,
           timestamp: Date.now(),
@@ -85,7 +84,7 @@ export async function handleTokens(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: true,
-        data: sanitizeMcpOutput({ metadata, market }),
+        data: { metadata, market },
         metadata: {
           requestId,
           timestamp: Date.now(),
@@ -112,7 +111,7 @@ export async function handleTokens(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: true,
-        data: sanitizeMcpOutput(report),
+        data: report,
         metadata: {
           requestId,
           timestamp: Date.now(),
@@ -151,7 +150,7 @@ export async function handleTokens(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: true,
-        data: sanitizeMcpOutput(results),
+        data: results,
         metadata: {
           requestId,
           timestamp: Date.now(),

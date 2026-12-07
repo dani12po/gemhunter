@@ -1,10 +1,10 @@
 // MCP handler: scanner namespace
 // Handles: scanner.get_new_pairs, scanner.create_filter_preview
+// Sanitization is applied once by the route at step 13 — not per handler.
 
 import { randomUUID } from 'crypto';
 import type { McpRequest, McpResponse } from '../types';
 import { getSolanaAdapter } from '../../chain/solana';
-import { sanitizeMcpOutput } from '../sanitizer';
 
 export async function handleScanner(req: McpRequest): Promise<McpResponse> {
   const requestId = randomUUID();
@@ -25,7 +25,7 @@ export async function handleScanner(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: true,
-        data: sanitizeMcpOutput(pairs),
+        data: pairs,
         metadata: {
           requestId,
           timestamp: Date.now(),
@@ -89,7 +89,7 @@ export async function handleScanner(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: true,
-        data: sanitizeMcpOutput(pairs),
+        data: pairs,
         metadata: {
           requestId,
           timestamp: Date.now(),

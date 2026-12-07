@@ -3,8 +3,19 @@
 
 import { randomUUID } from 'crypto';
 import type { McpRequest, McpResponse } from '../types';
+import type { AiPlan } from '../../ai/types';
 import { mcpQuotaManager } from '../quota';
 import { checkQuota } from '../../ai/rateLimiter';
+
+// Daily AI request limits per plan (mirrors DAILY_QUOTAS in rateLimiter.ts).
+// Defined here as a lookup table so get_quota can return the fixed daily cap,
+// not the current remaining count (which decreases through the day).
+const AI_DAILY_LIMITS: Record<AiPlan, number> = {
+  free: 3,
+  starter: 20,
+  pro: 100,
+  elite: 400,
+};
 
 export async function handleSubscription(req: McpRequest): Promise<McpResponse> {
   const requestId = randomUUID();
@@ -45,7 +56,7 @@ export async function handleSubscription(req: McpRequest): Promise<McpResponse> 
         mcpUsed: mcpStatus.limit - mcpStatus.remaining,
         mcpRemaining: mcpStatus.remaining,
         mcpResetAt: mcpStatus.resetAt,
-        aiCallsPerDay: aiStatus.remaining + (aiStatus.allowed ? 0 : 0), // expose remaining
+        aiCallsPerDay: AI_DAILY_LIMITS[req.plan],
         aiRemaining: aiStatus.remaining,
       },
       metadata: {
