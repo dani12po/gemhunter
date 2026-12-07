@@ -23,6 +23,12 @@ export interface AiResponse {
   modelId?: string;
   warnings: string[];
   tokensUsed?: number;
+  /** Optional: request correlation ID (populated by the analyze route). */
+  requestId?: string;
+  /** Optional: disclaimer text — always included in .text; also available as a typed field for renderers that want to strip it from .text. */
+  disclaimer?: string;
+  /** Optional: epoch ms when this response was generated. */
+  generatedAt?: number;
 }
 
 export interface AiCapabilities {

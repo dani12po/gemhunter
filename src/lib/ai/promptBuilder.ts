@@ -8,9 +8,9 @@ export class InputSanitizer {
    * - Strips HTML tags
    * - Removes control characters (newlines, carriage returns, tabs, etc.)
    * - Removes known prompt injection patterns
-   * - Truncates to maxLength (default 500)
+   * - Truncates to maxLength (default 2000)
    */
-  static sanitize(input: string, maxLength: number = 500): string {
+  static sanitize(input: string, maxLength: number = 2000): string {
     let s = input;
 
     // Strip HTML tags

@@ -120,7 +120,8 @@ describe('InputSanitizer', () => {
   it('truncates to 2000 chars default', () => {
     const longInput = 'x'.repeat(3000);
     const result = InputSanitizer.sanitize(longInput);
-    expect(result.length).toBeLessThanOrEqual(2000);
+    // Must be exactly at the 2000-char default limit (not 500 or any other value)
+    expect(result.length).toBe(2000);
   });
 
   it('preserves normal query text', () => {
