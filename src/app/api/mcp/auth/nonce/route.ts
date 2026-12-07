@@ -12,6 +12,7 @@ import { generateNonce } from '../../../../../lib/mcp/auth';
 export const dynamic = 'force-dynamic';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const NONCE_TTL_SECONDS = 300; // 5 minutes
 
 // ─── Per-IP rate limit: 20 req/min ───────────────────────────────────────────
 
@@ -79,6 +80,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     {
       nonce,
       expiresAt,
+      ttl: NONCE_TTL_SECONDS,
       message: `Sign this nonce with your wallet to authenticate: ${nonce}`,
     },
     { headers },

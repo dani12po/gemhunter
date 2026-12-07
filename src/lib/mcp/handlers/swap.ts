@@ -129,8 +129,10 @@ export async function handleSwap(req: McpRequest): Promise<McpResponse> {
         : req.walletAddress;
 
     try {
-      // txBase64 is always '' — Jupiter requires user wallet signing.
-      const { quote, txBase64 } = await adapter.buildSwap({
+      // txBase64 is ALWAYS hardcoded to '' regardless of adapter output —
+      // Jupiter requires user wallet signing; the server must never hold
+      // or forward a constructed transaction payload to prevent autonomous signing.
+      const { quote } = await adapter.buildSwap({
         inputAsset: assetId(CHAIN_IDS.SOLANA_MAINNET, inputMint),
         outputAsset: assetId(CHAIN_IDS.SOLANA_MAINNET, outputMint),
         inputAmountRaw,
@@ -143,7 +145,7 @@ export async function handleSwap(req: McpRequest): Promise<McpResponse> {
         success: true,
         data: {
           quote,
-          txBase64,
+          txBase64: '',  // Always empty — user must build/sign via their own wallet
           requiresUserSignature: true,
           warning:
             'Transaction has not been signed or broadcast. The server never signs transactions. ' +

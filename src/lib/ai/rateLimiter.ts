@@ -4,7 +4,7 @@
 
 import type { AiPlan, AiRequestContext } from './types';
 
-const DAILY_QUOTAS: Record<AiPlan, number> = {
+export const DAILY_QUOTAS: Record<AiPlan, number> = {
   free: 3,
   starter: 20,
   pro: 100,

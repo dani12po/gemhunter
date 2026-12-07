@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { McpQuotaManager, _resetMcpQuota } from '../mcp/quota';
 import { verifyMcpAuth } from '../mcp/auth';
 import { createEntitlementProof } from '../subscription/verifier';
@@ -92,6 +92,10 @@ describe('verifyMcpAuth', () => {
 
   beforeEach(() => {
     process.env.SUBSCRIPTION_VERIFIER_SECRET = TEST_SECRET;
+  });
+
+  afterEach(() => {
+    delete process.env.SUBSCRIPTION_VERIFIER_SECRET;
   });
 
   it('returns null for empty string token', () => {
@@ -212,6 +216,9 @@ describe('MCP catalogue', () => {
 // If that check is removed or reordered in route.ts, these tests will catch it.
 
 describe('Plan enforcement (isPlanSufficient)', () => {
+  afterEach(() => {
+    delete process.env.SUBSCRIPTION_VERIFIER_SECRET;
+  });
   it('free plan is NOT sufficient for swap.get_quote (requires pro)', () => {
     const toolDef = getCatalogueEntry('swap.get_quote');
     expect(toolDef).toBeDefined();
