@@ -20,6 +20,32 @@
   --red:        #d9534f;
   --red-dim:    #b03030;
   --blue:       #5b9bd5;
+
+  /* gem.* design tokens */
+  --gem-bg:            #1a1a1a;
+  --gem-surface:       #1e1e1e;
+  --gem-card:          #242424;
+  --gem-card-hover:    #2e2e2e;
+  --gem-border:        #444444;
+  --gem-border-subtle: #3a3a3a;
+  --gem-amber:         #f5a623;
+  --gem-amber-dim:     #c7871c;
+  --gem-text:          #e8e8e8;
+  --gem-muted:         #aaaaaa;
+  --gem-subtle:        #777777;
+  --gem-green:         #5cb85c;
+  --gem-green-dim:     #449944;
+  --gem-red:           #d9534f;
+  --gem-red-dim:       #b03030;
+  --gem-blue:          #5b9bd5;
+  --gem-purple:        #9945ff;
+  --gem-sol-green:     #14f195;
+}
+
+/* ─── Global focus ring ─── */
+*:focus-visible {
+  outline: 2px solid #f5a623;
+  outline-offset: 2px;
 }
 
 /* ─── Base ─── */
@@ -54,6 +80,23 @@ input::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* Shimmer animation for skeletons */
+@keyframes shimmer {
+  0%   { opacity: 0.4; }
+  50%  { opacity: 0.7; }
+  100% { opacity: 0.4; }
+}
+.animate-shimmer { animation: shimmer 1.4s ease-in-out infinite; }
+
+/* Focus ring for keyboard nav */
+.gem-focus:focus-visible {
+  outline: 2px solid #f5a623;
+  outline-offset: 2px;
+}
+
+/* Tabular numbers */
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
 /* ─── Classic button ─── */
 .btn-classic {
   display: inline-flex;
@@ -75,6 +118,7 @@ input::-webkit-inner-spin-button {
 .btn-classic:hover  { background: #404040; }
 .btn-classic:active { border-top-color: #333; border-bottom-color: #666; }
 .btn-classic:disabled { opacity: 0.35; cursor: default; }
+.btn-classic:focus-visible { outline: 2px solid #f5a623; outline-offset: 2px; }
 
 .btn-accent {
   background: var(--accent-dim);
