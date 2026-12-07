@@ -18,6 +18,7 @@ import { getCatalogueEntry, isPlanSufficient } from '../../../../lib/mcp/catalog
 import { mcpQuotaManager } from '../../../../lib/mcp/quota';
 import { verifyMcpAuth } from '../../../../lib/mcp/auth';
 import { sanitizeMcpOutput } from '../../../../lib/mcp/sanitizer';
+import { checkRateLimit } from '../../../../lib/security/rateLimit';
 import { handleChains } from '../../../../lib/mcp/handlers/chains';
 import { handleTokens } from '../../../../lib/mcp/handlers/tokens';
 import { handleWallet } from '../../../../lib/mcp/handlers/wallet';
@@ -25,8 +26,6 @@ import { handleScanner } from '../../../../lib/mcp/handlers/scanner';
 import { handleSwap } from '../../../../lib/mcp/handlers/swap';
 import { handleSubscription } from '../../../../lib/mcp/handlers/subscription';
 import type { AiPlan } from '../../../../lib/ai/types';
-
-const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 // Maximum serialized size of the `params` object (10 KB).
 // Guards against oversized payloads reaching tool handlers (DoS / memory pressure).
@@ -37,35 +36,11 @@ const BASE_HEADERS = {
   'Content-Security-Policy': "default-src 'none'",
 };
 
-// ─── Per-wallet rate limit: 60 req/min ───────────────────────────────────────
+// ─── Per-wallet rate limit: 60 req/min · per-IP: 100 req/min (shared module) ─
 
-interface RateLimitEntry {
-  count: number;
-  resetAt: number;
-}
-const walletRateMap = new Map<string, RateLimitEntry>();
-const ipRateMap = new Map<string, RateLimitEntry>();
 const WALLET_RATE_MAX = 60;
 const IP_RATE_MAX = 100;
 const RATE_WINDOW_MS = 60_000;
-
-function checkRateLimit(
-  map: Map<string, RateLimitEntry>,
-  key: string,
-  max: number,
-): { allowed: boolean; resetAt: number } {
-  const now = Date.now();
-  const entry = map.get(key);
-  if (!entry || entry.resetAt < now) {
-    map.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return { allowed: true, resetAt: now + RATE_WINDOW_MS };
-  }
-  if (entry.count >= max) {
-    return { allowed: false, resetAt: entry.resetAt };
-  }
-  entry.count += 1;
-  return { allowed: true, resetAt: entry.resetAt };
-}
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for');
@@ -139,7 +114,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // ── 3. Authenticate ────────────────────────────────────────────────────────
-  const token = typeof body.token === 'string' ? body.token : '';
+  // Token sources: body `token` or `Authorization: Bearer <proof>`.
+  const authHeader = req.headers.get('authorization') ?? '';
+  const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : '';
+  const token =
+    typeof body.token === 'string' && body.token ? body.token : bearerToken;
   if (!token) {
     return errorResponse(tool, 'AUTH_REQUIRED', 'Missing auth token', 401);
   }
@@ -151,10 +132,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return errorResponse(tool, 'AUTH_INVALID', 'Subscription is not active', 401);
   }
 
-  // ── 4. Extract and validate walletAddress ──────────────────────────────────
-  const walletAddress = typeof body.walletAddress === 'string' ? body.walletAddress : '';
-  if (!walletAddress || !SOLANA_ADDRESS_RE.test(walletAddress)) {
-    return errorResponse(tool, 'INVALID_PARAMS', 'Missing or invalid walletAddress', 400);
+  // ── 4. Wallet identity: proof.sub is the single source of truth (GH-S02) ──
+  // The body `walletAddress` field is legacy. If present it MUST match the
+  // signed-in wallet, otherwise the request is rejected as an identity forgery.
+  const walletAddress = entitlement.sub;
+  const bodyWallet = typeof body.walletAddress === 'string' ? body.walletAddress : '';
+  if (bodyWallet && bodyWallet !== walletAddress) {
+    return errorResponse(
+      tool, 'AUTH_INVALID',
+      'walletAddress does not match the authenticated wallet',
+      401,
+    );
   }
 
   const plan = entitlement.plan as AiPlan;
@@ -188,14 +176,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   // ── 8. IP rate limit ───────────────────────────────────────────────────────
   const ip = getClientIp(req);
-  const ipCheck = checkRateLimit(ipRateMap, ip, IP_RATE_MAX);
+  const ipCheck = checkRateLimit('mcp-call-ip', ip, IP_RATE_MAX, RATE_WINDOW_MS);
   if (!ipCheck.allowed) {
     const retryAfter = Math.ceil((ipCheck.resetAt - Date.now()) / 1000);
     return errorResponse(tool, 'RATE_LIMITED', 'IP rate limit exceeded', 429, { retryAfter });
   }
 
   // ── 9. Wallet rate limit ───────────────────────────────────────────────────
-  const walletCheck = checkRateLimit(walletRateMap, walletAddress, WALLET_RATE_MAX);
+  const walletCheck = checkRateLimit('mcp-call-wallet', walletAddress, WALLET_RATE_MAX, RATE_WINDOW_MS);
   if (!walletCheck.allowed) {
     const retryAfter = Math.ceil((walletCheck.resetAt - Date.now()) / 1000);
     return errorResponse(tool, 'RATE_LIMITED', 'Wallet rate limit exceeded', 429, { retryAfter });

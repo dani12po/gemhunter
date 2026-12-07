@@ -40,12 +40,35 @@ Ollama health check. **Auth: none.**
 
 ## GET /api/subscription/verify
 
-On-chain (or mock) entitlement verification. **Auth: none** (public, wallet passed as query param).
+On-chain (or mock) entitlement check for UI display. **Auth: none** (public, wallet as query param). Does **not** issue proof tokens.
 
 - **Request:** `?wallet=<base58>` (also validated via `PublicKey`)
 - **Rate limit:** 10 req/min per IP; result cached 60 s per wallet
-- **Success 200:** `{ plan, expiryTs, isActive, source, proof }` — `proof` is the HMAC entitlement token for MCP calls (TTL 5 min). `source`: `"onchain"` or `"mock"`.
+- **Success 200:** `{ plan, expiryTs, isActive, source }` — read-only for UI. `source`: `"onchain"` or `"fallback_free"`.
 - **Errors:** 400 invalid/missing wallet · 429 rate limit
+
+---
+
+## GET /api/auth/challenge
+
+Issue a stateless sign-in challenge. **Auth: none.**
+
+- **Request:** `?wallet=<base58>`
+- **Rate limit:** 10 req/min per IP; `Cache-Control: no-store`
+- **Success 200:** `{ message, challengeToken, expiresAt, ttl: 120 }` — `message` is the canonical string the wallet must sign; `challengeToken` carries HMAC-signed payload with 120 s TTL.
+- **Errors:** 400 invalid wallet · 429 rate limit · 500 auth secret not configured
+
+---
+
+## POST /api/auth/session
+
+Submit a wallet signature to receive an entitlement proof token. **Auth: none** (signature is the proof of identity).
+
+- **Request:** `{ wallet: base58, signature: base64, challengeToken: string }`
+- **Validation:** HMAC of challenge token verified constant-time (`timingSafeEqual`), wallet match checked, challenge not expired, Ed25519 signature valid, server reconstructs the canonical message (never trusts client `message`)
+- **Rate limit:** 10 req/min per IP; `Cache-Control: no-store`
+- **Success 200:** `{ proof, plan, isActive, source, expiryTs, expiresIn: 300 }` — `proof` is the HMAC-signed wallet-bound entitlement token (TTL 5 min); `proof.sub` = authenticated wallet address
+- **Errors:** 400 invalid JSON/wallet/missing fields · 401 `AUTH_INVALID` (bad HMAC, expired challenge, bad signature) · 429 rate limit · 500 session failed
 
 ---
 
@@ -59,10 +82,10 @@ Static plan catalogue. **Auth: none.** `Cache-Control: public, max-age=3600`.
 
 ## POST /api/mcp/call
 
-MCP gateway tool invocation. **Auth: entitlement proof** (`token` field from `/api/subscription/verify`).
+MCP gateway tool invocation. **Auth: wallet-bound entitlement proof** (from `POST /api/auth/session`).
 
-- **Request:** `{ tool: string, params?: object (≤10 KB serialized), token: string, walletAddress: base58 }`
-- **Gates (in order):** tool exists → params size → auth token valid+active → walletAddress valid → plan ≥ tool minPlan → tool supported → daily quota (plan-based) → IP rate (100/min) → wallet rate (60/min)
+- **Request:** `{ tool: string, params?: object (≤10 KB serialized), token: string }` — `walletAddress` field accepted for compatibility but must match `proof.sub` or the request is rejected
+- **Gates (in order):** tool exists → params size → auth token valid+active → wallet identity derived from `proof.sub` → plan ≥ tool minPlan → tool supported → daily quota (plan-based) → IP rate (100/min) → wallet rate (60/min)
 - **Success 200:** `McpResponse` — `{ tool, success: true, data, metadata: { requestId, timestamp, quotaRemaining, quotaResetAt } }`; headers `X-Request-Id`, `X-Quota-Remaining`
 - **Error codes:** `INVALID_PARAMS` 400 · `AUTH_REQUIRED`/`AUTH_INVALID` 401 · `PLAN_REQUIRED` 403 (with `upgradeUrl: /subscription`) · `TOOL_NOT_FOUND` 404 · `QUOTA_EXCEEDED`/`RATE_LIMITED` 429 (with `retryAfter`) · `NOT_SUPPORTED` 501 · `UPSTREAM_ERROR` 502/504 (timeout) · `INTERNAL_ERROR` 500
 
@@ -78,11 +101,14 @@ Public tool catalogue. **Auth: none.** `Cache-Control: public, max-age=3600`.
 
 ## GET /api/mcp/auth/nonce
 
+**Deprecated** — use `GET /api/auth/challenge` instead. Retained for backward compatibility.
+
 One-time nonce for wallet-signature auth. **Auth: none.**
 
 - **Request:** `?wallet=<base58>`
 - **Rate limit:** 20 req/min per IP; nonces TTL 300 s, `Cache-Control: no-store`
-- **Response 200:** `{ nonce, expiresAt, ttl, message }` — message = "Sign this nonce with your wallet to authenticate: <nonce>"
+- **Response headers:** `Deprecation: true`, `Link: </api/auth/challenge>; rel="successor-version"`
+- **Response 200:** `{ nonce, expiresAt, ttl, message, _deprecated: true, _successor: "/api/auth/challenge" }`
 - **Errors:** 400 invalid wallet · 429 rate limit
 
 ---

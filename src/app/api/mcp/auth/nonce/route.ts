@@ -1,6 +1,7 @@
 /**
  * GET /api/mcp/auth/nonce?wallet=<base58address>
  *
+ * @deprecated Use GET /api/auth/challenge instead (GH-S02 fix).
  * Issues a one-time nonce for wallet signature auth.
  * Rate limit: 20 req/min per IP.
  * Cache-Control: no-store (nonces must not be cached).
@@ -8,35 +9,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { generateNonce } from '../../../../../lib/mcp/auth';
+import { checkRateLimit } from '../../../../../lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const NONCE_TTL_SECONDS = 300; // 5 minutes
 
-// ─── Per-IP rate limit: 20 req/min ───────────────────────────────────────────
-
-interface RateLimitEntry {
-  count: number;
-  resetAt: number;
-}
-const rateLimitMap = new Map<string, RateLimitEntry>();
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW_MS = 60_000;
-
-function checkRateLimit(ip: string): { allowed: boolean; resetAt: number } {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || entry.resetAt < now) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return { allowed: true, resetAt: now + RATE_LIMIT_WINDOW_MS };
-  }
-  if (entry.count >= RATE_LIMIT_MAX) {
-    return { allowed: false, resetAt: entry.resetAt };
-  }
-  entry.count += 1;
-  return { allowed: true, resetAt: entry.resetAt };
-}
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for');
@@ -49,6 +30,8 @@ function getClientIp(req: NextRequest): string {
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'none'",
+  'Deprecation': 'true',
+  'Link': '</api/auth/challenge>; rel="successor-version"',
 };
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -56,7 +39,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   // Rate limit by IP
   const ip = getClientIp(req);
-  const rateCheck = checkRateLimit(ip);
+  const rateCheck = checkRateLimit('mcp-nonce-ip', ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { error: 'rate_limit_exceeded', resetAt: rateCheck.resetAt },
@@ -82,6 +65,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       expiresAt,
       ttl: NONCE_TTL_SECONDS,
       message: `Sign this nonce with your wallet to authenticate: ${nonce}`,
+      _deprecated: true,
+      _successor: '/api/auth/challenge',
     },
     { headers },
   );

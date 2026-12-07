@@ -113,7 +113,7 @@ describe('verifyMcpAuth', () => {
       isActive: true,
       source: 'onchain',
       verifiedAt: Math.floor(Date.now() / 1000),
-    });
+    }, 'So11111111111111111111111111111111111111112');
     const result = verifyMcpAuth(proof);
     expect(result).not.toBeNull();
     expect(result?.plan).toBe('pro');
@@ -270,7 +270,7 @@ describe('Plan enforcement (isPlanSufficient)', () => {
       isActive: true,
       source: 'onchain',
       verifiedAt: Math.floor(Date.now() / 1000),
-    });
+    }, fakeWallet);
 
     const reqBody = JSON.stringify({
       tool: 'swap.get_quote',

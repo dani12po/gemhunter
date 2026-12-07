@@ -1,49 +1,28 @@
 /**
  * GET /api/subscription/verify?wallet=<address>
  *
- * Verifies wallet subscription entitlement on-chain (or mock mode).
- * Returns plan, expiryTs, isActive, source, and an HMAC-signed proof token.
+ * READ-ONLY entitlement check for UI display. It no longer issues a proof —
+ * proofs are only issued by POST /api/auth/session after an Ed25519 wallet
+ * signature (GH-S02 fix). Response: { plan, expiryTs, isActive, source }.
  *
  * Security:
  * - Never logs wallet address
- * - In-memory rate limit: 10 req/min per IP
+ * - In-memory rate limit: 10 req/min per IP (shared limiter with pruning)
  * - In-memory cache: 60s TTL per wallet
  * - Cache-Control: no-store (subscription state must not be CDN-cached)
  */
 
 import { NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
-import { verifyEntitlement, createEntitlementProof } from '@/lib/subscription/verifier';
+import { verifyEntitlement } from '@/lib/subscription/verifier';
+import { checkRateLimit } from '@/lib/security/rateLimit';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-// ─── In-memory rate limiter: 10 req/min per IP ───────────────────────────────
+// ─── In-memory rate limiter: 10 req/min per IP (shared module) ───────────────
 
-interface RateLimitEntry {
-  count:   number;
-  resetAt: number; // Unix ms
-}
-
-const rateLimitMap = new Map<string, RateLimitEntry>();
 const RATE_LIMIT_MAX = 10;
 const RATE_LIMIT_WINDOW_MS = 60_000;
-
-function checkRateLimit(ip: string): { allowed: boolean; resetAt: number } {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-
-  if (!entry || entry.resetAt < now) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return { allowed: true, resetAt: now + RATE_LIMIT_WINDOW_MS };
-  }
-
-  if (entry.count >= RATE_LIMIT_MAX) {
-    return { allowed: false, resetAt: entry.resetAt };
-  }
-
-  entry.count += 1;
-  return { allowed: true, resetAt: entry.resetAt };
-}
 
 // ─── In-memory cache: 60s TTL per wallet ─────────────────────────────────────
 
@@ -91,7 +70,7 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   // Rate limit by IP
   const ip = getClientIp(request);
-  const rateCheck = checkRateLimit(ip);
+  const rateCheck = checkRateLimit('subscription-verify-ip', ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { error: 'rate_limit_exceeded', resetAt: rateCheck.resetAt },
@@ -123,14 +102,12 @@ export async function GET(request: Request): Promise<NextResponse> {
   // Check in-memory cache
   const cached = getCached(wallet);
   if (cached) {
-    const proof = createEntitlementProof(cached);
     return NextResponse.json(
       {
         plan:       cached.plan,
         expiryTs:   cached.expiryTs,
         isActive:   cached.isActive,
         source:     cached.source,
-        proof,
       },
       { headers },
     );
@@ -145,15 +122,12 @@ export async function GET(request: Request): Promise<NextResponse> {
   const result = await verifyEntitlement(wallet, connection);
   setCache(wallet, result);
 
-  const proof = createEntitlementProof(result);
-
   return NextResponse.json(
     {
       plan:     result.plan,
       expiryTs: result.expiryTs,
       isActive: result.isActive,
       source:   result.source,
-      proof,
     },
     { headers },
   );

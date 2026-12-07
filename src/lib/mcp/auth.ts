@@ -6,15 +6,16 @@ import { randomBytes } from 'crypto';
 import { ed25519 } from '@noble/curves/ed25519';
 import bs58 from 'bs58';
 import { verifyProof } from '../subscription/verifier';
-import type { EntitlementResult } from '../subscription/verifier';
+import type { VerifiedEntitlement } from '../subscription/verifier';
 
 // ─── Entitlement proof verification ─────────────────────────────────────────
 
 /**
- * Verify an entitlement proof token.
- * Returns the EntitlementResult if valid and active; null otherwise.
+ * Verify a wallet-bound entitlement proof token.
+ * Returns the VerifiedEntitlement (including `sub` = the signing wallet) if
+ * valid and active; null otherwise.
  */
-export function verifyMcpAuth(token: string): EntitlementResult | null {
+export function verifyMcpAuth(token: string): VerifiedEntitlement | null {
   if (!token) return null;
   const result = verifyProof(token);
   if (!result || !result.isActive) return null;

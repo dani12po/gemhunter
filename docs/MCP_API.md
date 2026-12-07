@@ -17,51 +17,90 @@ No `@modelcontextprotocol/sdk` required. Any HTTP client with `fetch()` works.
 |----------|--------|---------|
 | `/api/mcp/call` | POST | Invoke a tool |
 | `/api/mcp/tools` | GET | List all tools (no auth) |
-| `/api/mcp/auth/nonce` | GET | Get a one-time nonce for wallet auth |
+| `/api/auth/challenge` | GET | Get a sign-in challenge for a wallet |
+| `/api/auth/session` | POST | Submit wallet signature → receive proof token |
+| `/api/subscription/verify` | GET | Read-only plan info for UI display |
+| `/api/mcp/auth/nonce` | GET | **Deprecated** — use `/api/auth/challenge` |
 
 ---
 
 ## 2. Authentication
 
-### Step 1 — Verify subscription and get a proof token
+Authentication requires a wallet signature (Ed25519) so entitlement proofs are cryptographically bound to the wallet. The flow is:
+
+1. **Get a challenge** from the server
+2. **Sign** the challenge message with your wallet
+3. **Submit** the signature to receive a proof token
+4. **Include** the proof in every MCP tool call
+
+### Step 1 — Request a challenge
 
 ```
-GET /api/subscription/verify?wallet=<YOUR_WALLET>
+GET /api/auth/challenge?wallet=<YOUR_WALLET_BASE58>
 
 Response:
 {
-  "proof": "base64url.hexsig",
+  "message": "GemHunter sign-in\nWallet: <addr>\nNonce: <hex>\nIssued: <iso>\nExpires: <iso>\nDomain: <host>",
+  "challengeToken": "<base64url_payload>.<hmac>",
+  "expiresAt": 1234567890000,
+  "ttl": 120
+}
+```
+
+Rate limit: 10 requests/minute per IP. Challenge expires in **120 seconds**.
+
+### Step 2 — Sign the message
+
+Sign `message` with your wallet's Ed25519 private key. Encode the signature as **Base64** (not hex).
+
+In a browser with a Solana wallet adapter:
+```js
+const { signature } = await wallet.signMessage(new TextEncoder().encode(message));
+const signatureBase64 = Buffer.from(signature).toString('base64');
+```
+
+### Step 3 — Submit the session
+
+```
+POST /api/auth/session
+Content-Type: application/json
+
+{
+  "wallet": "<YOUR_WALLET_BASE58>",
+  "signature": "<Base64_encoded_Ed25519_signature>",
+  "challengeToken": "<challengeToken_from_step_1>"
+}
+
+Response:
+{
+  "proof": "<wallet_bound_entitlement_proof>",
   "plan": "pro",
   "isActive": true,
   "source": "onchain",
-  "expiryTs": 1234567890
+  "expiryTs": 1234567890,
+  "expiresIn": 300
 }
 ```
 
-### Step 2 — Include the proof in every tool call
+Rate limit: 10 requests/minute per IP. Proof expires in **5 minutes**.
 
-Pass the `proof` value as the `token` field in the POST body.
+### Step 4 — Include the proof in tool calls
 
-**Token TTL: 5 minutes.** Re-verify to get a new token before each session.
+Pass the `proof` as the `token` field (or `Authorization: Bearer <proof>` header).
 
-Tokens are HMAC-signed by the server with a secret key. Any tampered token is rejected. Do not share tokens.
+**Proof TTL: 5 minutes.** Run the full challenge → session flow before each session.
 
-### Optional: nonce-based auth flow
+The server reconstructs the canonical message from the challenge token; the client `message` field is ignored. Any tampered challenge token or mismatched signature is rejected with 401 `AUTH_INVALID`.
 
-For clients that want explicit signature-based sessions:
+### GET /api/subscription/verify — read-only UI display
+
+This endpoint returns plan information for display only. It does **not** issue proof tokens.
 
 ```
-GET /api/mcp/auth/nonce?wallet=<address>
+GET /api/subscription/verify?wallet=<address>
 
-Response:
-{
-  "nonce": "64hexchars",
-  "expiresAt": 1234567890000,
-  "message": "Sign this nonce with your wallet to authenticate: <nonce>"
-}
+Response: { "plan": "pro", "expiryTs": 0, "isActive": true, "source": "onchain" }
 ```
-
-Sign the nonce with your wallet's private key. This flow is documented for future extension — the current call route uses the entitlement proof directly.
 
 ---
 
@@ -76,8 +115,8 @@ Content-Type: application/json
   "params": {
     "address": "So11111111111111111111111111111111111111112"
   },
-  "token": "<entitlement_proof_from_step_1>",
-  "walletAddress": "<your_wallet_base58>"
+  "token": "<proof_from_session>"
+}
 }
 ```
 
@@ -186,8 +225,7 @@ Daily MCP call limits reset at **UTC midnight**.
 {
   "tool": "tokens.get_details",
   "params": { "address": "So11111111111111111111111111111111111111112" },
-  "token": "eyJwbGFuIjoicHJvIn0.abc123",
-  "walletAddress": "YourWalletBase58Here"
+  "token": "eyJzdWIiOiJZb3VyV2FsbGV0Li4uIn0.hmac_sig"
 }
 ```
 

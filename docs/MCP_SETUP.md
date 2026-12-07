@@ -6,15 +6,24 @@ GEM HUNTER exposes its data to external AI agents over the MCP (Model Context Pr
 
 ## Authentication
 
-### Primary flow: entitlement proof
+Authentication requires a wallet signature (Ed25519) so proof tokens are cryptographically bound to the wallet.
 
-1. `GET /api/subscription/verify?wallet=<YOUR_WALLET>` → returns `{ plan, expiryTs, isActive, source, proof }`.
-2. Pass the `proof` value as the `token` field of every `/api/mcp/call` request.
-3. Token TTL: 5 minutes (HMAC-signed with `SUBSCRIPTION_VERIFIER_SECRET`). Re-verify per session. Never share tokens.
+### Challenge → Sign → Session flow
 
-### Nonce flow (documented for extension)
+1. `GET /api/auth/challenge?wallet=<YOUR_WALLET>` → returns `{ message, challengeToken, expiresAt, ttl: 120 }`.
+2. Sign `message` with your wallet. Encode the signature as **Base64**.
+3. `POST /api/auth/session` with `{ wallet, signature, challengeToken }` → returns `{ proof, plan, isActive, expiryTs, expiresIn: 300 }`.
+4. Pass the `proof` as the `token` field of every `/api/mcp/call` request.
 
-`GET /api/mcp/auth/nonce?wallet=<address>` → `{ nonce, expiresAt, ttl, message }`. Sign the nonce with your wallet to authenticate. This flow is documented for future extension; the current call route consumes the entitlement proof directly.
+Token TTL: **5 minutes**. Run the full flow before each session. Never share tokens.
+
+### Deprecated: nonce flow
+
+`GET /api/mcp/auth/nonce?wallet=<address>` is deprecated (`Deprecation: true` header). Use `/api/auth/challenge` instead. The old endpoint still works for backward compatibility.
+
+### Read-only plan display
+
+`GET /api/subscription/verify?wallet=<address>` returns `{ plan, expiryTs, isActive, source }` for UI display only. It does **not** issue proof tokens.
 
 ## Calling a tool
 
@@ -23,10 +32,11 @@ POST /api/mcp/call
 {
   "tool": "tokens.get_details",
   "params": { "address": "So11111111111111111111111111111111111111112" },
-  "token": "<proof>",
-  "walletAddress": "<your base58 wallet>"
+  "token": "<proof_from_session>"
 }
 ```
+
+The wallet identity is derived from the signed proof (`proof.sub`). Do not send `walletAddress` in the body; if sent, it must match the authenticated wallet or the request is rejected with `AUTH_INVALID`.
 
 Every response is `McpResponse`: `{ tool, success, data | error, metadata: { requestId, timestamp, quotaRemaining, quotaResetAt } }`. Params are capped at 10 KB serialized. Full schemas and error codes: [API_REFERENCE.md](API_REFERENCE.md) and [MCP_API.md](MCP_API.md).
 

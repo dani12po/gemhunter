@@ -52,33 +52,67 @@ const ERROR_CODES = [
 
 // ─── Code snippet helpers ─────────────────────────────────────────────────────
 
-const CURL_EXAMPLE = `# 1. Get your entitlement token
-curl "https://your-domain/api/subscription/verify?wallet=YOUR_WALLET"
-# Returns: { proof: "...", plan: "pro", isActive: true }
+const CURL_EXAMPLE = `# 1. Get a sign-in challenge
+curl "https://your-domain/api/auth/challenge?wallet=YOUR_WALLET"
+# Returns: { message, challengeToken, expiresAt, ttl: 120 }
 
-# 2. Call a tool
+# 2. Sign the message with your wallet (example uses a local keypair for testing)
+# In production: use your wallet adapter's signMessage()
+
+# 3. Submit signature to get a proof token
+curl -X POST https://your-domain/api/auth/session \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "wallet": "YOUR_WALLET",
+    "signature": "<Base64_encoded_Ed25519_signature>",
+    "challengeToken": "<challengeToken_from_step_1>"
+  }'
+# Returns: { proof: "...", plan: "pro", isActive: true, expiresIn: 300 }
+
+# 4. Call a tool
 curl -X POST https://your-domain/api/mcp/call \\
   -H "Content-Type: application/json" \\
   -d '{
     "tool": "tokens.get_details",
     "params": { "address": "So11111111111111111111111111111111111111112" },
-    "token": "<proof_from_step_1>",
-    "walletAddress": "YOUR_WALLET"
+    "token": "<proof_from_step_3>"
   }'`;
 
-const FETCH_EXAMPLE = `const res = await fetch('/api/mcp/call', {
+const FETCH_EXAMPLE = `// 1. Get challenge
+const challengeRes = await fetch(\`/api/auth/challenge?wallet=\${publicKey.toBase58()}\`);
+const { message, challengeToken } = await challengeRes.json();
+
+// 2. Sign message with wallet adapter
+const msgBytes = new TextEncoder().encode(message);
+const { signature } = await signMessage(msgBytes);
+const signatureBase64 = Buffer.from(signature).toString('base64');
+
+// 3. Get proof token
+const sessionRes = await fetch('/api/auth/session', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    wallet: publicKey.toBase58(),
+    signature: signatureBase64,
+    challengeToken,
+  }),
+});
+const { proof } = await sessionRes.json();
+
+// 4. Call a tool (token from session, not from body)
+const res = await fetch('/api/mcp/call', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
     tool: 'tokens.get_details',
     params: { address: 'So11111111111111111111111111111111111111112' },
-    token: entitlementProof,   // from /api/subscription/verify
-    walletAddress: publicKey.toBase58(),
+    token: proof,
   }),
 });
 const { data, metadata } = await res.json();`;
 
 const SWAP_QUOTE_EXAMPLE = `// swap.get_quote — requires pro plan
+// (assume proof is already obtained via challenge → sign → session)
 await fetch('/api/mcp/call', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -90,8 +124,7 @@ await fetch('/api/mcp/call', {
       inputAmountRaw: '1000000000',
       slippageBps: 50,
     },
-    token: entitlementProof,
-    walletAddress: publicKey.toBase58(),
+    token: proof,
   }),
 });`;
 
@@ -118,9 +151,13 @@ export default function DeveloperPage() {
     if (!publicKey) return;
     setTokenLoading(true);
     try {
+      // Challenge → (sign) → session flow — wallet signMessage not available here without adapter
+      // Show guidance instead of the old verify call
       const res = await fetch(`/api/subscription/verify?wallet=${publicKey.toBase58()}`);
-      const data = await res.json() as { proof?: string };
-      setProof(data.proof ?? null);
+      const data = await res.json() as { plan?: string; isActive?: boolean };
+      // proof is no longer returned from /api/subscription/verify (GH-S02 fix)
+      // The developer page shows plan info only; a full sign-in requires signMessage from wallet adapter
+      setProof(`plan:${data.plan ?? 'free'} (connect via wallet adapter to get full proof)`);
     } catch {
       setProof(null);
     } finally {
@@ -153,18 +190,23 @@ export default function DeveloperPage() {
           <h2 className="text-xl font-semibold mb-4">Authentication</h2>
           <ol className="list-decimal list-inside space-y-3 text-sm text-gem-muted mb-6">
             <li>
-              <span className="text-gem-text font-medium">Get a token</span> — call{' '}
-              <code className="text-gem-amber">GET /api/subscription/verify?wallet=YOUR_WALLET</code>
-              {' '}to receive a 5-minute HMAC-signed proof token.
+              <span className="text-gem-text font-medium">Get a challenge</span> — call{' '}
+              <code className="text-gem-amber">GET /api/auth/challenge?wallet=YOUR_WALLET</code>
+              {' '}to receive a 120-second sign-in challenge.
             </li>
             <li>
-              <span className="text-gem-text font-medium">Call a tool</span> — include the proof
+              <span className="text-gem-text font-medium">Sign the message</span> — sign the{' '}
+              <code className="text-gem-amber">message</code> field with your wallet (Ed25519).
+            </li>
+            <li>
+              <span className="text-gem-text font-medium">Get a proof token</span> — submit{' '}
+              <code className="text-gem-amber">POST /api/auth/session</code>{' '}
+              with your wallet, signature, and challenge token to receive a 5-minute proof.
+            </li>
+            <li>
+              <span className="text-gem-text font-medium">Call tools</span> — include the proof
               as the <code className="text-gem-amber">token</code> field in every{' '}
               <code className="text-gem-amber">POST /api/mcp/call</code> request.
-            </li>
-            <li>
-              <span className="text-gem-text font-medium">Re-auth</span> — tokens expire in 5 minutes.
-              Request a new one before each session.
             </li>
           </ol>
 

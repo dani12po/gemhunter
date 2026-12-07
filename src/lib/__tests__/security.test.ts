@@ -124,7 +124,7 @@ describe('SECURITY: Authentication/Session', () => {
   it('AUTH-05: tampering one character of the HMAC proof invalidates it', () => {
     const proof = createEntitlementProof({
       plan: 'pro', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     const tampered = proof.slice(0, -1) + (proof.endsWith('a') ? 'b' : 'a');
     expect(verifyProof(tampered)).toBeNull();
   });
@@ -132,7 +132,7 @@ describe('SECURITY: Authentication/Session', () => {
   it('AUTH-06: flipping the plan inside the payload invalidates the HMAC', () => {
     const proof = createEntitlementProof({
       plan: 'free', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     const dot = proof.lastIndexOf('.');
     const encoded = proof.slice(0, dot);
     const sig = proof.slice(dot + 1);
@@ -157,14 +157,14 @@ describe('SECURITY: Authentication/Session', () => {
   it('AUTH-08: proof with isActive:false is rejected by verifyMcpAuth', () => {
     const proof = createEntitlementProof({
       plan: 'pro', expiryTs: nowSec() - 1, isActive: false, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     expect(verifyMcpAuth(proof)).toBeNull();
   });
 
   it('AUTH-09: cross-plan escalation — free proof cannot reach a pro tool (PLAN_REQUIRED)', async () => {
     const proof = createEntitlementProof({
       plan: 'free', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     const { res, data } = await mcpCall('swap.get_quote', {}, proof);
     expect(res.status).toBe(403);
     expect((data.error as Record<string, unknown>)?.code).toBe('PLAN_REQUIRED');
@@ -182,7 +182,7 @@ describe('SECURITY: MCP/Agent', () => {
   it('MCP-01: 100 KB params payload is rejected with INVALID_PARAMS (size guard)', async () => {
     const proof = createEntitlementProof({
       plan: 'free', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     const big = 'x'.repeat(100 * 1024);
     const { res, data } = await mcpCall('tokens.search', { query: big }, proof);
     expect(res.status).toBe(400);
@@ -192,7 +192,7 @@ describe('SECURITY: MCP/Agent', () => {
   it('MCP-01b: reasonably sized params pass the guard (no false positive)', async () => {
     const proof = createEntitlementProof({
       plan: 'free', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     // chains.list_supported ignores params and is pure — no network.
     const { res } = await mcpCall('chains.list_supported', { note: 'ok' }, proof);
     expect([200, 400, 403, 429]).toContain(res.status); // not a size rejection
@@ -201,17 +201,17 @@ describe('SECURITY: MCP/Agent', () => {
   it('MCP-02: unknown tool admin.grant_elite returns TOOL_NOT_FOUND', async () => {
     const proof = createEntitlementProof({
       plan: 'elite', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     const { res, data } = await mcpCall('admin.grant_elite', {}, proof);
     expect(res.status).toBe(404);
     expect((data.error as Record<string, unknown>)?.code).toBe('TOOL_NOT_FOUND');
   });
 
   it('MCP-03: quota exhaustion — 11th free-plan call returns QUOTA_EXCEEDED', async () => {
+    const wallet = 'QuotaTest1111111111111111111111111111111111';
     const proof = createEntitlementProof({
       plan: 'free', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
-    const wallet = 'QuotaTest1111111111111111111111111111111111';
+    }, wallet);
     let lastStatus = 0;
     let lastCode = '';
     for (let i = 0; i < 11; i++) {
@@ -295,7 +295,7 @@ describe('SECURITY: Subscription', () => {
   it('SUB-01: X-Plan header is ignored — the HMAC proof decides the plan', async () => {
     const proof = createEntitlementProof({
       plan: 'free', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     // Attacker sends X-Plan: elite hoping to unlock a pro tool
     const { res, data } = await mcpCall('swap.get_quote', {}, proof, BODY_WALLET, { 'X-Plan': 'elite' });
     expect(res.status).toBe(403);
@@ -305,7 +305,7 @@ describe('SECURITY: Subscription', () => {
   it('SUB-02: fallback_free proof decodes as free, never premium', () => {
     const proof = createEntitlementProof({
       plan: 'free', expiryTs: 0, isActive: true, source: 'fallback_free', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     const result = verifyProof(proof);
     expect(result).not.toBeNull();
     expect(result?.plan).toBe('free');
@@ -316,7 +316,7 @@ describe('SECURITY: Subscription', () => {
   it('SUB-03: a proof signed with a different secret is rejected', () => {
     const proof = createEntitlementProof({
       plan: 'elite', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
-    });
+    }, BODY_WALLET);
     // Re-verify against a different secret environment
     process.env.SUBSCRIPTION_VERIFIER_SECRET = 'attacker-known-secret-aaaaaaaaaaaaaa';
     expect(verifyProof(proof)).toBeNull();
