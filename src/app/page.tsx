@@ -9,6 +9,7 @@ import type { TokenData } from '../lib/types';
 
 export default function Home() {
   const [swapToken, setSwapToken] = useState<TokenData | null | undefined>(undefined);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const handleSwapOpen = (token: TokenData | null = null) => {
     setSwapToken(token);
@@ -24,16 +25,17 @@ export default function Home() {
 
       <div className="flex" style={{ paddingTop: 44 }}>
         {/* Sidebar */}
-        <Sidebar onSwapOpen={() => handleSwapOpen(null)} />
+        <Sidebar onSwapOpen={() => handleSwapOpen(null)} onCollapseChange={setSidebarCollapsed} />
 
         {/* Main content */}
         <main
           className="flex-1 bg-gem-bg text-gem-text min-h-screen"
           style={{
-            marginLeft: 240,
+            marginLeft: sidebarCollapsed ? 64 : 240,
             padding: '24px 24px 60px',
             fontFamily: 'Trebuchet MS, Verdana, sans-serif',
             fontSize: 13,
+            transition: 'margin-left 200ms',
           }}
         >
           {/* Page title */}

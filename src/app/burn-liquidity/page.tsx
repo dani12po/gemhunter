@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
+import { GemButton } from '../../components/ui/GemButton';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import {
   PublicKey,
@@ -245,44 +246,30 @@ export default function BurnLiquidityPage() {
   };
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: '#1a1a1a',
-      color: '#e8e8e8',
-      fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif",
-    }}>
+    <div className="bg-gem-bg text-gem-text min-h-screen" style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}>
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div style={{ paddingTop: 96, paddingBottom: 60, paddingLeft: 16, paddingRight: 16, maxWidth: 1280, margin: '0 auto' }}>
 
         {/* Page Header */}
-        <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 24, fontWeight: 'bold', color: '#e8e8e8', marginBottom: 6 }}>
+        <div className="mb-6">
+          <h1 className="text-gem-text font-bold mb-1.5" style={{ fontSize: 24 }}>
             Burn Liquidity
-            <span style={{ fontSize: 13, color: '#d9534f', marginLeft: 12, fontWeight: 'normal' }}>
+            <span className="text-gem-red text-sm font-normal ml-3">
               PERMANENTLY REMOVE LIQUIDITY
             </span>
           </h1>
-          <p style={{ color: '#888', fontSize: 12, margin: 0 }}>
+          <p className="text-gem-subtle text-xs m-0">
             Burn LP tokens to permanently remove liquidity from pools. This action is IRREVERSIBLE.
           </p>
         </div>
 
         {/* Warning Banner */}
-        <div style={{
-          background: '#3a1a1a',
-          border: '1px solid #d9534f',
-          borderRadius: 8,
-          padding: '14px 18px',
-          marginBottom: 24,
-          display: 'flex',
-          gap: 12,
-          alignItems: 'flex-start',
-        }}>
-          <div style={{ color: '#d9534f', fontSize: 13, fontWeight: 'bold', flexShrink: 0 }}>WARNING</div>
+        <div className="bg-gem-red/10 border border-gem-red rounded flex gap-3 items-start mb-6 px-4 py-3.5">
+          <div className="text-gem-red text-sm font-bold flex-shrink-0">WARNING</div>
           <div>
-            <strong style={{ color: '#d9534f', fontSize: 13 }}>IRREVERSIBLE ACTION</strong>
-            <p style={{ color: '#aaa', fontSize: 12, marginTop: 4, marginBottom: 0 }}>
+            <strong className="text-gem-red text-sm">IRREVERSIBLE ACTION</strong>
+            <p className="text-gem-muted text-xs mt-1 mb-0">
               Burning liquidity permanently removes your LP tokens from circulation.
               You will NOT be able to recover the liquidity or claim any future fees.
               Make sure you understand the consequences before proceeding.
@@ -293,22 +280,19 @@ export default function BurnLiquidityPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
 
           {/* Left — Liquidity Positions */}
-          <div style={{ background: '#242424', border: '1px solid #3a3a3a', borderRadius: 8, padding: 20 }}>
+          <div className="bg-gem-card border border-gem-border-subtle rounded" style={{ padding: 20 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 14, fontWeight: 'bold', color: '#f5a623', margin: 0 }}>
+              <h2 className="text-gem-amber font-bold m-0 text-sm">
                 LP Positions
               </h2>
-              <button
+              <GemButton
                 onClick={scanLiquidityPositions}
                 disabled={isScanning || !connected}
-                style={{
-                  background: '#1a1a2a', border: '1px solid #444', color: '#e8e8e8',
-                  padding: '5px 10px', borderRadius: 4, fontSize: 11,
-                  cursor: isScanning || !connected ? 'not-allowed' : 'pointer',
-                }}
+                size="sm"
+                variant="default"
               >
                 {isScanning ? 'Scanning...' : 'Scan Now'}
-              </button>
+              </GemButton>
             </div>
 
             {!connected && (
@@ -373,7 +357,7 @@ export default function BurnLiquidityPage() {
           </div>
 
           {/* Right — Burn Configuration */}
-          <div style={{ background: '#242424', border: '1px solid #3a3a3a', borderRadius: 8, padding: 20 }}>
+          <div className="bg-gem-card border border-gem-border-subtle rounded" style={{ padding: 20 }}>
             <h2 style={{ fontSize: 14, fontWeight: 'bold', color: '#d9534f', marginBottom: 16, marginTop: 0 }}>
               Burn Configuration
             </h2>
@@ -478,7 +462,7 @@ export default function BurnLiquidityPage() {
                 )}
 
                 {/* Burn Button */}
-                <button
+                <GemButton
                   onClick={() => {
                     if (!confirmedBurn) {
                       alert('Please confirm that you understand the risks by checking the box above');
@@ -487,17 +471,11 @@ export default function BurnLiquidityPage() {
                     executeBurnLiquidity();
                   }}
                   disabled={isLoading || burnAmount <= 0}
-                  style={{
-                    width: '100%', padding: '13px',
-                    background: isLoading || burnAmount <= 0 || !confirmedBurn ? '#333' : '#d9534f',
-                    color: isLoading || burnAmount <= 0 || !confirmedBurn ? '#666' : '#fff',
-                    borderRadius: 6, fontWeight: 'bold', fontSize: 14,
-                    border: 'none',
-                    cursor: isLoading || burnAmount <= 0 || !confirmedBurn ? 'not-allowed' : 'pointer',
-                  }}
+                  variant="red"
+                  className="w-full !py-3 !text-sm"
                 >
                   {isLoading ? `${statusMsg || 'Processing...'}` : 'Burn Liquidity'}
-                </button>
+                </GemButton>
 
                 {statusMsg && !isLoading && (
                   <div style={{ fontSize: 11, color: '#888', textAlign: 'center', marginTop: 10 }}>
@@ -510,14 +488,8 @@ export default function BurnLiquidityPage() {
         </div>
 
         {/* Info Section */}
-        <div style={{
-          marginTop: 24,
-          background: '#1e1e1e',
-          border: '1px solid #2a2a2a',
-          borderRadius: 8,
-          padding: 18,
-        }}>
-          <h3 style={{ fontSize: 12, fontWeight: 'bold', color: '#f5a623', marginBottom: 12, marginTop: 0 }}>
+        <div className="bg-gem-surface border border-gem-border-subtle rounded mt-6 p-4">
+          <h3 className="text-gem-amber font-bold text-xs mb-3 mt-0">
             What happens when you burn liquidity?
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>

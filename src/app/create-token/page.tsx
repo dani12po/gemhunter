@@ -3,6 +3,7 @@
 import React, { useState, useRef } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
+import { GemButton } from '../../components/ui/GemButton';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import {
   Keypair, Transaction, SystemProgram, PublicKey as Web3PublicKey, LAMPORTS_PER_SOL
@@ -263,23 +264,22 @@ export default function CreateTokenPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#1a1a1a', color: '#e8e8e8', fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}>
+    <div className="bg-gem-bg text-gem-text min-h-screen" style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}>
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div style={{ paddingTop: 96, paddingBottom: 60, paddingLeft: 16, paddingRight: 16, maxWidth: 1280, margin: '0 auto' }}>
         <div className="mb-8">
-          <h1 style={{ fontSize: 28, fontWeight: 'bold', color: '#e8e8e8', marginBottom: 8 }}>
+          <h1 className="text-gem-text font-bold mb-2" style={{ fontSize: 28 }}>
             Create SPL Token{' '}
-            <span style={{ fontSize: 10, background: '#333', padding: '2px 6px', borderRadius: 4, verticalAlign: 'middle', color: '#888' }}>v2.0</span>
+            <span className="bg-gem-card-hover border border-gem-border text-gem-muted text-[10px] px-1.5 py-0.5 align-middle" style={{ verticalAlign: 'middle' }}>v2.0</span>
           </h1>
-          <p style={{ color: '#888', fontSize: 13 }}>
+          <p className="text-gem-subtle text-sm">
             Luncurkan token Solana kamu sendiri dengan Logo & Metadata IPFS
           </p>
         </div>
 
         {isCreated ? (
-          <div style={{ background: '#1a2a1a', border: '1px solid #5cb85c44', borderRadius: 12, padding: 32 }}>
-            <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <div style={{ background: '#1a2a1a', border: '1px solid #5cb85c44', borderRadius: 12, padding: 32 }}>            <div style={{ textAlign: 'center', marginBottom: 24 }}>
               <h2 style={{ fontSize: 22, fontWeight: 'bold', color: '#e8e8e8', marginBottom: 8 }}>Token Berhasil Dibuat</h2>
               <p style={{ color: '#888', fontSize: 13 }}>Token SPL kamu sudah live dengan metadata on-chain.</p>
             </div>
@@ -334,17 +334,17 @@ export default function CreateTokenPage() {
         ) : (
           <div className="create-token-grid">
             {/* Form */}
-            <div style={{ background: '#242424', border: '1px solid #3a3a3a', borderTop: '3px solid #f5a623', borderRadius: 12, padding: 32 }}>
+            <div className="bg-gem-card border border-gem-border-subtle" style={{ borderTop: '3px solid #f5a623', borderRadius: 12, padding: 32 }}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Token Name *</label>
                   <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="e.g. Solana Gem"
-                    style={{ width: '100%', background: '#111', border: '1px solid #444', color: '#e8e8e8', padding: '10px 14px', borderRadius: 8, fontSize: 14, outline: 'none' }} required />
+                    className="w-full bg-[#111] border border-gem-border text-gem-text px-3.5 py-2.5 text-sm outline-none focus:border-gem-amber" required />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Symbol * (Max 8)</label>
                   <input type="text" name="symbol" value={formData.symbol} onChange={handleChange} placeholder="GEM"
-                    style={{ width: '100%', background: '#111', border: '1px solid #444', color: '#e8e8e8', padding: '10px 14px', borderRadius: 8, fontSize: 14, outline: 'none' }} required />
+                    className="w-full bg-[#111] border border-gem-border text-gem-text px-3.5 py-2.5 text-sm outline-none focus:border-gem-amber" required />
                 </div>
               </div>
 
@@ -352,12 +352,12 @@ export default function CreateTokenPage() {
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Total Supply *</label>
                   <input type="number" name="totalSupply" value={formData.totalSupply} onChange={handleChange} placeholder="1000000000"
-                    style={{ width: '100%', background: '#111', border: '1px solid #444', color: '#e8e8e8', padding: '10px 14px', borderRadius: 8, fontSize: 14, outline: 'none' }} required />
+                    className="w-full bg-[#111] border border-gem-border text-gem-text px-3.5 py-2.5 text-sm outline-none focus:border-gem-amber" required />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Decimals</label>
                   <input type="number" name="decimals" value={formData.decimals} onChange={handleChange} min="0" max="9"
-                    style={{ width: '100%', background: '#111', border: '1px solid #444', color: '#e8e8e8', padding: '10px 14px', borderRadius: 8, fontSize: 14, outline: 'none' }} />
+                    className="w-full bg-[#111] border border-gem-border text-gem-text px-3.5 py-2.5 text-sm outline-none focus:border-gem-amber" />
                 </div>
               </div>
 
@@ -372,7 +372,7 @@ export default function CreateTokenPage() {
                 <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Token Logo (PNG/JPG) *</label>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                   <input type="file" accept="image/*" onChange={handleLogoChange} style={{ display: 'none' }} id="logo-upload" />
-                  <label htmlFor="logo-upload" style={{ flex: 1, background: '#111', border: '1px dashed #444', color: '#888', padding: '12px', borderRadius: 8, fontSize: 12, cursor: 'pointer', textAlign: 'center' }}>
+                  <label htmlFor="logo-upload" className="flex-1 bg-[#111] border border-dashed border-gem-border text-gem-muted text-xs cursor-pointer text-center" style={{ padding: '12px', borderRadius: 8 }}>
                     {logoFile ? logoFile.name : 'Klik untuk pilih gambar logo'}
                   </label>
                   {logoPreview && <img src={logoPreview} alt="Preview" style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', border: '1px solid #444' }} />}
@@ -400,21 +400,21 @@ export default function CreateTokenPage() {
               {/* Security Options */}
               <div style={{ marginTop: 20, marginBottom: 24 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <div style={{ fontWeight: 600, color: '#f5a623', fontSize: 14 }}>Security Options</div>
-                  <div style={{ fontSize: 11, color: isFullySecure ? '#22c55e' : '#ef4444', fontWeight: 'bold', background: isFullySecure ? '#22c55e11' : '#ef444411', padding: '2px 8px', borderRadius: 4 }}>
+                  <div className="font-semibold text-gem-amber text-sm">Security Options</div>
+                  <div className={`text-[11px] font-bold px-2 py-0.5 rounded ${isFullySecure ? 'text-gem-green bg-gem-green/10' : 'text-gem-red bg-gem-red/10'}`}>
                     {isFullySecure ? 'SAFE' : 'RISK'}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: '#aaa' }}>
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-gem-muted">
                     <input type="checkbox" checked={revokeMint} onChange={e => setRevokeMint(e.target.checked)} />
                     Revoke Mint (+0.01)
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: '#aaa' }}>
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-gem-muted">
                     <input type="checkbox" checked={revokeFreeze} onChange={e => setRevokeFreeze(e.target.checked)} />
                     Revoke Freeze (+0.01)
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, color: '#aaa' }}>
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-gem-muted">
                     <input type="checkbox" checked={makeImmutable} onChange={e => setMakeImmutable(e.target.checked)} />
                     Immutable Metadata (+0.01)
                   </label>

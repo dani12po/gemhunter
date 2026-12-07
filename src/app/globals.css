@@ -296,58 +296,6 @@ html, body { overflow-x: hidden; }
 
 .header-presets { display: flex; gap: 1px; flex-wrap: wrap; }
 
-/* ── Stats bar ── */
-.stats-bar {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-/* ── Token grid ── */
-.token-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 24px;
-}
-
-/* ── Filter grid ── */
-.filter-inputs {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-}
-
-/* ── Token card header ── */
-.token-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  background: #2e2e2e;
-  border-bottom: 1px solid #3a3a3a;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.token-card-left  { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-.token-card-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-
-/* ── Liquidity page grid ── */
-.liquidity-grid {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 24px;
-}
-
-/* ── Create token grid ── */
-.create-token-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-}
-
 /* ── Wallet button compact on mobile ── */
 @media (max-width: 480px) {
   .wallet-adapter-button { font-size: 11px !important; padding: 0 10px !important; height: 30px !important; }

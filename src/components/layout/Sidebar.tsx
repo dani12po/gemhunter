@@ -21,7 +21,7 @@ const menuItems: SidebarItem[] = [
   { icon: '⚙', label: 'Settings',       href: '/settings' },
 ];
 
-export const Sidebar: React.FC<{ onSwapOpen?: () => void }> = ({ onSwapOpen }) => {
+export const Sidebar: React.FC<{ onSwapOpen?: () => void; onCollapseChange?: (collapsed: boolean) => void }> = ({ onSwapOpen, onCollapseChange }) => {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -140,7 +140,11 @@ export const Sidebar: React.FC<{ onSwapOpen?: () => void }> = ({ onSwapOpen }) =
         {/* Collapse toggle */}
         <button
           className="flex items-center justify-center py-3 border-t border-gem-border text-gem-subtle hover:text-gem-text text-xs"
-          onClick={() => setCollapsed(c => !c)}
+          onClick={() => {
+            const next = !collapsed;
+            setCollapsed(next);
+            onCollapseChange?.(next);
+          }}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >

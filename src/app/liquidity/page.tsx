@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
+import { GemButton } from '../../components/ui/GemButton';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import {
   PublicKey,
@@ -992,7 +993,7 @@ export default function LiquidityPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0f0f0f', color: '#e8e8e8', fontFamily: "'Inter', sans-serif" }}>
+    <div className="bg-gem-bg text-gem-text min-h-screen" style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}>
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div style={{ maxWidth: 840, margin: '0 auto', padding: '80px 20px 60px' }}>
@@ -1018,41 +1019,21 @@ export default function LiquidityPage() {
 
         {/* TAB BUTTONS */}
         <div style={{ display: 'flex', flexDirection: 'row', gap: '12px', marginBottom: '16px', position: 'relative', zIndex: 10 }}>
-          <button
+          <GemButton
             onClick={() => { setActiveTab('add'); setErrorMsg(''); setTxStatus('idle'); setTxSig(''); }}
-            style={{
-              backgroundColor: activeTab === 'add' ? '#f59e0b' : 'transparent',
-              color: activeTab === 'add' ? '#000' : '#f59e0b',
-              border: '2px solid #f59e0b',
-              borderRadius: '8px',
-              padding: '8px 20px',
-              fontWeight: '700',
-              fontSize: '14px',
-              cursor: 'pointer',
-              display: 'inline-block',
-              minWidth: '140px'
-            }}
+            variant={activeTab === 'add' ? 'accent' : 'default'}
+            size="md"
           >
             Add Liquidity
-          </button>
+          </GemButton>
 
-          <button
+          <GemButton
             onClick={() => { setActiveTab('remove'); setErrorMsg(''); setTxStatus('idle'); setTxSig(''); }}
-            style={{
-              backgroundColor: activeTab === 'remove' ? '#f59e0b' : 'transparent',
-              color: activeTab === 'remove' ? '#000' : '#f59e0b',
-              border: '2px solid #f59e0b',
-              borderRadius: '8px',
-              padding: '8px 20px',
-              fontWeight: '700',
-              fontSize: '14px',
-              cursor: 'pointer',
-              display: 'inline-block',
-              minWidth: '140px'
-            }}
+            variant={activeTab === 'remove' ? 'accent' : 'default'}
+            size="md"
           >
             Remove Liquidity
-          </button>
+          </GemButton>
         </div>
 
         <div className="liquidity-grid">
@@ -1333,20 +1314,15 @@ export default function LiquidityPage() {
               activeTab === 'remove' && selectedLpPool ? (
                 /* Two buttons side by side for Remove tab */
                 <div style={{ display: 'flex', gap: 10 }}>
-                  <button
+                  <GemButton
                     onClick={handleRemoveLiquidity}
                     disabled={!connected || isTxLoading}
-                    style={{
-                      flex: 1, padding: '14px', borderRadius: 12, border: 'none',
-                      fontSize: 14, fontWeight: 'bold', cursor: isTxLoading || !connected ? 'not-allowed' : 'pointer',
-                      background: isTxLoading || !connected ? '#222' : '#d9534f',
-                      color: isTxLoading || !connected ? '#555' : '#fff',
-                      transition: 'all 0.2s',
-                    }}
+                    variant="red"
+                    className="flex-1 !py-3.5 !text-sm"
                   >
                     {!connected ? 'Connect Wallet' : isTxLoading ? 'Processing...' : 'Cabut Liquidity'}
-                  </button>
-                  <button
+                  </GemButton>
+                  <GemButton
                     onClick={() => {
                       if (!selectedLpPool) return;
                       setPrefillAddLiquidity({
@@ -1360,32 +1336,21 @@ export default function LiquidityPage() {
                       setTxSig('');
                     }}
                     disabled={isTxLoading}
-                    style={{
-                      flex: 1, padding: '14px', borderRadius: 12,
-                      border: '2px solid #f59e0b', background: 'transparent',
-                      fontSize: 14, fontWeight: 'bold', cursor: isTxLoading ? 'not-allowed' : 'pointer',
-                      color: isTxLoading ? '#555' : '#f59e0b',
-                      transition: 'all 0.2s',
-                    }}
+                    variant="default"
+                    className="flex-1 !py-3.5 !text-sm"
                   >
                     Tambah Liquidity
-                  </button>
+                  </GemButton>
                 </div>
               ) : (
-                <button
+                <GemButton
                   onClick={activeTab === 'add' ? handleAddLiquidity : handleRemoveLiquidity}
                   disabled={!connected || isTxLoading}
-                  style={{
-                    width: '100%', padding: '16px', borderRadius: 12, border: 'none',
-                    fontSize: 16, fontWeight: 'bold', cursor: 'pointer',
-                    background: isTxLoading || !connected ? '#222' : '#f59e0b',
-                    color: isTxLoading || !connected ? '#555' : '#000',
-                    transition: 'all 0.2s',
-                    boxShadow: !isTxLoading && connected ? `0 4px 20px rgba(245,158,11,0.2)` : 'none'
-                  }}
+                  variant="accent"
+                  className="w-full !py-4 !text-base"
                 >
                   {!connected ? 'Connect Wallet' : isTxLoading ? 'Processing...' : activeTab === 'add' ? 'Add Liquidity' : 'Remove Liquidity'}
-                </button>
+                </GemButton>
               )
             ) : (
               <div style={{ background: '#0a1a0a', border: '1px solid #5cb85c', borderRadius: 12, padding: 20, textAlign: 'center' }}>
