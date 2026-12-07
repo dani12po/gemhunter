@@ -10,7 +10,7 @@ Diperbarui oleh setiap fase. Status: DONE / PARTIAL / PENDING / BLOCKED.
 | 03 | UI_UX_REDESIGN | **DONE** | `docs/reports/PHASE-03-UI-UX.md` | gem.* design tokens; 17 UI components created; Header/Sidebar/TokenCard/TokenScanner/TokenSkeleton redesigned; UX states (loading, empty, error, wallet-disconnected); Overview page; inline hex styles in create-token replaced; globals.css breakpoints verified consolidated; tsc & build PASS (Pass 3). |
 | 04 | MULTICHAIN_ENGINES | **DONE** | `docs/reports/PHASE-04-MULTICHAIN.md` | SolanaAdapter fully implemented (9 methods); EvmAdapter stub (8 EVM+Sui+TON chains); 10-chain registry with status/capability flags; calculateOpportunityScore + calculateRiskScore added to scoring.ts; analyzeTokenRiskV2 + checkMintAuthority added to riskAnalyzer.ts; normalizeMarketData + batchFetchPairs in dex/index.ts; vitest harness with 24 passing tests; tsc & build PASS. |
 | 05 | NATIVE_AI_INTELLIGENCE | **DONE** | `docs/reports/PHASE-05-AI.md` | AI inference layer (Ollama proxy + offline fallback); rate limiter; promptBuilder with injection sanitization; AI Research page; 14 new tests (38 total); tsc & build PASS. |
-| 06 | ONCHAIN_SUBSCRIPTIONS_ECONOMICS | PENDING | — | Platform fee 0.5% (swap) & 0.10–0.16 SOL (create token) → wallet hardcode `GFK2...` |
+| 06 | ONCHAIN_SUBSCRIPTIONS_ECONOMICS | **DONE** | `docs/reports/PHASE-06-SUBSCRIPTIONS.md` | SubscriptionVerifier (mock mode); verify & plans API routes; subscription page; useEntitlement hook; 9 new tests (47 total); 3 spec docs; tsc & build PASS. |
 | 07 | MCP_AGENT_PLATFORM | PENDING | — | — |
 | 08 | SECURITY_REDTEAM | PENDING | — | Temuan fase 01 jadi input awal (SEC-01..SEC-20) |
 | 09 | DOCUMENTATION_DELIVERY | PENDING | — | README saat ini mengandung klaim tidak akurat (multi-chain, notifikasi ≥70, default devnet) |
@@ -21,3 +21,4 @@ Diperbarui oleh setiap fase. Status: DONE / PARTIAL / PENDING / BLOCKED.
 2. **SEC-02 (CRITICAL)**: `lockLpTokens` mengirim LP ke PDA SystemProgram — dana tidak dapat ditarik. Hapus/replace dengan lock program nyata.
 3. Install rusak di Windows dengan scripts aktif (`@stellar/stellar-sdk` postinstall) — perlu pruning `wallet-adapter-wallets` (SEC-06).
 4. Tidak ada test/CI sama sekali — fase 02 harus menambah harness test sebelum refactor besar.
+5. **Phase 06 subscription program adalah MOCK ONLY** — program yang sudah diaudit diperlukan sebelum billing mainnet.
