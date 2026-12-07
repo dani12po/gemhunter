@@ -65,3 +65,22 @@ export class CapabilityNotSupportedError extends Error {
     this.name = 'CapabilityNotSupportedError';
   }
 }
+
+/** General adapter error — wraps RPC, network, and provider failures. */
+export class ChainAdapterError extends Error {
+  constructor(message: string, cause?: unknown) {
+    super(message);
+    this.name = 'ChainAdapterError';
+    if (cause !== undefined) {
+      (this as any).cause = cause;
+    }
+  }
+}
+
+/** Thrown when a circuit breaker is open and the call is rejected immediately. */
+export class CircuitOpenError extends ChainAdapterError {
+  constructor(message = 'Circuit breaker is open — too many recent failures') {
+    super(message);
+    this.name = 'CircuitOpenError';
+  }
+}

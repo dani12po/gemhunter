@@ -1,5 +1,7 @@
 import { Connection, PublicKey } from '@solana/web3.js';
-import { getMint } from '@solana/spl-token';
+import { getMint, type Mint } from '@solana/spl-token';
+import type { RiskReport, RiskFinding, RiskSeverity } from '../chain/types';
+import { CHAIN_IDS, assetId } from '../chain/types';
 
 export interface RiskAnalysis {
   score: 'HIGH' | 'MEDIUM' | 'LOW';
@@ -13,7 +15,9 @@ export interface RiskAnalysis {
   };
 }
 
-export async function analyzeTokenRisk(
+// WARNING: top10HolderPercent uses integer division (precision loss for small percentages).
+// Example: 3 out of 1000 tokens → (3n * 100n) / 1000n = 0 (not 0.3).
+async function _analyzeTokenRiskLegacy(
   connection: Connection,
   mint: string,
   tokenData: any
@@ -108,4 +112,131 @@ export async function analyzeTokenRisk(
   else if (isMedium) score = 'MEDIUM';
 
   return { score, flags, details };
+}
+
+/** @deprecated Use analyzeTokenRiskV2 for new code. */
+export const analyzeTokenRisk = _analyzeTokenRiskLegacy;
+
+// ---------------------------------------------------------------------------
+// Helpers for the new adapter-style API
+// ---------------------------------------------------------------------------
+
+function severityRank(s: RiskSeverity): number {
+  switch (s) {
+    case 'critical': return 4;
+    case 'high':     return 3;
+    case 'medium':   return 2;
+    case 'low':      return 1;
+    default:         return 0;
+  }
+}
+
+function highestSeverity(findings: RiskFinding[]): RiskSeverity {
+  if (findings.length === 0) return 'info';
+  return findings.reduce<RiskFinding>((best, f) =>
+    severityRank(f.severity) > severityRank(best.severity) ? f : best,
+    findings[0],
+  ).severity;
+}
+
+/**
+ * Check mint authority on a Mint account.
+ * Returns a RiskFinding if mint authority is active, null if revoked.
+ */
+export function checkMintAuthority(mintInfo: Mint): RiskFinding | null {
+  if (mintInfo.mintAuthority === null) return null;
+  return {
+    id: 'MINT_AUTHORITY_ACTIVE',
+    severity: 'high',
+    category: 'contract',
+    title: 'Mint authority active',
+    description: 'Token supply can be increased at any time by the mint authority holder.',
+    evidence: { mintAuthority: mintInfo.mintAuthority.toString() },
+    confidence: 1,
+    observedAt: Date.now(),
+  };
+}
+
+/**
+ * Adapter-style risk analysis returning a structured RiskReport.
+ *
+ * NOTE: top10HolderPercent uses integer division (precision loss for small percentages).
+ * Example: 3 out of 1000 → (3n * 100n) / 1000n = 0 (not 0.3).
+ *
+ * @param mintAddress - Solana mint address string
+ * @param connection - Solana RPC connection (must NOT be a mainnet connection in tests — mock instead)
+ */
+export async function analyzeTokenRiskV2(
+  mintAddress: string,
+  connection: Connection,
+): Promise<RiskReport> {
+  const mintInfo = await getMint(connection, new PublicKey(mintAddress));
+
+  const findings: RiskFinding[] = [];
+  const now = Date.now();
+
+  // Mint authority
+  const mintFinding = checkMintAuthority(mintInfo);
+  if (mintFinding) findings.push(mintFinding);
+
+  // Freeze authority
+  if (mintInfo.freezeAuthority !== null) {
+    findings.push({
+      id: 'FREEZE_AUTHORITY_ACTIVE',
+      severity: 'medium',
+      category: 'contract',
+      title: 'Freeze authority active',
+      description: 'Token accounts can be frozen by the freeze authority holder.',
+      evidence: { freezeAuthority: mintInfo.freezeAuthority.toString() },
+      confidence: 1,
+      observedAt: now,
+    });
+  }
+
+  // Top-10 holder concentration
+  try {
+    const largest = await connection.getTokenLargestAccounts(new PublicKey(mintAddress));
+    const supply = mintInfo.supply;
+    if (supply > 0n) {
+      const top10Sum = largest.value
+        .slice(0, 10)
+        .reduce((sum, acc) => sum + BigInt(acc.amount), 0n);
+      // Integer division — precision loss for small percentages (documented above)
+      const top10Pct = Number((top10Sum * 100n) / supply);
+
+      if (top10Pct > 80) {
+        findings.push({
+          id: 'TOP10_CONCENTRATION_CRITICAL',
+          severity: 'high',
+          category: 'holder',
+          title: 'High top-10 holder concentration',
+          description: `Top 10 wallets hold approximately ${top10Pct}% of supply.`,
+          evidence: { top10HolderPercent: top10Pct },
+          confidence: 0.9,
+          observedAt: now,
+        });
+      } else if (top10Pct > 50) {
+        findings.push({
+          id: 'TOP10_CONCENTRATION_MEDIUM',
+          severity: 'medium',
+          category: 'holder',
+          title: 'Elevated top-10 holder concentration',
+          description: `Top 10 wallets hold approximately ${top10Pct}% of supply.`,
+          evidence: { top10HolderPercent: top10Pct },
+          confidence: 0.9,
+          observedAt: now,
+        });
+      }
+    }
+  } catch {
+    // Non-fatal — concentration data unavailable
+  }
+
+  return {
+    asset: assetId(CHAIN_IDS.SOLANA_MAINNET, mintAddress),
+    findings,
+    overallSeverity: highestSeverity(findings),
+    generatedAt: now,
+    sources: ['solana-rpc'],
+  };
 }

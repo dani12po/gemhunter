@@ -149,3 +149,163 @@ export function getBadgeClass(skor: number): string {
   if (skor >= 30) return 'score-orange';
   return 'score-red';
 }
+
+// ---------------------------------------------------------------------------
+// New structured scoring functions (Phase 04)
+// ---------------------------------------------------------------------------
+
+export interface ScoreResult {
+  score: number; // 0-100
+  reasons: string[];
+  confidence: 'high' | 'medium' | 'low';
+  missingData: string[];
+}
+
+/**
+ * Calculate opportunity score 0-100.
+ * Higher = more attractive opportunity.
+ * Weights: volume quality 25%, momentum 25%, liquidity depth 20%, age factor 15%, buy pressure 15%.
+ */
+export function calculateOpportunityScore(token: TokenData): ScoreResult {
+  let score = 0;
+  const reasons: string[] = [];
+  const missingData: string[] = [];
+
+  // --- Volume quality (25 pts) ---
+  if (token.liquidity <= 0) {
+    missingData.push('volumeQuality');
+  } else {
+    const ratio = token.volume24h / token.liquidity;
+    let pts = 0;
+    if (ratio >= 5) pts = 25;
+    else if (ratio >= 2) pts = 18;
+    else if (ratio >= 1) pts = 12;
+    else if (ratio >= 0.5) pts = 6;
+    score += pts;
+    if (pts > 0) reasons.push(`Volume/liquidity ratio ${ratio.toFixed(2)} (+${pts}pts)`);
+  }
+
+  // --- Momentum / price change (25 pts) ---
+  const p5m = token.priceChange5m ?? 0;
+  const p1h = token.priceChange1h ?? 0;
+  const p6h = token.priceChange6h ?? 0;
+  const p24h = token.priceChange24h ?? 0;
+  const composite = p5m * 0.3 + p1h * 0.4 + p6h * 0.2 + p24h * 0.1;
+  if (p5m === 0 && p1h === 0 && p6h === 0 && p24h === 0) {
+    missingData.push('priceChanges');
+  } else {
+    // Map composite 0→0, 50→25, clamped 0-25
+    const pts = Math.min(Math.max(Math.round((composite / 50) * 25), 0), 25);
+    score += pts;
+    if (pts > 0) reasons.push(`Price momentum ${composite.toFixed(1)} (+${pts}pts)`);
+  }
+
+  // --- Liquidity depth (20 pts) ---
+  const liq = token.liquidity ?? 0;
+  let liqPts = 0;
+  if (liq >= 100_000) liqPts = 20;
+  else if (liq >= 50_000) liqPts = 16;
+  else if (liq >= 20_000) liqPts = 12;
+  else if (liq >= 5_000) liqPts = 7;
+  else if (liq >= 1_000) liqPts = 3;
+  score += liqPts;
+  if (liqPts > 0) reasons.push(`Liquidity $${liq.toLocaleString()} (+${liqPts}pts)`);
+
+  // --- Age factor (15 pts) ---
+  const age = token.ageHours ?? 999;
+  let agePts = 0;
+  if (age < 1) agePts = 15;
+  else if (age < 3) agePts = 12;
+  else if (age < 6) agePts = 9;
+  else if (age < 12) agePts = 6;
+  else if (age < 24) agePts = 3;
+  score += agePts;
+  if (agePts > 0) reasons.push(`Age ${age.toFixed(1)}h (+${agePts}pts)`);
+
+  // --- Buy pressure (15 pts) ---
+  if (!token.txCount24h || token.txCount24h <= 0) {
+    missingData.push('buyPressure');
+  } else {
+    const pctBuy = token.buys24h / token.txCount24h;
+    let bpPts = 0;
+    if (pctBuy >= 0.7) bpPts = 15;
+    else if (pctBuy >= 0.6) bpPts = 10;
+    else if (pctBuy >= 0.5) bpPts = 5;
+    score += bpPts;
+    if (bpPts > 0) reasons.push(`Buy pressure ${(pctBuy * 100).toFixed(0)}% (+${bpPts}pts)`);
+  }
+
+  const finalScore = Math.round(Math.min(Math.max(score, 0), 100));
+
+  let confidence: ScoreResult['confidence'];
+  if (missingData.length === 0) confidence = 'high';
+  else if (missingData.length <= 2) confidence = 'medium';
+  else confidence = 'low';
+
+  return { score: finalScore, reasons, confidence, missingData };
+}
+
+/**
+ * Calculate risk score 0-100.
+ * Higher = higher risk.
+ * Weights: mint authority 25%, freeze authority 15%, top-10 concentration 25%, liquidity lock 20%, suspicious patterns 15%.
+ */
+export function calculateRiskScore(token: TokenData): ScoreResult {
+  let score = 0;
+  const reasons: string[] = [];
+  const missingData: string[] = [];
+
+  // --- Mint authority (25 pts) ---
+  if (token.risk?.details == null) {
+    missingData.push('mintAuthority');
+  } else if (token.risk.details.mintAuthorityRevoked === false) {
+    score += 25;
+    reasons.push('Mint authority active (+25pts)');
+  }
+
+  // --- Freeze authority (15 pts) ---
+  if (token.risk?.details == null) {
+    missingData.push('freezeAuthority');
+  } else if (token.risk.details.freezeAuthorityRevoked === false) {
+    score += 15;
+    reasons.push('Freeze authority active (+15pts)');
+  }
+
+  // --- Top-10 holder concentration (25 pts) ---
+  if (token.top10HolderPercent == null) {
+    missingData.push('top10HolderPercent');
+  } else {
+    let concPts = 0;
+    if (token.top10HolderPercent > 80) concPts = 25;
+    else if (token.top10HolderPercent > 60) concPts = 18;
+    else if (token.top10HolderPercent > 40) concPts = 10;
+    else if (token.top10HolderPercent > 20) concPts = 4;
+    score += concPts;
+    if (concPts > 0) reasons.push(`Top-10 concentration ${token.top10HolderPercent}% (+${concPts}pts)`);
+  }
+
+  // --- Liquidity lock evidence (20 pts) ---
+  // No liquidity lock data available from TokenData — always flag as missing and apply conservative risk
+  missingData.push('liquidityLockEvidence');
+  score += 20;
+  reasons.push('No liquidity lock evidence (+20pts)');
+
+  // --- Suspicious patterns (15 pts) ---
+  const flags = token.redFlags ?? [];
+  let flagPts = 0;
+  if (flags.length >= 4) flagPts = 15;
+  else if (flags.length >= 2) flagPts = 8;
+  else if (flags.length >= 1) flagPts = 3;
+  score += flagPts;
+  if (flagPts > 0) reasons.push(`${flags.length} red flag(s) (+${flagPts}pts)`);
+
+  const finalScore = Math.round(Math.min(Math.max(score, 0), 100));
+
+  const knownMissing = missingData.filter(d => d !== 'liquidityLockEvidence');
+  let confidence: ScoreResult['confidence'];
+  if (token.risk?.details != null && knownMissing.length <= 1) confidence = 'high';
+  else if (token.risk?.details != null || knownMissing.length <= 2) confidence = 'medium';
+  else confidence = 'low';
+
+  return { score: finalScore, reasons, confidence, missingData };
+}
