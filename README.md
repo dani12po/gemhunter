@@ -1,143 +1,90 @@
-# Solana Gem Hunter
+# GEM HUNTER — Solana Token Intelligence & Trading
 
-Platform all-in-one untuk trading token Solana: Scanner real-time, Swap dengan fee, Liquidity Pool, dan Create Token.
+GEM HUNTER adalah aplikasi web (Next.js 14, App Router, TypeScript) untuk menemukan, menganalisis, dan menukar token di jaringan **Solana**: scanner token baru real-time, analisis risiko on-chain, swap via Jupiter, manajemen liquidity pool (Raydium CPMM), dan pembuatan SPL token.
 
----
-
-## Fitur
-
-### Token Scanner
-- Scan token Solana terbaru secara real-time dari Dexscreener
-- Multi-source: Latest Profiles + Boosted Tokens (hype)
-- Scoring otomatis 0-100 berdasarkan momentum, likuiditas, umur, buy pressure
-- Filter preset: Gem Hunter, Safe, Degen, Custom
-- Akumulasi token, data tidak hilang saat refresh
-- Notifikasi browser untuk gem baru (skor >= 70)
-- Export CSV
-
-### Swap Token
-- Swap langsung di web via Jupiter Aggregator API
-- Support semua token Solana (search by nama/simbol/CA)
-- Platform fee 0.5% otomatis ke wallet owner
-- Quote real-time dengan debounce 600ms
-- Auto-refresh quote setiap 30 detik
-- Riwayat transaksi dengan link Solscan
-
-### Liquidity Pool
-- Add & Remove Liquidity via Raydium CPMM SDK v2
-- Buat pool baru atau tambah ke pool existing
-- Pilih fee tier: 0.25% / 0.05% / 0.01%
-- Preview LP token yang diterima
-- Tampilkan posisi LP, pool share %, estimasi nilai
-- Support Devnet & Mainnet
-
-### Create Token
-- Buat SPL Token baru di Solana
-- Set nama, simbol, supply, decimals, metadata
-- Upload logo token
-- Langsung mint ke wallet kamu
+> **Status:** project internal/beta — subscription program masih MOCK, 11 dependency vulnerabilities terbuka (lihat [Known Limitations](docs/KNOWN_LIMITATIONS.md)). Network default: **devnet**.
 
 ---
 
-## Tech Stack
+## Fitur & Status
 
-| Layer | Teknologi |
-|-------|-----------|
-| Framework | Next.js 14 App Router |
-| Language | TypeScript 5 |
-| Wallet | @solana/wallet-adapter-react (Phantom, Solflare) |
-| Swap | Jupiter Aggregator API v1 |
-| Liquidity | Raydium SDK v2 CPMM |
-| Token Data | Dexscreener API |
-| Blockchain | Solana Web3.js |
+| Fitur | Status | Catatan |
+|---|---|---|
+| Token Scanner (DexScreener, 15 detik interval) | **implemented** | Latest profiles + boosted tokens |
+| Opportunity score (0-100) + risk score terpisah | **implemented** | `src/lib/scoring.ts` |
+| Analisis risiko on-chain (mint/freeze authority, top-10 holder) | **implemented** | Solana only |
+| Swap via Jupiter (quote + unsigned swap tx) | **implemented** | Server proxy `/api/jupiter/*`, fee 50 bps |
+| Add/Remove Liquidity (Raydium CPMM) | **implemented** | Devnet & mainnet |
+| Create SPL Token + upload logo (Pinata/IPFS) | **implemented** | Butuh PINATA keys |
+| Burn LP (Raydium CPMM only) | **implemented** | Restricted, ada guard |
+| AI Research (self-hosted Ollama + offline fallback) | **experimental** | Evidence masih placeholder |
+| MCP gateway untuk AI agent (14 tools aktif) | **implemented** | HMAC proof auth, per-plan quota |
+| Subscription (Free/Starter/Pro/Elite) | **mock** | Program on-chain belum di-deploy; semua user = free |
+| EVM chains (Ethereum, BSC, Base, Arbitrum, Polygon, Avalanche) | **planned** | Adapter stub, semua method throw |
+| Sui, TON | **planned** | Registry entry saja |
+| Bridge / cross-chain swap | **unsupported** | Tool stub, selalu `NOT_SUPPORTED` |
+| Smart money tracking, alerts, portfolio snapshot | **planned** | MCP tool stubs |
 
----
+Detail per modul: [docs/SCANNER.md](docs/SCANNER.md), [docs/SECURITY_ENGINE.md](docs/SECURITY_ENGINE.md), [docs/TRADING.md](docs/TRADING.md), [docs/SUBSCRIPTION.md](docs/SUBSCRIPTION.md), [docs/MCP_SETUP.md](docs/MCP_SETUP.md).
+
+## Supported Chains
+
+| Chain | Status |
+|---|---|
+| Solana (mainnet-beta + devnet) | **active** |
+| Ethereum, BNB Chain, Base, Arbitrum, Polygon, Avalanche | planned (stub) |
+| Sui, TON | planned (belum ada adapter) |
+
+Lihat [docs/CHAIN_SUPPORT.md](docs/CHAIN_SUPPORT.md) untuk capability matrix lengkap.
 
 ## Quick Start
 
-### Prerequisites
-- Node.js 18+
-- npm atau yarn
-- Phantom / Solflare wallet browser extension
+```bash
+git clone <repo-url> && cd gemhunter
+npm install
+cp .env.local.example .env.local   # Windows: copy .env.local.example .env.local
+# edit .env.local bila perlu (default: devnet, RPC publik)
+npm run dev
+```
 
-### Install & Run
+Buka http://localhost:3000. Prasyarat: Node.js 18+, npm, wallet Phantom/Solflare. Detail: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-    git clone https://github.com/dani12po/gemhunter.git
-    cd gemhunter
-    npm install
-    cp .env.local.example .env.local
-    # Edit .env.local sesuai kebutuhan
-    npm run dev
+Verifikasi yang sudah dijalankan di repo ini: `tsc --noEmit` PASS, `npx vitest run` 97/97 PASS, `npm run build` PASS.
 
-Buka http://localhost:3000
+## Screenshots
 
----
+<!-- TODO: tambahkan screenshot -->
+| Scanner | Swap |
+|---|---|
+| _placeholder_ | _placeholder_ |
 
-## Environment Variables
-
-Salin .env.local.example ke .env.local dan isi nilainya.
-
-| Variable | Wajib | Default | Keterangan |
-|----------|-------|---------|------------|
-| NEXT_PUBLIC_NETWORK | Ya | devnet | devnet atau mainnet-beta |
-| NEXT_PUBLIC_RPC_URL | Ya | Solana publik | RPC endpoint mainnet |
-| NEXT_PUBLIC_DEVNET_RPC_URL | Tidak | Solana devnet | RPC endpoint devnet |
-| NEXT_PUBLIC_JUPITER_API_KEY | Tidak | kosong | API key Jupiter (rate limit lebih tinggi) |
-
----
+| Liquidity | AI Research |
+|---|---|
+| _placeholder_ | _placeholder_ |
 
 ## Platform Fee
 
-Setiap swap dikenakan fee 0.5% (50 bps) yang otomatis dikirim ke wallet owner via Jupiter fee account.
+Setiap swap dikenakan platform fee **0.5% (50 bps)**, dikirim ke fee wallet via Jupiter fee account. Konstanta di `src/lib/constants.ts` (`PLATFORM_FEE_BPS = 50`). Wallet fee harus terdaftar di [station.jup.ag](https://station.jup.ag) sebagai referral account agar fee aktif.
 
-Konfigurasi di src/lib/constants.ts:
+## Documentation
 
-    export const PLATFORM_FEE_BPS    = 50;
-    export const PLATFORM_FEE_WALLET = 'GFK2JGbzQ8b3jusvNdSwbfdsuQEBP9KawPj6VwcLyyEx';
+| Dokumen | Isi |
+|---|---|
+| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Setup, build, test |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Semua environment variables |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel, Ollama, RPC, monitoring, rollback |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Semua API endpoint |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | Daftar jujur keterbatasan |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Riwayat perubahan fase 01-09 |
 
-Daftarkan wallet di https://station.jup.ag sebagai referral account untuk aktivasi fee collection.
+## Tech Stack
 
----
-
-## Deploy ke Vercel
-
-1. Import repo dari GitHub di vercel.com
-2. Framework: Next.js (auto-detect)
-3. Tambahkan Environment Variables di Vercel Dashboard
-4. Klik Deploy
-
----
-
-## Struktur Project
-
-    src/
-    +-- app/
-    |   +-- page.tsx                  # Scanner utama (/)
-    |   +-- create-token/page.tsx     # Create SPL Token
-    |   +-- liquidity/page.tsx        # Liquidity Pool
-    |   +-- dashboard/scanner/        # Scanner dashboard
-    +-- components/
-    |   +-- layout/Header.tsx         # Header + navigasi
-    |   +-- scanner/TokenScanner.tsx  # Komponen scanner
-    |   +-- swap/SwapUI.tsx           # UI swap + Jupiter API
-    |   +-- shared/SolanaProvider.tsx # Wallet adapter
-    +-- hooks/useScanner.ts           # Hook scanner logic
-    +-- lib/
-        +-- constants.ts              # Fee wallet, endpoints
-        +-- types.ts                  # TypeScript interfaces
-        +-- scoring.ts                # Algoritma scoring
-        +-- dex/raydium.ts            # Raydium CPMM adapter
-
----
+Next.js 14 (App Router) · TypeScript 5 · @solana/wallet-adapter (Phantom, Solflare) · Jupiter Aggregator API v1 (server proxy) · Raydium SDK v2 CPMM · DexScreener API · Vitest.
 
 ## Disclaimer
 
-Platform ini dibuat untuk tujuan edukasi dan trading personal.
-Selalu lakukan riset sendiri (DYOR) sebelum membeli token apapun.
-Crypto trading mengandung risiko tinggi termasuk kehilangan seluruh modal.
-
----
+**Bukan nasihat keuangan.** GEM HUNTER adalah alat analisis data, bukan rekomendasi investasi. Skor dan analisis AI dihasilkan otomatis dan bisa salah. Crypto trading berisiko tinggi, termasuk kehilangan seluruh modal. Selalu DYOR.
 
 ## License
 
-MIT 2025 Solana Gem Hunter
+MIT
