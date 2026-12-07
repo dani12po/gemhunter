@@ -6,13 +6,12 @@ node_modules/
 .next/
 out/
 build/
-# Environment variables — JANGAN COMMIT
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local.zip
+# Environment variables — NEVER COMMIT (only the example template is tracked)
+.env*
+!.env.local.example
+# Agent tooling state — may contain secrets
+.continue/
+.agents/
 # Debug logs
 npm-debug.log*
 yarn-debug.log*
