@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { VersionedTransaction, PublicKey } from '@solana/web3.js';
+import { getMint } from '@solana/spl-token';
 import { PLATFORM_FEE_BPS, PLATFORM_FEE_WALLET } from '../../lib/constants';
 import type { TokenData } from '../../lib/types';
 import { TokenSelectorModal } from './TokenSelectorModal';
@@ -73,6 +74,23 @@ const SwapUI: React.FC<SwapUIProps> = ({ initialToToken }) => {
   // States
   const [fromToken, setFromToken] = useState<Token>(TOKENS[0]);
   const [toToken, setToToken] = useState<Token>(initialTo);
+
+  // Resolve real decimals for initialToToken
+  useEffect(() => {
+    if (!initialToToken || !connection) return;
+    const mint = new PublicKey(initialToToken.address);
+    getMint(connection, mint)
+      .then(info => {
+        setToToken(prev => ({
+          ...prev,
+          decimals: info.decimals,
+        }));
+      })
+      .catch(() => {
+        // keep existing decimals if lookup fails
+      });
+  }, [initialToToken, connection]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [amount, setAmount] = useState('');
 
   const [slippage, setSlippage] = useState(50);

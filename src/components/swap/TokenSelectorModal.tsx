@@ -24,7 +24,7 @@ async function fetchTokenByMint(mint: string): Promise<Token> {
       return {
         symbol:   data.symbol || mint.slice(0, 4).toUpperCase(),
         mint:     data.address || mint,
-        decimals: data.decimals ?? 6,
+        decimals: data.decimals ?? 9,
         name:     data.name || 'Unknown Token',
         logoURI:  data.logoURI || '',
       };
@@ -37,10 +37,30 @@ async function fetchTokenByMint(mint: string): Promise<Token> {
     if (dex.ok) {
       const arr = await dex.json();
       if (arr?.[0]?.info?.imageUrl) {
+        // Fetch real decimals from Solana RPC — DexScreener does not provide decimals.
+        try {
+          const rpcUrl = 'https://api.mainnet-beta.solana.com';
+          const body = JSON.stringify({
+            jsonrpc: '2.0', id: 1, method: 'getAccountInfo',
+            params: [mint, { encoding: 'jsonParsed' }]
+          });
+          const rpcRes = await fetch(rpcUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+          const rpcData = await rpcRes.json();
+          const parsedDecimals = rpcData?.result?.value?.data?.parsed?.info?.decimals;
+          if (typeof parsedDecimals === 'number') {
+            return {
+              symbol: arr[0].baseToken?.symbol || mint.slice(0, 4).toUpperCase(),
+              mint,
+              decimals: parsedDecimals,
+              name: arr[0].baseToken?.name || 'Unknown Token',
+              logoURI: arr[0].info.imageUrl,
+            };
+          }
+        } catch {}
         return {
           symbol: arr[0].baseToken?.symbol || mint.slice(0, 4).toUpperCase(),
           mint,
-          decimals: 6,
+          decimals: 9,
           name: arr[0].baseToken?.name || 'Unknown Token',
           logoURI: arr[0].info.imageUrl,
         };
@@ -48,11 +68,21 @@ async function fetchTokenByMint(mint: string): Promise<Token> {
     }
   } catch {}
 
-  // 3. Last fallback - generic
+  // 3. Last fallback — try Solana RPC for decimals before defaulting
+  try {
+    const rpcUrl = 'https://api.mainnet-beta.solana.com';
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [mint, { encoding: 'jsonParsed' }] });
+    const rpcRes = await fetch(rpcUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    const rpcData = await rpcRes.json();
+    const parsedDecimals = rpcData?.result?.value?.data?.parsed?.info?.decimals;
+    if (typeof parsedDecimals === 'number') {
+      return { symbol: mint.slice(0, 4).toUpperCase(), mint, decimals: parsedDecimals, name: 'Custom Token', logoURI: '' };
+    }
+  } catch {}
   return {
     symbol: mint.slice(0, 4).toUpperCase(),
     mint,
-    decimals: 6,
+    decimals: 9,
     name: 'Custom Token',
     logoURI: '',
   };

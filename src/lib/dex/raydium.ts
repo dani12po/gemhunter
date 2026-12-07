@@ -372,72 +372,17 @@ export const raydiumAdapter: DexAdapter = {
   },
 
   async lockLpTokens(
-    connection: any,
-    owner: PublicKey,
-    signTransaction: any,
-    lpMint: string,
-    lpAmount: bigint,
-    lockUntilMs: number
+    _connection: any,
+    _owner: PublicKey,
+    _signTransaction: any,
+    _lpMint: string,
+    _lpAmount: bigint,
+    _lockUntilMs: number
   ): Promise<string> {
-    // Derive lock escrow PDA:
-    // seeds: ["lp_lock", owner, lpMint, lockUntil as bytes]
-    const { SystemProgram, TransactionMessage, VersionedTransaction: VT } =
-      await import('@solana/web3.js');
-    const {
-      getAssociatedTokenAddress,
-      createTransferInstruction,
-      TOKEN_PROGRAM_ID
-    } = await import('@solana/spl-token');
-
-    const lockUntilSec = Math.floor(lockUntilMs / 1000);
-    const lockUntilBuf = Buffer.alloc(8);
-    lockUntilBuf.writeBigInt64LE(BigInt(lockUntilSec));
-
-    // Derive escrow PDA
-    const [escrowPda] = PublicKey.findProgramAddressSync(
-      [
-        Buffer.from('lp_lock'),
-        owner.toBuffer(),
-        new PublicKey(lpMint).toBuffer(),
-        lockUntilBuf,
-      ],
-      SystemProgram.programId // Replace with actual lock program ID if deployed
+    throw new Error(
+      'lockLpTokens is not available: the escrow program has not been deployed. ' +
+      'LP tokens would be permanently unrecoverable with the current implementation. ' +
+      'This feature is blocked until a verified lock program is integrated.'
     );
-
-    // Get source LP ATA
-    const sourceAta = await getAssociatedTokenAddress(
-      new PublicKey(lpMint), owner
-    );
-
-    // Get or create escrow ATA
-    const escrowAta = await getAssociatedTokenAddress(
-      new PublicKey(lpMint), escrowPda, true
-    );
-
-    // Build transfer instruction
-    const transferIx = createTransferInstruction(
-      sourceAta,
-      escrowAta,
-      owner,
-      lpAmount,
-      [],
-      TOKEN_PROGRAM_ID
-    );
-
-    const { blockhash, lastValidBlockHeight } =
-      await connection.getLatestBlockhash('confirmed');
-
-    const msg = new TransactionMessage({
-      payerKey: owner,
-      recentBlockhash: blockhash,
-      instructions: [transferIx],
-    }).compileToV0Message();
-
-    const tx = new VT(msg);
-    const signed = await signTransaction(tx);
-    const sig = await connection.sendRawTransaction(signed.serialize());
-    await connection.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight });
-    
-    return sig;
   }
 };

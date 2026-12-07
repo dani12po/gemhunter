@@ -7,9 +7,6 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import {
   PublicKey,
   Transaction,
-  Keypair,
-  SystemProgram,
-  VersionedTransaction,
 } from '@solana/web3.js';
 import {
   TOKEN_PROGRAM_ID,
@@ -18,11 +15,12 @@ import {
   createCloseAccountInstruction,
   getMint,
   createBurnInstruction,
-  createInitializeMintInstruction,
-  getMintLen,
-  createAssociatedTokenAccountInstruction,
-  createMintToInstruction,
 } from '@solana/spl-token';
+
+// Known Raydium CPMM program IDs — a token is an LP token only if its
+// mintAuthority equals one of these addresses.
+const RAYDIUM_CPMM_MAINNET = 'CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C';
+const RAYDIUM_CPMM_DEVNET  = 'CPMDWBwJDtYax9qW7AyRuVC19Cc4L4Vcy4n2BHAbHkCW';
 
 interface LiquidityPosition {
   poolAddress: string;
@@ -36,6 +34,7 @@ interface LiquidityPosition {
   tokenBAmount: number;
   lpTokenMint: string;
   lpTokenBalance: number;
+  lpDecimals: number;
   valueUSD: number;
   poolType: 'standard' | 'concentrated';
 }
@@ -61,6 +60,19 @@ export default function BurnLiquidityPage() {
   const [statusMsg, setStatusMsg] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [confirmedBurn, setConfirmedBurn] = useState(false);
+
+  /**
+   * Returns true only when the token's mintAuthority is one of the known
+   * Raydium CPMM program addresses. Never returns true for arbitrary tokens.
+   */
+  const isLPToken = async (
+    _mint: PublicKey,
+    mintInfo: Awaited<ReturnType<typeof getMint>>
+  ): Promise<boolean> => {
+    const authority = mintInfo.mintAuthority?.toString();
+    if (!authority) return false;
+    return authority === RAYDIUM_CPMM_MAINNET || authority === RAYDIUM_CPMM_DEVNET;
+  };
 
   // Scan LP positions dari wallet
   const scanLiquidityPositions = async () => {
@@ -90,8 +102,8 @@ export default function BurnLiquidityPage() {
 
         try {
           const mintInfo = await getMint(connection, tokenMint);
-          if (await isLPToken(tokenMint, mintInfo.decimals)) {
-            const position = await getLiquidityPositionInfo(tokenMint, balance, parsedInfo.amount);
+          if (await isLPToken(tokenMint, mintInfo)) {
+            const position = await getLiquidityPositionInfo(tokenMint, balance, mintInfo.decimals);
             if (position) lpPositions.push(position);
           }
         } catch (err) {
@@ -113,100 +125,10 @@ export default function BurnLiquidityPage() {
     }
   };
 
-  // Buat mock LP token untuk testing
-  const createMockLPToken = async () => {
-    if (!publicKey || !connected) {
-      alert('Connect wallet first!');
-      return;
-    }
-
-    setIsScanning(true);
-    setStatusMsg('Creating mock LP token for testing...');
-
-    try {
-      const mintKeypair = Keypair.generate();
-      const mintLen = getMintLen([]);
-      const mintRent = await connection.getMinimumBalanceForRentExemption(mintLen);
-
-      const userATA = await getAssociatedTokenAddress(
-        mintKeypair.publicKey,
-        publicKey,
-        true,
-        TOKEN_PROGRAM_ID,
-        ASSOCIATED_TOKEN_PROGRAM_ID
-      );
-
-      const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash();
-      const transaction = new Transaction();
-      transaction.recentBlockhash = blockhash;
-      transaction.feePayer = publicKey;
-
-      transaction.add(
-        SystemProgram.createAccount({
-          fromPubkey: publicKey,
-          newAccountPubkey: mintKeypair.publicKey,
-          space: mintLen,
-          lamports: mintRent,
-          programId: TOKEN_PROGRAM_ID,
-        })
-      );
-
-      transaction.add(
-        createInitializeMintInstruction(
-          mintKeypair.publicKey,
-          6,
-          publicKey,
-          null,
-          TOKEN_PROGRAM_ID
-        )
-      );
-
-      transaction.add(
-        createAssociatedTokenAccountInstruction(
-          publicKey,
-          userATA,
-          publicKey,
-          mintKeypair.publicKey,
-          TOKEN_PROGRAM_ID,
-          ASSOCIATED_TOKEN_PROGRAM_ID
-        )
-      );
-
-      const mintAmount = 1000 * 10 ** 6;
-      transaction.add(
-        createMintToInstruction(
-          mintKeypair.publicKey,
-          userATA,
-          publicKey,
-          BigInt(mintAmount),
-          [],
-          TOKEN_PROGRAM_ID
-        )
-      );
-
-      transaction.sign(mintKeypair);
-      const signature = await sendTransaction(transaction, connection);
-      await connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed');
-
-      setStatusMsg(`✅ Mock LP Token created! Mint: ${mintKeypair.publicKey.toString().slice(0, 20)}...`);
-      setTimeout(() => scanLiquidityPositions(), 2000);
-    } catch (err) {
-      console.error('Error creating mock LP:', err);
-      setStatusMsg(`❌ Failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
-    } finally {
-      setIsScanning(false);
-    }
-  };
-
-  // Untuk testing: semua token dianggap LP token
-  const isLPToken = async (_mint: PublicKey, _decimals: number): Promise<boolean> => {
-    return true;
-  };
-
   const getLiquidityPositionInfo = async (
     lpMint: PublicKey,
     balance: number,
-    _rawBalance: string
+    decimals: number
   ): Promise<LiquidityPosition | null> => {
     try {
       return {
@@ -221,6 +143,7 @@ export default function BurnLiquidityPage() {
         tokenBAmount: 0,
         lpTokenMint: lpMint.toString(),
         lpTokenBalance: balance,
+        lpDecimals: decimals,
         valueUSD: balance * 0.1,
         poolType: 'standard',
       };
@@ -266,7 +189,8 @@ export default function BurnLiquidityPage() {
         ASSOCIATED_TOKEN_PROGRAM_ID
       );
 
-      const burnRawAmount = Math.floor(burnAmount * Math.pow(10, 6));
+      // Use real decimals from the LP token mint, never hardcoded.
+      const burnRawAmount = BigInt(Math.floor(burnAmount * Math.pow(10, selectedPosition.lpDecimals)));
       const transaction = new Transaction();
 
       transaction.add(
@@ -274,7 +198,7 @@ export default function BurnLiquidityPage() {
           userLPAccount,
           lpMint,
           publicKey,
-          BigInt(burnRawAmount),
+          burnRawAmount,
           [],
           TOKEN_PROGRAM_ID
         )
@@ -387,25 +311,6 @@ export default function BurnLiquidityPage() {
               </button>
             </div>
 
-            {/* Mock LP Token button */}
-            <div style={{ marginBottom: 16 }}>
-              <button
-                onClick={createMockLPToken}
-                disabled={isScanning || !connected}
-                style={{
-                  width: '100%', background: '#f5a623', border: 'none',
-                  color: '#1a1a1a', padding: '9px', borderRadius: 6,
-                  fontSize: 12, fontWeight: 'bold',
-                  cursor: isScanning || !connected ? 'not-allowed' : 'pointer',
-                }}
-              >
-                Create Mock LP Token (Testing)
-              </button>
-              <p style={{ fontSize: 10, color: '#666', textAlign: 'center', marginTop: 6, marginBottom: 0 }}>
-                Klik untuk membuat LP token palsu dan test burn liquidity
-              </p>
-            </div>
-
             {!connected && (
               <div style={{ textAlign: 'center', padding: 40, color: '#666', fontSize: 12 }}>
                 Connect wallet to view your liquidity positions
@@ -422,9 +327,9 @@ export default function BurnLiquidityPage() {
             {connected && !isScanning && positions.length === 0 && (
               <div style={{ textAlign: 'center', padding: 40 }}>
                 <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>No positions</div>
-                <div style={{ color: '#888', fontSize: 12 }}>No LP tokens found in your wallet</div>
+                <div style={{ color: '#888', fontSize: 12 }}>No Raydium CPMM LP tokens found in your wallet</div>
                 <div style={{ color: '#666', fontSize: 11, marginTop: 6 }}>
-                  Add liquidity on Raydium, Meteora, or Orca first
+                  Add liquidity on Raydium CPMM first
                 </div>
               </div>
             )}
