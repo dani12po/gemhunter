@@ -1,12 +1,22 @@
 {
-  "name": "solana-gem-hunter",
+  "name": "gemhunter",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
+  "description": "Solana token scanner and trading toolkit with server-side API routes for swap, token creation, liquidity management, AI analysis, and subscription gating.",
+  "keywords": ["solana", "token-scanner", "defi", "trading", "nextjs"],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@metaplex-foundation/mpl-token-metadata": "^3.4.0",
@@ -44,12 +54,6 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
-  "description": "Aplikasi web untuk memindai token baru di jaringan **Solana** dan **Base** secara real-time menggunakan [Dexscreener API](https://docs.dexscreener.com/) yang gratis. Berjalan sepenuhnya di browser tanpa backend atau server.",
-  "main": "next.config.js",
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "overrides": {
     "follow-redirects": "^1.16.3",
     "form-data": "^4.0.6",
