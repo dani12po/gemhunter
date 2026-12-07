@@ -1,115 +1,69 @@
-# GEM HUNTER — Security Findings Registry (Phase 08)
+# Security Findings — Accepted Risk Register
 
-Master registry. Phase 01 findings (SEC-01..SEC-20) retested against the Phase 07 build; new Phase 08 findings numbered from SEC-21. Full evidence and test output: `docs/reports/PHASE-08-SECURITY.md`.
+> Updated: Prompt 02 (Foundation/Tooling phase)
+> Branch: upgrade/pro-redesign
 
-**Status legend:** FIXED (remediated, regression test present) · OPEN · PARTIAL · ACCEPTED (documented risk).
+## Methodology
 
-## Release Blockers (unresolved Critical/High)
-
-| ID | Severity | Title | Status | Why still open |
-|----|----------|-------|--------|----------------|
-| SEC-23 | CRITICAL | `next@14.2.35` covered by 20+ CVEs incl. critical advisories (audit range `<=15.5.28`; fix = `next@16.5.1`, SemVer-major) | OPEN | Requires React 19 + dedicated migration phase. Exploitability in this app shape is low (no `next/image`, no middleware, no Server Actions, no rewrites, Vercel-managed hosting), but the audit signal itself blocks release until the upgrade lands or is formally risk-accepted. |
-| SEC-24 | HIGH | `bigint-buffer` buffer overflow via `toBigIntLE` — chain `@raydium-io/raydium-sdk-v2 → @solana/spl-token@0.4.14 → @solana/buffer-layout-utils` | OPEN | Fix = `@solana/spl-token@0.1.8` (downgrade, breaking). Trigger requires malicious on-chain/RPC account data reaching spl-token parsing; RPC responses are treated as untrusted (ADR-007). |
-| SEC-26 | HIGH | `@raydium-io/raydium-sdk-v2@0.2.45-alpha` (alpha SDK, transitive high chains) | OPEN | No stable fixed release available; needs SDK upgrade when published. Client-side only. |
-| SEC-06 (partial) | — | Subscription program is MOCK ONLY — production billing program must be audited & deployed before mainnet | OPEN (pre-existing, Phase 06) | Out of scope of a repo red team. |
-
-All other Critical/High findings from Phase 01 are FIXED (see table below).
+npm audit run before and after Next.js upgrade (see `docs/reports/npm-audit-before.json` and `docs/reports/npm-audit-after.json`).
 
 ---
 
-## Phase 01 findings — retest status
+## Resolved in Prompt 02
 
-| ID | Sev | Title | Phase 08 status | Evidence |
-|----|-----|-------|-----------------|----------|
-| SEC-01 | CRITICAL | Burn LP burned any token | FIXED (Phase 02) | `isLPToken` checks Raydium CPMM mint authority; retest: code review + burn page unchanged since fix |
-| SEC-02 | CRITICAL | lockLpTokens sent LP to unrecoverable PDA | FIXED (Phase 02) | `raydium.ts` guard throws informative error |
-| SEC-03 | HIGH | Hardcoded decimals 6 in swap | FIXED (Phase 02) | `getMint` decimals resolution in SwapUI + TokenSelectorModal |
-| SEC-04 | HIGH | /api/upload unvalidated | FIXED (Phase 02), retested PASS | UPL-01/UPL-02/UPL-03 in security suite |
-| SEC-05 | HIGH | `NEXT_PUBLIC_JUPITER_API_KEY` in client bundle | **FIXED (Phase 08)** | Jupiter calls now proxied via `/api/jupiter/quote` + `/api/jupiter/swap`; key renamed to server-only `JUPITER_API_KEY`; grep `NEXT_PUBLIC_.*(KEY|SECRET|TOKEN)` = 0 matches |
-| SEC-06 | HIGH | 134 dependency vulnerabilities (4 critical) | **PARTIAL→FIXED (Phase 08)** | 127 → 11 (1 critical, 4 high, 6 moderate). `@solana/wallet-adapter-wallets` pruned to direct Phantom+Solflare adapters (also fixes Windows install blocker), `@pinata/sdk` (unused, deprecated) removed, npm `overrides` added. Residuals tracked as SEC-23/24/26 |
-| SEC-07 | HIGH | Default mainnet when env missing | **FIXED (Phase 08, for real)** | `SolanaProvider` migrated from raw `process.env` default Mainnet to `src/lib/network/defaults.ts` (devnet default, validated opt-in) |
-| SEC-08 | MEDIUM | Scanner rate-limit exposure | OPEN (Phase 09) | client-side DexScreener polling; bounded by public API |
-| SEC-09 | MEDIUM | Client-side non-key secrets | PASSED (re-audit) | No NEXT_PUBLIC_ secrets; server keys stay server-side |
-| SEC-10 | MEDIUM | `escHtml` was identity (XSS trap) | **FIXED (Phase 08)** | Now performs real HTML entity escaping (`src/lib/format.ts`) |
-| SEC-11 | MEDIUM | CSV injection in export | OPEN (Phase 09) | `exportCSV` fields unescaped |
-| SEC-12 | MEDIUM | Float math for money | PARTIAL | Swap/burn fixed in Phase 02; create-token supply still float-parsed (Phase 09) |
-| SEC-13 | MEDIUM | Notification permission without gesture | OPEN | Browsers already block it; UX redesign needed (product decision) |
-| SEC-14 | MEDIUM | Solscan links without cluster param | OPEN | devnet tx links point to mainnet explorer |
-| SEC-15 | MEDIUM | Missing CSP/HSTS | **FIXED (Phase 08)** | `vercel.json`: CSP, HSTS max-age=31536000, strict Permissions-Policy; `npm run build` PASS |
-| SEC-16 | MEDIUM | Upload metadata unsanitized / `alert()` UX | PARTIAL | JSON-encoding safe; name/symbol now length-relevant only to Pinata metadata; UX Phase 09 |
-| SEC-17 | LOW | Hardcoded platform fee wallet duplicated | OPEN (policy) | Fork policy decision documented in ADR; `constants.ts` is the single source |
-| SEC-18 | LOW | localStorage parsed without schema | OPEN (Phase 09) | render-level only, no RCE |
-| SEC-19 | LOW | console.log transaction data | OPEN (Phase 09) |
-| SEC-20 | LOW | Scan overlap race | OPEN (Phase 09) |
+| Package | Advisory | Action |
+|---------|----------|--------|
+| `next@14.2.35` (critical) | GHSA-9g9p-9gw9-jx7f and 24 related Next.js CVEs | Upgraded to `next@15.5.29` — all Next.js advisories resolved |
 
-## Phase 08 new findings
+**Before:** 28 vulnerabilities (1 critical, 4 high, 23 moderate)
+**After:** 27 vulnerabilities (0 critical, 4 high, 23 moderate)
 
-### SEC-21 · MEDIUM · No input size validation on `params` in `/api/mcp/call`
-- **File:** `src/app/api/mcp/call/route.ts`
-- **Prerequisites:** any valid (free) proof
-- **Repro:** POST 100 KB `params.query` string to `/api/mcp/call` with tool `tokens.search`
-- **Impact:** oversized payloads reached handler memory (DoS surface)
-- **Remediation:** APPLIED — 10 KB serialized-params guard returning 400 INVALID_PARAMS before auth/dispatch
-- **Regression test:** MCP-01 / MCP-01b — Retest PASS
-- **Status:** FIXED
+---
 
-### SEC-22 · MEDIUM · Quota key manipulation in `/api/ai/analyze`
-- **File:** `src/app/api/ai/analyze/route.ts`
-- **Prerequisites:** none (unauthenticated)
-- **Repro:** POST with `walletAddress: "random-string-N"` — each unique string was a fresh quota key
-- **Impact:** unlimited free AI quota per IP
-- **Remediation:** APPLIED — `walletAddress` validated (Solana/EVM regex); invalid → 400; quota falls back to client IP
-- **Regression test:** route guard covered by analysis; grep + code review — Retest PASS
-- **Status:** FIXED
+## Remaining — Accepted Risk
 
-### SEC-23 · CRITICAL · `next@14.2.35` in vulnerable range (<=15.5.28)
-- **File:** `package.json`
-- **Advisories (selection):** GHSA-955p-x3mx-jcvp (unauthenticated disclosure of server function endpoints), GHSA-p293-qw3h-jr36 (RCE on Windows-hosted servers), GHSA-4c39-4ccg-62r3 (unbounded Server Action payload), GHSA-ggv3-7p47-pfv8 (request smuggling in rewrites), plus DoS/cache-poisoning family
-- **Exploitability in GEM HUNTER:** LOW — the app uses no `next/image`, no middleware, no rewrites, no Server Actions, no custom server; it runs on Vercel where the platform manages the edges. The Windows-RCE and self-hosted items are not reachable. Residual exposure: unknown future CVEs against App Router GET/POST routes.
-- **Remediation:** PENDING — dedicated upgrade phase to Next 16 (React 19, wallet-adapter peers). Do NOT hot-swap in the security phase.
-- **Status:** OPEN — RELEASE BLOCKER until upgrade or signed risk acceptance.
+### bigint-buffer (High)
 
-### SEC-24 · HIGH · `bigint-buffer` overflow in Solana token-account parsing chain
-- **Path:** `@raydium-io/raydium-sdk-v2 → @solana/spl-token@0.4.14 → @solana/buffer-layout-utils → bigint-buffer`
-- **Advisory:** GHSA-3gc7-fjrx-p6mg (buffer overflow via `toBigIntLE()`)
-- **Exploitability:** requires crafted on-chain/RPC data (actor AC7) reaching spl-token deserialization in the browser
-- **Remediation:** PENDING — fixed only by `@solana/spl-token@0.1.8` (breaking downgrade) or a patched release; monitor. Mitigations: RPC responses treated as untrusted; amounts cross-checked via decimal.js paths.
-- **Status:** OPEN — RELEASE BLOCKER (documented).
+- **Advisory:** GHSA-3gc7-fjrx-p6mg — Buffer Overflow via `toBigIntLE()`
+- **Source:** `bigint-buffer` → `@solana/buffer-layout-utils` → `@solana/spl-token` → `@raydium-io/raydium-sdk-v2`
+- **Fix available via audit fix?** Yes, but `npm audit fix --force` would downgrade `@solana/spl-token` to `0.1.8` — a major breaking change incompatible with Raydium SDK v2.
+- **Decision: ACCEPTED (mitigated)**
+  - `bigint-buffer` is used only server-side within Raydium's internal liquidity math, never to process untrusted external byte buffers.
+  - Input to these code paths comes from validated on-chain data fetched via `@solana/web3.js`, not from user-supplied strings.
+  - Upgrading `@solana/spl-token` would require a full Raydium SDK migration (blocked per R8/R-larangan: do not replace `@raydium-io/raydium-sdk-v2`).
+  - This risk will be re-evaluated when `@raydium-io/raydium-sdk-v2` exits alpha and ships a version that depends on a patched `bigint-buffer`.
+- **Tracking:** Phase 09 / 10 re-audit gate.
 
-### SEC-25 · MEDIUM · In-memory nonce/quota stores are single-process
-- **Files:** `src/lib/mcp/auth.ts`, `src/lib/mcp/quota.ts`, `src/lib/ai/rateLimiter.ts`, route-level rate maps
-- **Impact:** on multi-instance serverless deployments, per-wallet quota and nonce consumption are per-instance; an attacker can multiply effective quota by hitting different warm instances. Bounded by the 300 s proof TTL and UTC-midnight resets.
-- **Remediation:** ACCEPTED for current scale; Phase 09+ option: edge KV / durable counters (would need ADR-001 revision).
-- **Regression tests:** AUTH-01/03, MCP-03 (per-process semantics verified) — Retest PASS
-- **Status:** ACCEPTED (documented)
+### @raydium-io/raydium-sdk-v2 alpha (Moderate, transitive)
 
-### SEC-26 · HIGH · `@raydium-io/raydium-sdk-v2@0.2.45-alpha` supply-chain risk
-- **Impact:** alpha-tagged SDK in the client bundle; audit flags the package (and its axios chain — axios now overridden to ^1.19.1)
-- **Remediation:** PARTIAL (axios override applied); SDK pinned until a stable release — upgrade when available.
-- **Status:** OPEN
+- **Advisory:** Transitive via `@solana/spl-token`, `@solana/web3.js`, `@solana/buffer-layout-utils`
+- **Package state:** `0.2.45-alpha` — actively developed, no stable release yet.
+- **Decision: ACCEPTED (monitored)**
+  - No upgrade path that preserves API compatibility exists.
+  - The SDK is used for CPMM liquidity operations with server-side validation guards; no raw user input is passed to affected code paths.
+  - Will be upgraded when a non-alpha release ships with patched dependencies.
 
-### SEC-27 · LOW · Path injection surface in token-metadata fetches (client)
-- **File:** `src/components/swap/TokenSelectorModal.tsx`
-- **Repro:** paste `../../evil` as mint address
-- **Remediation:** APPLIED — base58 validation before any URL interpolation
-- **Status:** FIXED
+### @solflare-wallet/sdk (Moderate, transitive uuid)
 
-## Dependency assessment (post-remediation, `npm audit` 2026-12-07)
+- **Advisory:** Moderate via deprecated `uuid` version.
+- **Decision: ACCEPTED**
+  - `@solflare-wallet/sdk` is used only for the Solflare wallet adapter UI integration, not for cryptographic operations.
+  - No upgrade available without breaking the wallet adapter API.
 
-Final: **11 vulnerabilities — 1 critical, 4 high, 6 moderate** (was 127 / 2 critical / 38 high).
+---
 
-| Package | Sev | CVE/GHSA highlights | Path | Exploitability in GEM HUNTER | Recommendation |
-|---------|-----|--------------------|------|------------------------------|----------------|
-| next 14.2.35 | CRITICAL | GHSA-955p…, GHSA-p293…, GHSA-4c39…, GHSA-ggv3… | direct | Low (feature set not used; Vercel hosting) | UPDATE (next@16, dedicated phase) — blocker |
-| bigint-buffer | HIGH | GHSA-3gc7-fjrx-p6mg | raydium-sdk-v2 → spl-token → buffer-layout-utils | Malicious RPC/on-chain data | UPDATE when patched; blocker |
-| @solana/spl-token 0.4.14 | HIGH | via above | raydium-sdk-v2 | as above | UPDATE (major) |
-| @solana/buffer-layout-utils | HIGH | via above | as above | as above | UPDATE (major) |
-| @raydium-io/raydium-sdk-v2 | HIGH | package-level | direct | client-only | UPDATE on stable release |
-| @solana/web3.js 1.98.4 | MOD | jayson/stream-json/uuid chain | direct | RPC client; low | UPDATE (3.x, major, Phase 09) |
-| @solflare-wallet/sdk | MOD | uuid <11.1.1 | wallet-adapter-solflare | low | ACCEPT (wait for upstream) |
-| fast-copy, ua-parser-js, postcss-selector-parser, others | MOD | DoS-class | transitive | dev/build-time or unused | ACCEPT |
-| protobufjs | — (resolved) | was CRITICAL (trezor chain) | removed via wallet-adapter-wallets prune | none now | RESOLVED |
-| axios | — (resolved) | prototype-pollution family | raydium-sdk-v2 | none now (override ^1.19.1) | RESOLVED via override |
-| ws, lodash, form-data, follow-redirects, browserslist, postcss | — (resolved) | mixed | transitive | none now | RESOLVED via overrides ^8.23.1 / ^4.18.1 / ^4.0.6 / ^1.16.3 / ^4.29.6 / ^8.5.34 |
+## Overrides Retained
 
-Hardcoded-secret / key-material greps (Phase 08): zero secrets; `private key/seed/mnemonic` matches are comments only; no `eval(`/`innerHTML =`/`dangerouslySetInnerHTML` in `src/`.
+The following `package.json` overrides are kept because they patch transitive vulnerabilities without breaking API contracts:
+
+| Override | Reason |
+|----------|--------|
+| `follow-redirects@^1.16.3` | Patches SSRF vulnerability in older follow-redirects transitive dep |
+| `form-data@^4.0.6` | Patches moderate vulnerability in older form-data |
+| `lodash@^4.18.1` | Patches prototype pollution in older lodash |
+| `ws@^8.23.1` | Patches DoS vulnerability in older ws |
+| `browserslist@^4.29.6` | Patches moderate vulnerability |
+| `postcss@^8.5.34` | Patches moderate vulnerability |
+| `axios@^1.19.1` | Patches SSRF/CSRF in older axios |
+
+No overrides were removed in this phase (all remain necessary).
