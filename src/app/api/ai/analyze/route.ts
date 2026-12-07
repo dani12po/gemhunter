@@ -5,8 +5,10 @@
 import { NextResponse } from 'next/server';
 import { checkQuota, consumeQuota } from '@/lib/ai/rateLimiter';
 import { buildTokenAnalysisPrompt, buildWalletSummaryPrompt, buildScoreExplanationPrompt } from '@/lib/ai/promptBuilder';
-import { runInference } from '@/lib/ai/inferenceClient';
+import { callOllama, PromptTooLongError } from '@/lib/ai/ollamaServer';
 import { generateTokenSummary, generateScoreExplanation } from '@/lib/ai/offlineAnalyzer';
+import { verifyProof } from '@/lib/subscription/verifier';
+import { log } from '@/lib/log';
 import type { AiRequestContext, AiEvidence, AiResponse } from '@/lib/ai/types';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -56,12 +58,26 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Invalid walletAddress format.' }, { status: 400, headers });
   }
 
-  // Rate limiting — default to 'free' plan (Phase 06 will wire subscription).
-  // walletAddress is already validated above, so it is safe as a quota key;
-  // otherwise fall back to the client IP.
-  const identifier = walletAddress ?? getClientIp(request) ?? 'unknown';
+  // Quota key: prefer proof.sub (wallet-bound), fall back to IP.
+  // This endpoint allows unauthenticated access but downgrades to IP-based quota.
+  let identifier: string = getClientIp(request) ?? 'unknown';
+  let plan: AiResponse['confidence'] extends string ? string : never = 'free';
+
+  const authHeader = request.headers.get('authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    const proof = authHeader.slice(7);
+    const verified = verifyProof(proof);
+    if (verified?.sub) {
+      identifier = verified.sub;
+      plan = verified.plan ?? 'free';
+    }
+  } else {
+    // No auth — fall back to walletAddress if valid (backward-compat)
+    if (walletAddress) identifier = walletAddress;
+  }
+
   const context: AiRequestContext = {
-    plan: 'free',
+    plan: (plan as AiRequestContext['plan']) ?? 'free',
     requestId: crypto.randomUUID(),
     // walletAddress deliberately omitted — NEVER sent to model
   };
@@ -115,14 +131,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     prompt = buildScoreExplanationPrompt(50, [], 'medium', 50, [], 'medium');
   }
 
-  // Try model inference; fall back to deterministic analyzer
+  // Try model inference via ollamaServer; fall back to deterministic analyzer
   const abortController = new AbortController();
-  const timeoutId = setTimeout(() => abortController.abort(), 30000);
+  const timeoutId = setTimeout(() => abortController.abort(), 30_000);
 
   let aiResponse: AiResponse;
 
   try {
-    const inferenceText = await runInference(prompt, 512, abortController.signal);
+    const inferenceText = await callOllama(prompt, 512, abortController.signal);
     clearTimeout(timeoutId);
 
     if (inferenceText !== null) {
@@ -152,8 +168,12 @@ export async function POST(request: Request): Promise<NextResponse> {
         aiResponse = generateTokenSummary('unknown', '', '', {}, []);
       }
     }
-  } catch {
+  } catch (err: unknown) {
     clearTimeout(timeoutId);
+    if (err instanceof PromptTooLongError) {
+      log.info('ai/analyze: prompt too long');
+      return NextResponse.json({ error: 'prompt_too_long' }, { status: 400, headers });
+    }
     aiResponse = generateTokenSummary(tokenAddress ?? 'unknown', '', '', {}, []);
   }
 

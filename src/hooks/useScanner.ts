@@ -45,37 +45,66 @@ export function useScanner() {
   // Load persisted state on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      // Load Filter
+      // Load Filter — schema v1 guard
       const savedFilter = localStorage.getItem('scanner_filter');
       if (savedFilter) {
         try {
-          setFilter(JSON.parse(savedFilter));
-        } catch (e) {}
+          const parsed = JSON.parse(savedFilter) as unknown;
+          // Check schema version: v1 is stored as { v: 1, data: FilterData }
+          // Legacy (no v field) → reset to default to avoid corrupt data
+          if (
+            parsed !== null &&
+            typeof parsed === 'object' &&
+            'v' in (parsed as object) &&
+            (parsed as { v: unknown }).v === 1 &&
+            'data' in (parsed as object)
+          ) {
+            setFilter((parsed as { v: 1; data: FilterData }).data);
+          }
+          // If no version or wrong version, leave default (do not setFilter)
+        } catch {
+          // Corrupt JSON — leave default
+        }
       }
 
-      // Load Tokens
+      // Load Tokens — schema v1 guard
       const savedTokens = localStorage.getItem('scanner_persisted_tokens');
       if (savedTokens) {
         try {
-          const parsed = JSON.parse(savedTokens);
-          setTokens(parsed);
-          tokensRef.current = parsed;
-        } catch (e) {
-          console.error('Failed to load persisted tokens');
+          const parsed = JSON.parse(savedTokens) as unknown;
+          if (
+            parsed !== null &&
+            typeof parsed === 'object' &&
+            'v' in (parsed as object) &&
+            (parsed as { v: unknown }).v === 1 &&
+            'data' in (parsed as object)
+          ) {
+            const data = (parsed as { v: 1; data: TokenData[] }).data;
+            if (Array.isArray(data)) {
+              setTokens(data);
+              tokensRef.current = data;
+            }
+          }
+          // If wrong version, ignore persisted tokens (use fresh scan)
+        } catch {
+          // Corrupt JSON — ignore
         }
       }
     }
   }, []);
 
-  // Save filter to localStorage
+  // Save filter to localStorage (versioned schema v1)
   useEffect(() => {
-    localStorage.setItem('scanner_filter', JSON.stringify(filter));
+    localStorage.setItem('scanner_filter', JSON.stringify({ v: 1, data: filter }));
   }, [filter]);
 
-  // Save tokens to localStorage when they change
+  // Save tokens to localStorage when they change (versioned schema v1)
   useEffect(() => {
     if (tokens.length > 0) {
-      localStorage.setItem('scanner_persisted_tokens', JSON.stringify(tokens.slice(0, 200))); // Limit storage
+      localStorage.setItem(
+        'scanner_persisted_tokens',
+        JSON.stringify({ v: 1, data: tokens.slice(0, 200) })
+      );
     }
   }, [tokens]);
 

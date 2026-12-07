@@ -24,6 +24,12 @@ import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
 import { toWeb3JsInstruction } from '@metaplex-foundation/umi-web3js-adapters';
 import { publicKey as umiPublicKey, createNoopSigner } from '@metaplex-foundation/umi';
 
+// Cached proof state (in-memory, 5-minute TTL)
+interface CachedProof {
+  proof: string;
+  expiresAt: number; // Unix ms
+}
+
 export default function CreateTokenPage() {
   const [formData, setFormData] = useState({
     name: '',
@@ -50,8 +56,49 @@ export default function CreateTokenPage() {
   const [revokeFreeze, setRevokeFreeze] = useState(true);
   const [makeImmutable, setMakeImmutable] = useState(true);
 
+  // Cached auth proof (5-minute TTL)
+  const proofCacheRef = useRef<CachedProof | null>(null);
+
   const { connection } = useConnection();
-  const { publicKey, sendTransaction, connected } = useWallet();
+  const { publicKey, sendTransaction, connected, signMessage } = useWallet();
+
+  /**
+   * Obtain a valid auth proof: return cached if still valid, else challenge→sign→session.
+   * Returns null if wallet lacks signMessage support.
+   */
+  async function getAuthProof(): Promise<string | null> {
+    const now = Date.now();
+    // Return cached proof if still valid (> 30s remaining)
+    if (proofCacheRef.current && proofCacheRef.current.expiresAt - now > 30_000) {
+      return proofCacheRef.current.proof;
+    }
+    if (!publicKey || !signMessage) return null;
+    try {
+      const pubkeyStr = publicKey.toBase58();
+      // 1. Get challenge
+      const challengeRes = await fetch(`/api/auth/challenge?wallet=${encodeURIComponent(pubkeyStr)}`);
+      if (!challengeRes.ok) return null;
+      const { message, challengeToken } = (await challengeRes.json()) as { message: string; challengeToken: string; expiresAt: string };
+      // 2. Sign the message
+      const msgBytes = new TextEncoder().encode(message);
+      const sigBytes = await signMessage(msgBytes);
+      const sigBase64 = Buffer.from(sigBytes).toString('base64');
+      // 3. Exchange for session proof
+      const sessionRes = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wallet: pubkeyStr, message, signature: sigBase64, challengeToken }),
+      });
+      if (!sessionRes.ok) return null;
+      const { proof } = (await sessionRes.json()) as { proof: string };
+      if (!proof) return null;
+      // Cache for ~5 min TTL (minus 30s buffer)
+      proofCacheRef.current = { proof, expiresAt: now + 4.5 * 60_000 };
+      return proof;
+    } catch {
+      return null;
+    }
+  }
 
   // Dynamic fee calculator
   const hasCoreFields =
@@ -129,7 +176,14 @@ export default function CreateTokenPage() {
         data.append('symbol', symbol);
         data.append('description', formData.description);
 
-        const uploadRes = await fetch('/api/upload', { method: 'POST', body: data });
+        // Obtain auth proof for upload endpoint
+        const authProof = await getAuthProof();
+        const uploadHeaders: Record<string, string> = {};
+        if (authProof) {
+          uploadHeaders['Authorization'] = `Bearer ${authProof}`;
+        }
+
+        const uploadRes = await fetch('/api/upload', { method: 'POST', body: data, headers: uploadHeaders });
         const uploadData = await uploadRes.json();
         if (!uploadData.success) throw new Error(uploadData.error || 'Gagal mengunggah ke IPFS');
         metadataUrl = uploadData.metadataUrl;

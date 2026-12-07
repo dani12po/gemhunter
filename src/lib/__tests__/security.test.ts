@@ -331,25 +331,58 @@ describe('SECURITY: Upload', () => {
   beforeEach(() => {
     process.env.PINATA_API_KEY = 'test_key';
     process.env.PINATA_SECRET_KEY = 'test_secret';
+    process.env.SUBSCRIPTION_VERIFIER_SECRET = TEST_SECRET;
   });
   afterEach(() => {
     delete process.env.PINATA_API_KEY;
     delete process.env.PINATA_SECRET_KEY;
   });
 
-  function uploadRequest(file: File): Request {
+  function validProof(): string {
+    return createEntitlementProof({
+      plan: 'free', expiryTs: 0, isActive: true, source: 'onchain', verifiedAt: nowSec(),
+    }, BODY_WALLET);
+  }
+
+  function uploadRequest(file: File, proof?: string): Request {
     const form = new FormData();
     form.append('logo', file);
     form.append('name', 'TestToken');
     form.append('symbol', 'TST');
     form.append('description', 'test');
-    return new Request('http://localhost/api/upload', { method: 'POST', body: form });
+    const headers: Record<string, string> = {};
+    if (proof) headers['Authorization'] = `Bearer ${proof}`;
+    return new Request('http://localhost/api/upload', { method: 'POST', body: form, headers });
   }
 
-  it('UPL-01: invalid MIME (application/pdf) rejected with 400', async () => {
+  // ── Acceptance criterion (i): upload without auth → 401 ──────────────────
+  it('UPL-00: upload without Authorization header → 401 (criterion i)', async () => {
     const { POST } = await import('../../app/api/upload/route');
-    const file = new File(['%PDF-1.4 fake'], 'evil.pdf', { type: 'application/pdf' });
-    const res = await POST(uploadRequest(file));
+    // PNG magic bytes but no auth
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+    const file = new File([pngBytes], 'logo.png', { type: 'image/png' });
+    const res = await POST(uploadRequest(file)); // no proof
+    expect(res.status).toBe(401);
+  });
+
+  // ── Acceptance criterion (h): upload with text magic bytes → 400 ─────────
+  it('UPL-00b: upload with text magic bytes → 400 (criterion h)', async () => {
+    const { POST } = await import('../../app/api/upload/route');
+    // 54 65 73 74 = "Test" in ASCII — plaintext, not an image
+    const textBytes = new Uint8Array([0x54, 0x65, 0x73, 0x74, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    const file = new File([textBytes], 'fake.png', { type: 'image/png' }); // type is ignored
+    const res = await POST(uploadRequest(file, validProof()));
+    expect(res.status).toBe(400);
+    const data = (await res.json()) as Record<string, unknown>;
+    expect(String(data.error).toLowerCase()).toContain('invalid file type');
+  });
+
+  it('UPL-01: file with PDF magic bytes rejected with 400 (magic-bytes check)', async () => {
+    const { POST } = await import('../../app/api/upload/route');
+    // PDF magic: 25 50 44 46 (%PDF)
+    const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x20, 0x66, 0x61, 0x6b]);
+    const file = new File([pdfBytes], 'evil.pdf', { type: 'application/pdf' });
+    const res = await POST(uploadRequest(file, validProof()));
     expect(res.status).toBe(400);
     const data = (await res.json()) as Record<string, unknown>;
     expect(String(data.error).toLowerCase()).toContain('invalid file type');
@@ -357,15 +390,18 @@ describe('SECURITY: Upload', () => {
 
   it('UPL-02: 600 KB file rejected with 400', async () => {
     const { POST } = await import('../../app/api/upload/route');
+    // PNG magic + padding to exceed 500 KB
     const big = new Uint8Array(600 * 1024);
+    big[0] = 0x89; big[1] = 0x50; big[2] = 0x4e; big[3] = 0x47;
+    big[4] = 0x0d; big[5] = 0x0a; big[6] = 0x1a; big[7] = 0x0a;
     const file = new File([big], 'big.png', { type: 'image/png' });
-    const res = await POST(uploadRequest(file));
+    const res = await POST(uploadRequest(file, validProof()));
     expect(res.status).toBe(400);
     const data = (await res.json()) as Record<string, unknown>;
     expect(String(data.error).toLowerCase()).toContain('file too large');
   });
 
-  it('UPL-03: allowed MIME under the limit passes validation (Pinata mocked)', async () => {
+  it('UPL-03: valid PNG with auth passes validation (Pinata mocked)', async () => {
     const { POST } = await import('../../app/api/upload/route');
     // Mock the global fetch so no real network call to Pinata happens.
     const mockFetch = vi.fn(async () => ({
@@ -376,9 +412,12 @@ describe('SECURITY: Upload', () => {
     vi.stubGlobal('fetch', mockFetch);
 
     try {
-      const ok = new Uint8Array(1024);
-      const file = new File([ok], 'logo.png', { type: 'image/png' });
-      const res = await POST(uploadRequest(file));
+      // Real PNG magic bytes
+      const pngBytes = new Uint8Array(1024);
+      pngBytes[0] = 0x89; pngBytes[1] = 0x50; pngBytes[2] = 0x4e; pngBytes[3] = 0x47;
+      pngBytes[4] = 0x0d; pngBytes[5] = 0x0a; pngBytes[6] = 0x1a; pngBytes[7] = 0x0a;
+      const file = new File([pngBytes], 'logo.png', { type: 'image/png' });
+      const res = await POST(uploadRequest(file, validProof()));
       expect(res.status).toBe(200);
       const data = (await res.json()) as Record<string, unknown>;
       expect(data.success).toBe(true);
@@ -386,5 +425,41 @@ describe('SECURITY: Upload', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('UPL-04: name > 32 chars → 400 (zod schema)', async () => {
+    const { POST } = await import('../../app/api/upload/route');
+    const pngBytes = new Uint8Array(100);
+    pngBytes[0] = 0x89; pngBytes[1] = 0x50; pngBytes[2] = 0x4e; pngBytes[3] = 0x47;
+    pngBytes[4] = 0x0d; pngBytes[5] = 0x0a; pngBytes[6] = 0x1a; pngBytes[7] = 0x0a;
+    const form = new FormData();
+    form.append('logo', new File([pngBytes], 'logo.png', { type: 'image/png' }));
+    form.append('name', 'A'.repeat(33)); // 33 chars > 32 max
+    form.append('symbol', 'TST');
+    form.append('description', 'test');
+    const req = new Request('http://localhost/api/upload', {
+      method: 'POST', body: form,
+      headers: { 'Authorization': `Bearer ${validProof()}` },
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+  });
+
+  it('UPL-05: symbol with ! character → 400 (zod schema)', async () => {
+    const { POST } = await import('../../app/api/upload/route');
+    const pngBytes = new Uint8Array(100);
+    pngBytes[0] = 0x89; pngBytes[1] = 0x50; pngBytes[2] = 0x4e; pngBytes[3] = 0x47;
+    pngBytes[4] = 0x0d; pngBytes[5] = 0x0a; pngBytes[6] = 0x1a; pngBytes[7] = 0x0a;
+    const form = new FormData();
+    form.append('logo', new File([pngBytes], 'logo.png', { type: 'image/png' }));
+    form.append('name', 'ValidName');
+    form.append('symbol', 'TST!'); // ! not allowed
+    form.append('description', 'test');
+    const req = new Request('http://localhost/api/upload', {
+      method: 'POST', body: form,
+      headers: { 'Authorization': `Bearer ${validProof()}` },
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
   });
 });

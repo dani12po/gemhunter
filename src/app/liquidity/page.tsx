@@ -720,7 +720,7 @@ export default function LiquidityPage() {
       
       // Extract logs if available
       if (anyErr.logs && Array.isArray(anyErr.logs)) {
-        console.log('[Transaction Logs]', anyErr.logs);
+        // Transaction logs remain server-side only; not sent to client
         const errorLog = anyErr.logs.find((l: string) => l.includes('Error:'));
         if (errorLog) {
           friendly = `Blockchain Error: ${errorLog.split('Error:')[1].trim()}`;

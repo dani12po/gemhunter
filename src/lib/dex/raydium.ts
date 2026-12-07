@@ -6,6 +6,7 @@ import BN from 'bn.js';
 import { PublicKey, VersionedTransaction, Connection } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import type { DexAdapter, PoolConfig, DexResult, PoolInfo } from './types';
+import { log } from '../log';
 
 const CPMM_FEE_CONFIGS = [
   { index: 0, tradeFeeRate: 2500 },
@@ -34,7 +35,7 @@ export const raydiumAdapter: DexAdapter = {
             tokenAMint, tokenBMint, tokenADecimals, tokenBDecimals,
             amountA, amountB, feeTierIndex } = config;
 
-    console.log('[Raydium] Starting createPool...', { tokenAMint, tokenBMint, amountA, amountB });
+    log.debug('[Raydium] Starting createPool');
 
     let Decimal: any;
     try {
@@ -70,7 +71,7 @@ export const raydiumAdapter: DexAdapter = {
     const bnB = new BN(toRaw(amountB, tokenBDecimals, Decimal).toString());
 
     // Raydium CPMM createPool requires the fee config object.
-    console.log('[Raydium] Fetching CPMM configs...');
+    log.debug('[Raydium] Fetching CPMM configs');
     let feeConfig: any;
     try {
       const sdkConfigs = await raydium.api.getCpmmConfigs();
@@ -107,10 +108,7 @@ export const raydiumAdapter: DexAdapter = {
     const [finalAmountA, finalAmountB] = shouldSwap ? [bnB, bnA] : [bnA, bnB];
     const [finalProgA, finalProgB] = shouldSwap ? [progB, progA] : [progA, progB];
 
-    console.log('[Raydium] Final Pool Params:', {
-      mintA: finalMintA, progA: finalProgA, amountA: finalAmountA.toString(),
-      mintB: finalMintB, progB: finalProgB, amountB: finalAmountB.toString()
-    });
+    log.debug('[Raydium] Final pool params computed');
 
     const isSolInvolved = finalMintA === 'So11111111111111111111111111111111111111112' || finalMintB === 'So11111111111111111111111111111111111111112';
 
@@ -140,7 +138,7 @@ export const raydiumAdapter: DexAdapter = {
     let lastSig = '';
     for (let i = 0; i < txArr.length; i++) {
       const t = txArr[i];
-      console.log(`[Raydium] Sending transaction ${i + 1}/${txArr.length}...`);
+      log.debug(`[Raydium] Sending transaction ${i + 1}/${txArr.length}`);
       
       const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
       
@@ -159,7 +157,7 @@ export const raydiumAdapter: DexAdapter = {
           lastSig = await config.sendTransaction(t, connection);
         }
 
-        console.log(`[Raydium] Tx Sig: ${lastSig}. Waiting for confirmation...`);
+        log.debug('[Raydium] Tx confirmed');
         await connection.confirmTransaction({ signature: lastSig, blockhash, lastValidBlockHeight }, 'confirmed');
       } catch (e: any) {
         console.error(`[Raydium Tx Error ${i + 1}]`, e);
