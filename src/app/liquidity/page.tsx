@@ -985,40 +985,39 @@ export default function LiquidityPage() {
   };
 
   // ─── RENDER ───────────────────────────────────────────────
-  const S = {
-    card:    { background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 12, padding: 16 } as React.CSSProperties,
-    label:   { color: '#888', fontSize: 11, textTransform: 'uppercase' as const, letterSpacing: '.06em' },
-    input:   { width: '100%', boxSizing: 'border-box' as const, background: '#111', border: '1px solid #333', color: '#e8e8e8', padding: '10px 12px', borderRadius: 8, fontSize: 12, fontFamily: 'monospace', outline: 'none' },
-    amtInput:{ width: '100%', boxSizing: 'border-box' as const, background: '#0d0d0d', border: '1px solid #333', color: '#e8e8e8', padding: '10px 50px 10px 12px', borderRadius: 8, fontSize: 18, fontFamily: 'monospace', outline: 'none' },
-  };
+  const cardCls = 'bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4';
+  const labelCls = 'text-gem-muted text-[11px] uppercase tracking-[.06em]';
+  const inputCls = 'w-full box-border bg-[#111] border border-gem-border text-gem-text px-3 py-2.5 rounded-lg text-xs font-mono outline-none focus:border-gem-amber';
+  const amtInputCls = 'w-full box-border bg-[#0d0d0d] border border-gem-border text-gem-text pl-3 pr-12 py-2.5 rounded-lg text-lg font-mono outline-none focus:border-gem-amber';
 
   return (
     <div className="bg-gem-bg text-gem-text min-h-screen" style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}>
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
-      <div style={{ maxWidth: 840, margin: '0 auto', padding: '80px 20px 60px' }}>
+      <div className="max-w-[840px] mx-auto px-5 pt-20 pb-16">
 
         {/* Title + Network */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+        <div className="flex justify-between items-center mb-5">
           <div>
-            <h1 style={{ fontSize: 20, fontWeight: 'bold', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h1 className="text-xl font-bold m-0 flex items-center gap-2">
               Liquidity Pool
-              <span style={{ fontSize: 10, background: '#222', padding: '2px 6px', borderRadius: 4, color: '#666', fontWeight: 'normal' }}>v2.1</span>
+              <span className="text-[10px] bg-gem-card px-1.5 py-0.5 rounded text-gem-subtle font-normal">v2.1</span>
             </h1>
-            <p style={{ color: '#666', fontSize: 12, margin: '2px 0 0' }}>Raydium CPMM Manager</p>
+            <p className="text-gem-subtle text-xs mt-0.5 mb-0">Raydium CPMM Manager</p>
           </div>
-          <span style={{
-            fontSize: 11, fontWeight: 'bold', padding: '4px 10px', borderRadius: 6,
-            background: network === 'mainnet' ? '#1a2a0a' : '#1a1a2a',
-            border: `1px solid ${network === 'mainnet' ? '#5cb85c' : '#5b9bd5'}`,
-            color: network === 'mainnet' ? '#5cb85c' : '#5b9bd5',
-          }}>
+          <span
+            className={`text-[11px] font-bold px-2.5 py-1 rounded-md border ${
+              network === 'mainnet'
+                ? 'bg-gem-green/10 border-gem-green text-gem-green'
+                : 'bg-gem-blue/10 border-gem-blue text-gem-blue'
+            }`}
+          >
             {networkLabel || (network === 'mainnet' ? 'Mainnet' : 'Devnet')}
           </span>
         </div>
 
         {/* TAB BUTTONS */}
-        <div style={{ display: 'flex', flexDirection: 'row', gap: '12px', marginBottom: '16px', position: 'relative', zIndex: 10 }}>
+        <div className="flex flex-row gap-3 mb-4 relative z-10">
           <GemButton
             onClick={() => { setActiveTab('add'); setErrorMsg(''); setTxStatus('idle'); setTxSig(''); }}
             variant={activeTab === 'add' ? 'accent' : 'default'}
@@ -1037,25 +1036,25 @@ export default function LiquidityPage() {
         </div>
 
         <div className="liquidity-grid">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="flex flex-col gap-4">
             {activeTab === 'add' ? (
               <>
                 {/* Token A */}
-                <div style={S.card}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                    <label style={S.label}>Token A (Base)</label>
-                    {tokenA && publicKey && <span style={{ color: '#5cb85c', fontSize: 11 }}>Balance: {balanceA}</span>}
+                <div className={cardCls}>
+                  <div className="flex justify-between mb-2.5">
+                    <label className={labelCls}>Token A (Base)</label>
+                    {tokenA && publicKey && <span className="text-gem-green text-[11px]">Balance: {balanceA}</span>}
                   </div>
                   <input type="text" value={mintAInput} onChange={e => setMintAInput(e.target.value)}
                     placeholder="Mint address Token A (default: SOL)"
-                    style={{ ...S.input, marginBottom: 12 }}
+                    className={`${inputCls} mb-3`}
                   />
                   {tokenA && (
-                    <div style={{ position: 'relative' }}>
+                    <div className="relative">
                       <input type="number" value={amountA} onChange={e => handleAmountAChange(e.target.value)}
-                        placeholder="0.00" style={S.amtInput} />
+                        placeholder="0.00" className={amtInputCls} />
                       <button onClick={() => setAmountA(balanceA !== '—' ? balanceA : '')}
-                        style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#f5a623', fontSize: 11, cursor: 'pointer', fontWeight: 'bold' }}>
+                        className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-gem-amber text-[11px] cursor-pointer font-bold">
                         MAX
                       </button>
                     </div>
@@ -1063,44 +1062,44 @@ export default function LiquidityPage() {
                 </div>
 
                 {/* Token B */}
-                <div style={S.card}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                    <label style={S.label}>Token B (Quote)</label>
-                    {tokenB && publicKey && <span style={{ color: '#5cb85c', fontSize: 11 }}>Balance: {balanceB}</span>}
+                <div className={cardCls}>
+                  <div className="flex justify-between mb-2.5">
+                    <label className={labelCls}>Token B (Quote)</label>
+                    {tokenB && publicKey && <span className="text-gem-green text-[11px]">Balance: {balanceB}</span>}
                   </div>
                   <input type="text" value={mintBInput} onChange={e => setMintBInput(e.target.value)}
                     placeholder="Paste mint address / CA token..."
-                    style={{ ...S.input, marginBottom: 12 }}
+                    className={`${inputCls} mb-3`}
                   />
                   {tokenB && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      <div style={{ position: 'relative' }}>
+                    <div className="flex flex-col gap-3">
+                      <div className="relative">
                         <input type="number" value={amountB} onChange={e => handleAmountBChange(e.target.value)}
-                          placeholder="0.00" style={S.amtInput} />
+                          placeholder="0.00" className={amtInputCls} />
                         <button onClick={() => setAmountB(balanceB !== '—' ? balanceB : '')}
-                          style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#f5a623', fontSize: 11, cursor: 'pointer', fontWeight: 'bold' }}>
+                          className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-gem-amber text-[11px] cursor-pointer font-bold">
                           MAX
                         </button>
                       </div>
                       <div>
-                        <label style={{ ...S.label, color: '#f59e0b', display: 'block', marginBottom: 6 }}>Target Price (USD)</label>
+                        <label className={`${labelCls} text-gem-amber block mb-1.5`}>Target Price (USD)</label>
                         <input type="number" step="any" value={targetPriceUsd} onChange={e => handleTargetPriceChange(e.target.value)}
-                          placeholder="0.00" style={S.amtInput} />
+                          placeholder="0.00" className={amtInputCls} />
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* Lock Duration Card - hanya tampil di tab add */}
+                {/* Lock Duration Card */}
                 {activeTab === 'add' && (
-                  <div style={S.card}>
-                    <label style={{ ...S.label, display: 'block', marginBottom: 10 }}>
+                  <div className={cardCls}>
+                    <label className={`${labelCls} block mb-2.5`}>
                       🔒 LOCK LIKUIDITAS
                     </label>
-                    <div style={{ fontSize: 11, color: '#888', marginBottom: 12 }}>
+                    <div className="text-gem-muted text-[11px] mb-3">
                       LP token dikunci di escrow — tidak bisa dicabut sebelum waktu berakhir
                     </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <div className="flex flex-wrap gap-2">
                       {[
                         { label: 'Fleksibel', months: 0 },
                         { label: '1 Bulan',   months: 1 },
@@ -1113,30 +1112,25 @@ export default function LiquidityPage() {
                         <button
                           key={opt.months}
                           onClick={() => setLockMonths(opt.months)}
-                          style={{
-                            padding: '6px 14px',
-                            borderRadius: 6,
-                            border: lockMonths === opt.months ? 'none' : '1px solid #f59e0b',
-                            background: lockMonths === opt.months ? '#f59e0b' : 'transparent',
-                            color: lockMonths === opt.months ? '#000' : '#f59e0b',
-                            fontSize: 11,
-                            fontWeight: 'bold',
-                            cursor: 'pointer',
-                          }}
+                          className={`px-3.5 py-1.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
+                            lockMonths === opt.months
+                              ? 'bg-gem-amber border-none text-black'
+                              : 'bg-transparent border border-gem-amber text-gem-amber'
+                          }`}
                         >
                           {opt.label}
                         </button>
                       ))}
                     </div>
                     {lockMonths > 0 && (
-                      <div style={{ marginTop: 10, color: '#5cb85c', fontSize: 11 }}>
+                      <div className="mt-2.5 text-gem-green text-[11px]">
                         ✅ LP akan dikunci hingga:{' '}
                         {new Date(Date.now() + lockMonths * 30 * 24 * 60 * 60 * 1000)
                           .toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
                       </div>
                     )}
                     {lockMonths === 0 && (
-                      <div style={{ marginTop: 10, color: '#888', fontSize: 11 }}>
+                      <div className="mt-2.5 text-gem-muted text-[11px]">
                         ⚠ Fleksibel — LP dapat dicabut kapan saja
                       </div>
                     )}
@@ -1144,11 +1138,13 @@ export default function LiquidityPage() {
                 )}
               </>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={S.card}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <label style={S.label}>DETECTED LP POSITIONS</label>
-                    <button
+              <div className="flex flex-col gap-4">
+                <div className={cardCls}>
+                  <div className="flex justify-between items-center mb-3">
+                    <label className={labelCls}>DETECTED LP POSITIONS</label>
+                    <GemButton
+                      size="sm"
+                      variant="default"
                       onClick={() => {
                         if (!publicKey || !connected) return;
                         setScanningPools(true);
@@ -1158,73 +1154,71 @@ export default function LiquidityPage() {
                           .finally(() => setScanningPools(false));
                       }}
                       disabled={scanningPools || !connected}
-                      style={{ background: 'none', border: '1px solid #333', color: '#888', fontSize: 10, padding: '4px 10px', borderRadius: 6, cursor: 'pointer' }}
                     >
                       {scanningPools ? '...' : 'Refresh'}
-                    </button>
+                    </GemButton>
                   </div>
 
                   {/* Skeleton loaders */}
                   {scanningPools ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="flex flex-col gap-2">
                       {[1, 2].map(i => (
-                        <div key={i} style={{ padding: 12, borderRadius: 8, background: '#111', border: '1px solid #222' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                            <div style={{ width: 120, height: 14, borderRadius: 4, background: '#222', animation: 'pulse 1.5s infinite' }} />
-                            <div style={{ width: 60, height: 14, borderRadius: 4, background: '#222', animation: 'pulse 1.5s infinite' }} />
+                        <div key={i} className="p-3 rounded-lg bg-[#111] border border-gem-border animate-pulse">
+                          <div className="flex justify-between mb-2">
+                            <div className="w-[120px] h-3.5 rounded bg-gem-card" />
+                            <div className="w-[60px] h-3.5 rounded bg-gem-card" />
                           </div>
-                          <div style={{ width: 160, height: 10, borderRadius: 4, background: '#1a1a1a', animation: 'pulse 1.5s infinite' }} />
+                          <div className="w-[160px] h-2.5 rounded bg-gem-bg" />
                         </div>
                       ))}
                     </div>
 
                   /* Empty state */
                   ) : detectedPools.length === 0 ? (
-                    <div style={{ padding: '32px 20px', textAlign: 'center' }}>
-                      <div style={{ fontSize: 32, marginBottom: 12, opacity: 0.3 }}>💧</div>
-                      <div style={{ color: '#888', fontSize: 13, marginBottom: 4 }}>Belum ada posisi likuiditas.</div>
-                      <div style={{ color: '#555', fontSize: 11, marginBottom: 16 }}>Tambah likuiditas untuk memulai.</div>
-                      <button
+                    <div className="py-8 px-5 text-center">
+                      <div className="text-3xl mb-3 opacity-30">💧</div>
+                      <div className="text-gem-muted text-sm mb-1">Belum ada posisi likuiditas.</div>
+                      <div className="text-gem-subtle text-[11px] mb-4">Tambah likuiditas untuk memulai.</div>
+                      <GemButton
+                        variant="accent"
+                        size="sm"
                         onClick={() => { setActiveTab('add'); setErrorMsg(''); setTxStatus('idle'); setTxSig(''); }}
-                        style={{ padding: '8px 20px', borderRadius: 8, border: '2px solid #f59e0b', background: 'transparent', color: '#f59e0b', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
                       >
                         Add Liquidity
-                      </button>
+                      </GemButton>
                     </div>
 
                   /* Pool cards */
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="flex flex-col gap-2">
                       {detectedPools.map(lp => (
                         <div
                           key={lp.poolId}
                           onClick={() => setSelectedLpPool(lp)}
-                          style={{
-                            padding: 12, borderRadius: 8,
-                            background: selectedLpPool?.poolId === lp.poolId ? '#222' : '#111',
-                            border: `1px solid ${selectedLpPool?.poolId === lp.poolId ? '#f59e0b' : '#333'}`,
-                            cursor: 'pointer', transition: 'all 0.15s'
-                          }}
+                          className={`p-3 rounded-lg cursor-pointer transition-all ${
+                            selectedLpPool?.poolId === lp.poolId
+                              ? 'bg-gem-card border border-gem-amber'
+                              : 'bg-[#111] border border-gem-border hover:border-gem-border-subtle'
+                          }`}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span style={{ fontWeight: 'bold', color: '#e8e8e8', fontSize: 13 }}>{lp.poolName}</span>
-                              <span style={{ fontSize: 9, color: '#888', background: '#1a1a1a', border: '1px solid #333', padding: '1px 5px', borderRadius: 4 }}>CPMM</span>
+                          <div className="flex justify-between items-center mb-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-gem-text text-[13px]">{lp.poolName}</span>
+                              <span className="text-[9px] text-gem-muted bg-gem-bg border border-gem-border px-1.5 py-px rounded">CPMM</span>
                             </div>
-                            <span style={{ color: '#5cb85c', fontSize: 12, fontWeight: 'bold' }}>{lp.lpBalance} LP</span>
+                            <span className="text-gem-green text-xs font-bold">{lp.lpBalance} LP</span>
                           </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div className="flex justify-between items-center">
                             <button
                               onClick={e => { e.stopPropagation(); copyToClipboard(lp.poolId); showToast('Pool ID disalin!', 'info'); }}
-                              style={{ background: 'none', border: 'none', color: '#555', fontSize: 10, cursor: 'pointer', padding: 0, fontFamily: 'monospace' }}
+                              className="bg-transparent border-none text-gem-subtle text-[10px] cursor-pointer p-0 font-mono"
                             >
                               {shortAddr(lp.poolId)} ⎘
                             </button>
-                            <span style={{ color: '#888', fontSize: 10 }}>Share: {lp.sharePercent}%</span>
+                            <span className="text-gem-muted text-[10px]">Share: {lp.sharePercent}%</span>
                           </div>
-                          {/* Estimated values */}
                           {lp.lpSupply > 0n && (
-                            <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 10, color: '#666' }}>
+                            <div className="flex gap-3 mt-1.5 text-[10px] text-gem-subtle">
                               <span>{lp.symbolA}: {formatAmount((lp.lpBalanceRaw * lp.reserveA) / lp.lpSupply, lp.decimalsA)}</span>
                               <span>{lp.symbolB}: {formatAmount((lp.lpBalanceRaw * lp.reserveB) / lp.lpSupply, lp.decimalsB)}</span>
                             </div>
@@ -1236,65 +1230,63 @@ export default function LiquidityPage() {
                 </div>
 
                 {selectedLpPool && (
-                  <div style={S.card}>
-                    <label style={{ ...S.label, display: 'block', marginBottom: 10 }}>JUMLAH PENARIKAN</label>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                      <div style={{ display: 'flex', gap: 8 }}>
+                  <div className={cardCls}>
+                    <label className={`${labelCls} block mb-2.5`}>JUMLAH PENARIKAN</label>
+                    <div className="flex flex-col gap-4">
+                      <div className="flex gap-2">
                         {[25, 50, 75, 100].map(p => (
                           <button key={p} onClick={() => setRemovePercent(p)}
-                            style={{
-                              flex: 1, padding: '8px', borderRadius: 6, cursor: 'pointer',
-                              border: removePercent === p ? 'none' : '1px solid #f59e0b',
-                              background: removePercent === p ? '#f59e0b' : 'transparent',
-                              color: removePercent === p ? '#000' : '#f59e0b',
-                              fontSize: 11, fontWeight: 'bold'
-                            }}>
+                            className={`flex-1 py-2 rounded text-[11px] font-bold cursor-pointer transition-colors ${
+                              removePercent === p
+                                ? 'bg-gem-amber border-none text-black'
+                                : 'bg-transparent border border-gem-amber text-gem-amber'
+                            }`}>
                             {p}%
                           </button>
                         ))}
                       </div>
 
-                      <div style={{ position: 'relative' }}>
+                      <div className="relative">
                         <input
                           type="text"
                           value={formatAmount((selectedLpPool.lpBalanceRaw * BigInt(removePercent)) / 100n, selectedLpPool.lpDecimals)}
                           readOnly
-                          style={S.amtInput}
+                          className={amtInputCls}
                         />
                         <button
                           onClick={() => setRemovePercent(100)}
-                          style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#f5a623', fontSize: 11, cursor: 'pointer', fontWeight: 'bold' }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-gem-amber text-[11px] cursor-pointer font-bold"
                         >
                           MAX
                         </button>
                       </div>
 
                       {removePreview && (
-                        <div style={{ background: '#0d0d0d', padding: '12px', borderRadius: 8, border: '1px solid #222' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                            <span style={{ color: '#888', fontSize: 12 }}>You will receive:</span>
+                        <div className="bg-[#0d0d0d] p-3 rounded-lg border border-gem-border">
+                          <div className="flex justify-between mb-1">
+                            <span className="text-gem-muted text-xs">You will receive:</span>
                           </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                          <div className="flex justify-between text-sm">
                             <span>{selectedLpPool.symbolA}</span>
-                            <span style={{ color: '#5cb85c' }}>+{removePreview.outA}</span>
+                            <span className="text-gem-green">+{removePreview.outA}</span>
                           </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                          <div className="flex justify-between text-sm">
                             <span>{selectedLpPool.symbolB}</span>
-                            <span style={{ color: '#5cb85c' }}>+{removePreview.outB}</span>
+                            <span className="text-gem-green">+{removePreview.outB}</span>
                           </div>
 
                           {feeEarned && (
-                            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #222' }}>
-                              <div style={{ color: '#f59e0b', fontSize: 11, fontWeight: 'bold', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <div className="mt-3 pt-3 border-t border-gem-border">
+                              <div className="text-gem-amber text-[11px] font-bold mb-1.5 flex items-center gap-1">
                                 📈 ESTIMATED EARNED FEES
                               </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 2 }}>
-                                <span style={{ color: '#888' }}>{selectedLpPool.symbolA}:</span>
-                                <span style={{ color: '#f59e0b' }}>+{feeEarned.tokenA}</span>
+                              <div className="flex justify-between text-xs mb-0.5">
+                                <span className="text-gem-muted">{selectedLpPool.symbolA}:</span>
+                                <span className="text-gem-amber">+{feeEarned.tokenA}</span>
                               </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                                <span style={{ color: '#888' }}>{selectedLpPool.symbolB}:</span>
-                                <span style={{ color: '#f59e0b' }}>+{feeEarned.tokenB}</span>
+                              <div className="flex justify-between text-xs">
+                                <span className="text-gem-muted">{selectedLpPool.symbolB}:</span>
+                                <span className="text-gem-amber">+{feeEarned.tokenB}</span>
                               </div>
                             </div>
                           )}
@@ -1307,13 +1299,12 @@ export default function LiquidityPage() {
             )}
 
             {/* Status & Action */}
-            {errorMsg && <div style={{ color: '#d9534f', fontSize: 12, marginBottom: 12 }}>⚠ {errorMsg}</div>}
-            {txMsg && <div style={{ color: '#5b9bd5', fontSize: 12, marginBottom: 12 }}>⟳ {txMsg}</div>}
+            {errorMsg && <div className="text-gem-red text-xs mb-3">⚠ {errorMsg}</div>}
+            {txMsg && <div className="text-gem-blue text-xs mb-3">⟳ {txMsg}</div>}
 
             {txStatus !== 'success' ? (
               activeTab === 'remove' && selectedLpPool ? (
-                /* Two buttons side by side for Remove tab */
-                <div style={{ display: 'flex', gap: 10 }}>
+                <div className="flex gap-2.5">
                   <GemButton
                     onClick={handleRemoveLiquidity}
                     disabled={!connected || isTxLoading}
@@ -1353,94 +1344,93 @@ export default function LiquidityPage() {
                 </GemButton>
               )
             ) : (
-              <div style={{ background: '#0a1a0a', border: '1px solid #5cb85c', borderRadius: 12, padding: 20, textAlign: 'center' }}>
-                <div style={{ color: '#5cb85c', fontWeight: 'bold', marginBottom: 10 }}>✅ Transaksi Berhasil!</div>
-                <a href={`https://explorer.solana.com/tx/${txSig}${explorerSuffix}`} target="_blank" rel="noopener noreferrer" style={{ color: '#5b9bd5', fontSize: 12 }}>Lihat di Explorer</a>
+              <div className="bg-gem-green/5 border border-gem-green rounded-xl p-5 text-center">
+                <div className="text-gem-green font-bold mb-2.5">✅ Transaksi Berhasil!</div>
+                <a href={`https://explorer.solana.com/tx/${txSig}${explorerSuffix}`} target="_blank" rel="noopener noreferrer" className="text-gem-blue text-xs">Lihat di Explorer</a>
                 
                 {lockInfo && (
-                  <div style={{ marginTop: 12, padding: 10, background: '#0a1a0a',
-                    border: '1px solid #5cb85c', borderRadius: 8 }}>
-                    <div style={{ color: '#5cb85c', fontSize: 11, fontWeight: 'bold' }}>
-                      🔒 LP Dikunci
-                    </div>
-                    <div style={{ color: '#888', fontSize: 10, marginTop: 4 }}>
+                  <div className="mt-3 p-2.5 bg-gem-green/5 border border-gem-green rounded-lg">
+                    <div className="text-gem-green text-[11px] font-bold">🔒 LP Dikunci</div>
+                    <div className="text-gem-muted text-[10px] mt-1">
                       Unlock: {new Date(lockInfo.lockedUntil)
                         .toLocaleDateString('id-ID', {
                           day: 'numeric', month: 'long', year: 'numeric'
                         })}
                     </div>
                     <a href={`https://explorer.solana.com/tx/${lockInfo.lockTx}?cluster=devnet`}
-                      target="_blank" style={{ color: '#5b9bd5', fontSize: 10 }}>
+                      target="_blank" className="text-gem-blue text-[10px]">
                       Lihat Lock TX
                     </a>
                   </div>
                 )}
 
-                <button onClick={() => setTxStatus('idle')} style={{ display: 'block', width: '100%', marginTop: 10, background: 'none', border: 'none', color: '#555', cursor: 'pointer' }}>Kembali</button>
+                <button onClick={() => setTxStatus('idle')} className="block w-full mt-2.5 bg-transparent border-none text-gem-subtle cursor-pointer">Kembali</button>
               </div>
             )}
           </div>
 
           {/* Sidebar */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ ...S.card, fontSize: 11 }}>
-              <div style={{ fontWeight: 'bold', marginBottom: 8 }}>ℹ Info DEX</div>
-              <div style={{ color: '#888', lineHeight: 1.6 }}>
+          <div className="flex flex-col gap-3.5">
+            <div className={`${cardCls} text-[11px]`}>
+              <div className="font-bold text-gem-text mb-2">ℹ Info DEX</div>
+              <div className="text-gem-muted leading-relaxed">
                 <strong>Raydium:</strong> Standar AMM, biaya rendah. Cocok untuk token baru dan likuiditas luas.
               </div>
             </div>
-            <div style={{ ...S.card, fontSize: 11, borderColor: userPosition ? '#5b9bd544' : '#2a2a2a' }}>
-              <div style={{ fontWeight: 'bold', color: userPosition ? '#5b9bd5' : '#888', marginBottom: 12 }}>
+            <div className={`${cardCls} text-[11px] ${userPosition ? 'border-gem-blue/30' : ''}`}>
+              <div className={`font-bold mb-3 ${userPosition ? 'text-gem-blue' : 'text-gem-muted'}`}>
                 👤 Posisi Likuiditas Kamu
               </div>
               {!userPosition ? (
-                <div style={{ color: '#555', fontSize: 10 }}>Masukkan Token B untuk melihat posisi kamu</div>
+                <div className="text-gem-subtle text-[10px]">Masukkan Token B untuk melihat posisi kamu</div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between">
                     <span>LP Balance:</span>
-                    <span style={{ color: '#5b9bd5' }}>{userPosition.lpBalance}</span>
+                    <span className="text-gem-blue">{userPosition.lpBalance}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="flex justify-between">
                     <span>Share:</span>
-                    <span style={{ color: '#5b9bd5' }}>{userPosition.sharePercent}%</span>
+                    <span className="text-gem-blue">{userPosition.sharePercent}%</span>
                   </div>
-                  <div style={{ height: '1px', background: '#333', margin: '4px 0' }} />
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="h-px bg-gem-border my-1" />
+                  <div className="flex justify-between">
                     <span>Value {tokenA?.symbol}:</span>
                     <span>{userPosition.valueA}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="flex justify-between">
                     <span>Value {tokenB?.symbol}:</span>
                     <span>{userPosition.valueB}</span>
                   </div>
 
                   {feeEarned && (
                     <>
-                      <div style={{ height: '1px', background: '#333', margin: '4px 0' }} />
-                      <div style={{ color: '#f59e0b', fontSize: 10, fontWeight: 'bold', marginBottom: 4 }}>
+                      <div className="h-px bg-gem-border my-1" />
+                      <div className="text-gem-amber text-[10px] font-bold mb-1">
                         📈 Estimasi Fee Earned
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <div className="flex justify-between">
                         <span>Fee {tokenA?.symbol}:</span>
-                        <span style={{ color: '#5cb85c' }}>+{feeEarned.tokenA}</span>
+                        <span className="text-gem-green">+{feeEarned.tokenA}</span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <div className="flex justify-between">
                         <span>Fee {tokenB?.symbol}:</span>
-                        <span style={{ color: '#5cb85c' }}>+{feeEarned.tokenB}</span>
+                        <span className="text-gem-green">+{feeEarned.tokenB}</span>
                       </div>
-                      <div style={{ color: '#555', fontSize: 9, marginTop: 4 }}>
+                      <div className="text-gem-subtle text-[9px] mt-1">
                         * Estimasi berdasarkan pool fee rate ({pool ? pool.tradeFeeRate / 10000 : 0}%)
                       </div>
                     </>
                   )}
 
-                  <button
+                  <GemButton
+                    variant="accent"
+                    size="sm"
+                    className="mt-2 w-full"
                     onClick={() => setActiveTab('remove')}
-                    style={{ marginTop: 8, padding: '8px', borderRadius: 6, border: 'none', background: '#5b9bd5', color: '#1a1a1a', fontWeight: 'bold', cursor: 'pointer' }}
                   >
                     🔴 Cabut Liquidity
-                  </button>
+                  </GemButton>
                 </div>
               )}
             </div>
@@ -1451,26 +1441,14 @@ export default function LiquidityPage() {
 
       {/* Toast notification */}
       {toast && (
-        <div style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 9999,
-          padding: '12px 18px', borderRadius: 10, fontSize: 13, fontWeight: 'bold',
-          background: toast.type === 'success' ? '#0a1a0a' : toast.type === 'error' ? '#1a0a0a' : '#0a0a1a',
-          border: `1px solid ${toast.type === 'success' ? '#5cb85c' : toast.type === 'error' ? '#d9534f' : '#5b9bd5'}`,
-          color: toast.type === 'success' ? '#5cb85c' : toast.type === 'error' ? '#d9534f' : '#5b9bd5',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
-          maxWidth: 320,
-        }}>
+        <div className={`fixed bottom-6 right-6 z-[9999] px-4 py-3 rounded-lg text-sm font-bold max-w-xs shadow-xl ${
+          toast.type === 'success' ? 'bg-gem-green/5 border border-gem-green text-gem-green' :
+          toast.type === 'error'   ? 'bg-gem-red/5 border border-gem-red text-gem-red' :
+                                     'bg-gem-blue/5 border border-gem-blue text-gem-blue'
+        }`}>
           {toast.type === 'success' ? '✓ ' : toast.type === 'error' ? '✕ ' : 'i '}{toast.msg}
         </div>
       )}
-
-      {/* Pulse animation for skeleton */}
-      <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 0.4; }
-          50% { opacity: 0.8; }
-        }
-      `}</style>
     </div>
   );
 }

@@ -257,18 +257,6 @@ input::-webkit-inner-spin-button {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* ─── Responsive grid untuk TokenScanner ─── */
-@media (max-width: 900px) {
-  .scanner-grid { grid-template-columns: repeat(2, 1fr) !important; }
-  .stats-grid   { grid-template-columns: repeat(3, 1fr) !important; }
-  .filter-grid  { grid-template-columns: repeat(4, 1fr) !important; }
-}
-@media (max-width: 600px) {
-  .scanner-grid { grid-template-columns: 1fr !important; }
-  .stats-grid   { grid-template-columns: repeat(2, 1fr) !important; }
-  .filter-grid  { grid-template-columns: repeat(2, 1fr) !important; }
-}
-
 /* Hide scrollbar for TokenSelectorModal */
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -302,36 +290,6 @@ html, body { overflow-x: hidden; }
   .wallet-adapter-button .wallet-adapter-button-start-icon { display: none !important; }
 }
 
-/* ── Tablet (≤ 900px) ── */
-@media (max-width: 900px) {
-  .stats-bar        { grid-template-columns: repeat(3, 1fr); }
-  .token-grid       { grid-template-columns: repeat(2, 1fr); }
-  .filter-inputs    { grid-template-columns: repeat(4, 1fr); }
-  .liquidity-grid   { grid-template-columns: 1fr; }
-  .create-token-grid { grid-template-columns: 1fr; }
-}
-
-/* ── Mobile (≤ 600px) ── */
-@media (max-width: 600px) {
-  .stats-bar     { grid-template-columns: repeat(2, 1fr); }
-  .token-grid    { grid-template-columns: 1fr; }
-  .filter-inputs { grid-template-columns: repeat(2, 1fr); }
-
-  /* Header: hide full nav text, show scrollable */
-  .header-nav a { padding: 10px 10px !important; font-size: 11px !important; }
-
-  /* Reduce header height padding */
-  .page-content { padding-top: 80px !important; }
-}
-
-/* ── Small mobile (≤ 400px) ── */
-@media (max-width: 400px) {
-  .stats-bar { grid-template-columns: repeat(2, 1fr); }
-  .token-grid { grid-template-columns: 1fr; }
-  .filter-inputs { grid-template-columns: 1fr 1fr; }
-  .header-nav a { padding: 8px 8px !important; font-size: 10px !important; }
-}
-
 /* ── Header responsive ── */
 .desktop-nav { display: flex !important; }
 .hamburger-btn { display: none !important; }
@@ -341,23 +299,25 @@ html, body { overflow-x: hidden; }
   .desktop-nav { display: none !important; }
   .hamburger-btn { display: flex !important; }
   .mobile-menu { display: flex !important; }
+  .liquidity-grid   { grid-template-columns: 1fr; }
+  .create-token-grid { grid-template-columns: 1fr; }
 }
 
-/* ── Stats bar responsive ── */
+/* ── Stats bar ── */
 .stats-bar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   margin-bottom: 20px;
 }
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .stats-bar { grid-template-columns: repeat(3, 1fr); gap: 6px; }
 }
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 6px; }
 }
 
-/* ── Token grid responsive ── */
+/* ── Token grid ── */
 .token-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -371,7 +331,7 @@ html, body { overflow-x: hidden; }
   .token-grid { grid-template-columns: 1fr; }
 }
 
-/* ── Filter inputs responsive ── */
+/* ── Filter inputs ── */
 .filter-inputs {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -382,6 +342,20 @@ html, body { overflow-x: hidden; }
 }
 @media (max-width: 560px) {
   .filter-inputs { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Mobile nav text compact ── */
+@media (max-width: 600px) {
+  /* Header: hide full nav text, show scrollable */
+  .header-nav a { padding: 10px 10px !important; font-size: 11px !important; }
+
+  /* Reduce header height padding */
+  .page-content { padding-top: 80px !important; }
+}
+
+/* ── Small mobile (≤ 400px) ── */
+@media (max-width: 400px) {
+  .header-nav a { padding: 8px 8px !important; font-size: 10px !important; }
 }
 
 /* ── Token card header ── */

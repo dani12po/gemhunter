@@ -277,11 +277,11 @@ export default function BurnLiquidityPage() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
           {/* Left — Liquidity Positions */}
-          <div className="bg-gem-card border border-gem-border-subtle rounded" style={{ padding: 20 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+          <div className="bg-gem-card border border-gem-border-subtle rounded p-5">
+            <div className="flex justify-between items-start mb-4">
               <h2 className="text-gem-amber font-bold m-0 text-sm">
                 LP Positions
               </h2>
@@ -296,54 +296,52 @@ export default function BurnLiquidityPage() {
             </div>
 
             {!connected && (
-              <div style={{ textAlign: 'center', padding: 40, color: '#666', fontSize: 12 }}>
+              <div className="text-center py-10 text-gem-subtle text-xs">
                 Connect wallet to view your liquidity positions
               </div>
             )}
 
             {connected && isScanning && (
-              <div style={{ textAlign: 'center', padding: 40 }}>
-                <div style={{ color: '#f5a623', fontSize: 20, marginBottom: 8 }}>...</div>
-                <div style={{ color: '#888', fontSize: 12 }}>{statusMsg}</div>
+              <div className="text-center py-10">
+                <div className="text-gem-amber text-xl mb-2">...</div>
+                <div className="text-gem-muted text-xs">{statusMsg}</div>
               </div>
             )}
 
             {connected && !isScanning && positions.length === 0 && (
-              <div style={{ textAlign: 'center', padding: 40 }}>
-                <div style={{ fontSize: 13, color: '#555', marginBottom: 10 }}>No positions</div>
-                <div style={{ color: '#888', fontSize: 12 }}>No Raydium CPMM LP tokens found in your wallet</div>
-                <div style={{ color: '#666', fontSize: 11, marginTop: 6 }}>
+              <div className="text-center py-10">
+                <div className="text-sm text-gem-subtle mb-2.5">No positions</div>
+                <div className="text-gem-muted text-xs">No Raydium CPMM LP tokens found in your wallet</div>
+                <div className="text-gem-subtle text-[11px] mt-1.5">
                   Add liquidity on Raydium CPMM first
                 </div>
               </div>
             )}
 
             {connected && positions.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="flex flex-col gap-2.5">
                 {positions.map((pos, idx) => (
                   <div
                     key={idx}
                     onClick={() => handleSelectPosition(pos)}
-                    style={{
-                      background: selectedPosition?.lpTokenMint === pos.lpTokenMint ? '#1a2a3a' : '#1a1a1a',
-                      border: `1px solid ${selectedPosition?.lpTokenMint === pos.lpTokenMint ? '#f5a623' : '#333'}`,
-                      borderRadius: 8,
-                      padding: 14,
-                      cursor: 'pointer',
-                    }}
+                    className={`rounded-lg p-3.5 cursor-pointer transition-colors ${
+                      selectedPosition?.lpTokenMint === pos.lpTokenMint
+                        ? 'bg-gem-blue/10 border border-gem-amber'
+                        : 'bg-gem-bg border border-gem-border hover:border-gem-border-subtle'
+                    }`}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div className="flex justify-between items-center mb-2">
                       <div>
-                        <span style={{ fontSize: 12, fontWeight: 'bold', color: '#f5a623' }}>{pos.dex}</span>
-                        <span style={{ fontSize: 10, color: '#666', marginLeft: 6 }}>{pos.poolType}</span>
+                        <span className="text-xs font-bold text-gem-amber">{pos.dex}</span>
+                        <span className="text-[10px] text-gem-subtle ml-1.5">{pos.poolType}</span>
                       </div>
-                      <span style={{ fontSize: 11, color: '#5cb85c' }}>≈ ${pos.valueUSD.toFixed(2)}</span>
+                      <span className="text-[11px] text-gem-green">≈ ${pos.valueUSD.toFixed(2)}</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
-                      <span style={{ color: '#aaa' }}>LP Tokens:</span>
-                      <span style={{ color: '#e8e8e8', fontWeight: 'bold', fontFamily: 'monospace' }}>{pos.lpTokenBalance.toFixed(6)}</span>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-gem-muted">LP Tokens:</span>
+                      <span className="text-gem-text font-bold font-mono">{pos.lpTokenBalance.toFixed(6)}</span>
                     </div>
-                    <div style={{ fontSize: 10, color: '#555', fontFamily: 'monospace' }}>
+                    <div className="text-[10px] text-gem-subtle font-mono">
                       {pos.poolAddress.slice(0, 12)}...{pos.poolAddress.slice(-8)}
                     </div>
                   </div>
@@ -352,55 +350,53 @@ export default function BurnLiquidityPage() {
             )}
 
             {statusMsg && !isScanning && (
-              <div style={{ marginTop: 12, fontSize: 11, color: '#888', textAlign: 'center' }}>{statusMsg}</div>
+              <div className="mt-3 text-[11px] text-gem-muted text-center">{statusMsg}</div>
             )}
           </div>
 
           {/* Right — Burn Configuration */}
-          <div className="bg-gem-card border border-gem-border-subtle rounded" style={{ padding: 20 }}>
-            <h2 style={{ fontSize: 14, fontWeight: 'bold', color: '#d9534f', marginBottom: 16, marginTop: 0 }}>
+          <div className="bg-gem-card border border-gem-border-subtle rounded p-5">
+            <h2 className="text-gem-red font-bold text-sm mb-4 mt-0">
               Burn Configuration
             </h2>
 
             {!selectedPosition ? (
-              <div style={{ textAlign: 'center', padding: 40, color: '#666', fontSize: 12 }}>
+              <div className="text-center py-10 text-gem-subtle text-xs">
                 Select a liquidity position from the left panel
               </div>
             ) : (
               <>
                 {/* Selected Position Info */}
-                <div style={{ background: '#1a1a1a', borderRadius: 8, padding: 14, marginBottom: 20 }}>
-                  <div style={{ fontSize: 11, color: '#888', marginBottom: 6 }}>SELECTED POSITION</div>
-                  <div style={{ fontSize: 13, fontWeight: 'bold', color: '#f5a623', marginBottom: 4 }}>{selectedPosition.dex}</div>
-                  <div style={{ fontSize: 12, color: '#aaa' }}>LP Tokens: {selectedPosition.lpTokenBalance.toFixed(6)}</div>
-                  <div style={{ fontSize: 10, color: '#555', fontFamily: 'monospace', marginTop: 6 }}>
+                <div className="bg-gem-bg rounded-lg p-3.5 mb-5">
+                  <div className="text-gem-muted text-[11px] mb-1.5">SELECTED POSITION</div>
+                  <div className="text-gem-amber font-bold text-sm mb-1">{selectedPosition.dex}</div>
+                  <div className="text-gem-muted text-xs">LP Tokens: {selectedPosition.lpTokenBalance.toFixed(6)}</div>
+                  <div className="text-gem-subtle text-[10px] font-mono mt-1.5">
                     {selectedPosition.lpTokenMint.slice(0, 22)}...
                   </div>
                 </div>
 
                 {/* Burn Percentage Slider */}
-                <div style={{ marginBottom: 20 }}>
-                  <label style={{ fontSize: 11, color: '#888', marginBottom: 8, display: 'block' }}>
-                    Burn Percentage: <strong style={{ color: '#d9534f' }}>{burnPercentage}%</strong>
+                <div className="mb-5">
+                  <label className="text-[11px] text-gem-muted mb-2 block">
+                    Burn Percentage: <strong className="text-gem-red">{burnPercentage}%</strong>
                   </label>
                   <input
                     type="range" min="0" max="100" step="1"
                     value={burnPercentage}
                     onChange={e => setBurnPercentage(parseInt(e.target.value))}
-                    style={{ width: '100%', height: 6, borderRadius: 3, background: '#333', accentColor: '#d9534f' }}
+                    className="w-full h-1.5 rounded bg-gem-border accent-gem-red"
                   />
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, gap: 4 }}>
+                  <div className="flex justify-between mt-2 gap-1">
                     {[0, 25, 50, 75, 100].map(p => (
                       <button
                         key={p}
                         onClick={() => setBurnPercentage(p)}
-                        style={{
-                          flex: 1,
-                          background: burnPercentage === p ? '#d9534f' : '#1a1a2a',
-                          border: '1px solid #444',
-                          color: burnPercentage === p ? '#fff' : '#888',
-                          padding: '4px 0', borderRadius: 4, fontSize: 11, cursor: 'pointer',
-                        }}
+                        className={`flex-1 py-1 rounded text-[11px] cursor-pointer transition-colors ${
+                          burnPercentage === p
+                            ? 'bg-gem-red border-none text-white'
+                            : 'bg-gem-bg border border-gem-border text-gem-muted hover:border-gem-border-subtle'
+                        }`}
                       >
                         {p}%
                       </button>
@@ -409,15 +405,12 @@ export default function BurnLiquidityPage() {
                 </div>
 
                 {/* Burn Amount Display */}
-                <div style={{
-                  background: '#1a1a1a', borderRadius: 8, padding: 14, marginBottom: 20,
-                  border: '1px solid #d9534f33',
-                }}>
-                  <div style={{ fontSize: 11, color: '#888', marginBottom: 6 }}>AMOUNT TO BURN</div>
-                  <div style={{ fontSize: 22, fontWeight: 'bold', color: '#d9534f', fontFamily: 'monospace' }}>
+                <div className="bg-gem-bg rounded-lg p-3.5 mb-5 border border-gem-red/20">
+                  <div className="text-gem-muted text-[11px] mb-1.5">AMOUNT TO BURN</div>
+                  <div className="text-2xl font-bold text-gem-red font-mono">
                     {burnAmount.toFixed(6)} LP
                   </div>
-                  <div style={{ fontSize: 11, color: '#666', marginTop: 4 }}>
+                  <div className="text-gem-subtle text-[11px] mt-1">
                     {burnPercentage === 100
                       ? '(Full position — account will be closed)'
                       : `(${burnPercentage}% of position)`}
@@ -425,15 +418,15 @@ export default function BurnLiquidityPage() {
                 </div>
 
                 {/* Confirmation Checkbox */}
-                <div style={{ marginBottom: 20 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <div className="mb-5">
+                  <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={confirmedBurn}
                       onChange={e => setConfirmedBurn(e.target.checked)}
-                      style={{ width: 16, height: 16 }}
+                      className="w-4 h-4"
                     />
-                    <span style={{ fontSize: 12, color: '#d9534f' }}>
+                    <span className="text-xs text-gem-red">
                       I understand that burning liquidity is IRREVERSIBLE
                     </span>
                   </label>
@@ -441,19 +434,19 @@ export default function BurnLiquidityPage() {
 
                 {/* Burn Result */}
                 {burnResult && (
-                  <div style={{
-                    background: burnResult.success ? '#1a3a1a' : '#3a1a1a',
-                    border: `1px solid ${burnResult.success ? '#5cb85c' : '#d9534f'}`,
-                    borderRadius: 6, padding: 12, marginBottom: 14,
-                  }}>
-                    <div style={{ fontSize: 12, color: burnResult.success ? '#5cb85c' : '#d9534f' }}>
+                  <div className={`rounded p-3 mb-3.5 border ${
+                    burnResult.success
+                      ? 'bg-gem-green/5 border-gem-green'
+                      : 'bg-gem-red/5 border-gem-red'
+                  }`}>
+                    <div className={`text-xs ${burnResult.success ? 'text-gem-green' : 'text-gem-red'}`}>
                       {burnResult.success ? 'OK: ' : 'FAILED: '}{burnResult.message}
                     </div>
                     {burnResult.txSignature && (
                       <a
                         href={`https://solscan.io/tx/${burnResult.txSignature}`}
                         target="_blank" rel="noopener noreferrer"
-                        style={{ fontSize: 11, color: '#5b9bd5', marginTop: 8, display: 'inline-block' }}
+                        className="text-gem-blue text-[11px] mt-2 inline-block"
                       >
                         View on Solscan →
                       </a>
@@ -478,7 +471,7 @@ export default function BurnLiquidityPage() {
                 </GemButton>
 
                 {statusMsg && !isLoading && (
-                  <div style={{ fontSize: 11, color: '#888', textAlign: 'center', marginTop: 10 }}>
+                  <div className="text-gem-muted text-[11px] text-center mt-2.5">
                     {statusMsg}
                   </div>
                 )}
@@ -492,10 +485,10 @@ export default function BurnLiquidityPage() {
           <h3 className="text-gem-amber font-bold text-xs mb-3 mt-0">
             What happens when you burn liquidity?
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <div style={{ fontSize: 11, fontWeight: 'bold', color: '#5cb85c', marginBottom: 6 }}>Good for:</div>
-              <ul style={{ fontSize: 11, color: '#888', paddingLeft: 16, margin: 0, lineHeight: 1.8 }}>
+              <div className="text-[11px] font-bold text-gem-green mb-1.5">Good for:</div>
+              <ul className="text-[11px] text-gem-muted pl-4 m-0 leading-7 list-disc">
                 <li>Increasing token scarcity</li>
                 <li>Building holder trust</li>
                 <li>Reducing circulating supply</li>
@@ -503,8 +496,8 @@ export default function BurnLiquidityPage() {
               </ul>
             </div>
             <div>
-              <div style={{ fontSize: 11, fontWeight: 'bold', color: '#d9534f', marginBottom: 6 }}>You lose:</div>
-              <ul style={{ fontSize: 11, color: '#888', paddingLeft: 16, margin: 0, lineHeight: 1.8 }}>
+              <div className="text-[11px] font-bold text-gem-red mb-1.5">You lose:</div>
+              <ul className="text-[11px] text-gem-muted pl-4 m-0 leading-7 list-disc">
                 <li>Ability to remove liquidity</li>
                 <li>Future fee earnings</li>
                 <li>Trading flexibility</li>
@@ -512,8 +505,8 @@ export default function BurnLiquidityPage() {
               </ul>
             </div>
             <div>
-              <div style={{ fontSize: 11, fontWeight: 'bold', color: '#e8e8e8', marginBottom: 6 }}>Use cases:</div>
-              <ul style={{ fontSize: 11, color: '#888', paddingLeft: 16, margin: 0, lineHeight: 1.8 }}>
+              <div className="text-[11px] font-bold text-gem-text mb-1.5">Use cases:</div>
+              <ul className="text-[11px] text-gem-muted pl-4 m-0 leading-7 list-disc">
                 <li>Meme coin launch locks</li>
                 <li>Community trust building</li>
                 <li>Deflationary tokenomics</li>
