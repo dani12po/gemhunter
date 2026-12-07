@@ -3,8 +3,10 @@
 import React, { useMemo } from 'react';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
 import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
-import { PhantomWalletAdapter, SolflareWalletAdapter } from '@solana/wallet-adapter-wallets';
+import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
+import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
+import { IS_MAINNET, getRpcEndpoint } from '../../lib/network/defaults';
 
 require('@solana/wallet-adapter-react-ui/styles.css');
 
@@ -14,24 +16,20 @@ require('@solana/wallet-adapter-react-ui/styles.css');
 // Use providers that explicitly allow browser/CORS requests
 
 const MAINNET_RPC = process.env.NEXT_PUBLIC_RPC_URL
-  // Free providers with CORS support (no API key needed):
   || 'https://solana-mainnet.rpc.extrnode.com'   // extrnode — free, CORS ok
   ;
 
-const DEVNET_RPC = process.env.NEXT_PUBLIC_DEVNET_RPC_URL
-  || 'https://api.devnet.solana.com';
+const DEVNET_RPC = getRpcEndpoint('devnet');
 
-const DEFAULT_NETWORK = (process.env.NEXT_PUBLIC_NETWORK as WalletAdapterNetwork)
-  || WalletAdapterNetwork.Mainnet;
+// Network default is DEVNET (SEC-07): mainnet requires explicit,
+// validated opt-in via NEXT_PUBLIC_NETWORK (see src/lib/network/defaults.ts).
+const network = IS_MAINNET ? WalletAdapterNetwork.Mainnet : WalletAdapterNetwork.Devnet;
 
 export const SolanaProvider = ({ children }: { children: React.ReactNode }) => {
-  const network = DEFAULT_NETWORK;
-
   const endpoint = useMemo(() => {
     if (network === WalletAdapterNetwork.Mainnet) return MAINNET_RPC;
-    if (network === WalletAdapterNetwork.Devnet)  return DEVNET_RPC;
-    return MAINNET_RPC;
-  }, [network]);
+    return DEVNET_RPC;
+  }, []);
 
   const wallets = useMemo(() => [
     new PhantomWalletAdapter(),

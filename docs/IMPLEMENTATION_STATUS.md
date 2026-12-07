@@ -12,7 +12,7 @@ Diperbarui oleh setiap fase. Status: DONE / PARTIAL / PENDING / BLOCKED.
 | 05 | NATIVE_AI_INTELLIGENCE | **DONE** | `docs/reports/PHASE-05-AI.md` | AI inference layer (Ollama proxy + offline fallback); rate limiter; promptBuilder with injection sanitization; AI Research page; 14 new tests (38 total); tsc & build PASS. |
 | 06 | ONCHAIN_SUBSCRIPTIONS_ECONOMICS | **DONE** | `docs/reports/PHASE-06-SUBSCRIPTIONS.md` | SubscriptionVerifier (mock mode); verify & plans API routes; subscription page; useEntitlement hook; 9 new tests (47 total); 3 spec docs; tsc & build PASS. |
 | 07 | MCP_AGENT_PLATFORM | **DONE** | `docs/reports/PHASE-07-MCP.md` | MCP gateway (14 supported tools, 6 stubs); HMAC proof auth; per-plan quota (free=10, starter=100, pro=1000, elite=5000); developer page; 17 new tests (64 total); tsc & build PASS. |
-| 08 | SECURITY_REDTEAM | PENDING | — | Temuan fase 01 jadi input awal (SEC-01..SEC-20) |
+| 08 | SECURITY_REDTEAM | **DONE** | `docs/THREAT_MODEL.md`, `docs/SECURITY_TEST_PLAN.md`, `docs/SECURITY_FINDINGS.md`, `docs/reports/PHASE-08-SECURITY.md` | Threat model + test plan + findings registry; CSP/HSTS di vercel.json; params size guard di /api/mcp/call; Jupiter key dipindah server-side (/api/jupiter/*); network devnet-default; dependency prune 127→11 vulns; 26 security tests (97 total); tsc & build PASS. Blockers: next CVE (SEC-23), bigint-buffer (SEC-24), raydium alpha (SEC-26). |
 | 09 | DOCUMENTATION_DELIVERY | PENDING | — | README saat ini mengandung klaim tidak akurat (multi-chain, notifikasi ≥70, default devnet) |
 | 10 | FINAL_RELEASE_GATE | PENDING | — | — |
 

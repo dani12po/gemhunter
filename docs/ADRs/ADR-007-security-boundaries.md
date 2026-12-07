@@ -26,41 +26,20 @@ These invariants must never be violated, regardless of feature requirements:
 
 ---
 
-## Findings and their status
+## Findings and their status (updated Phase 08)
 
-### SEC-01 (CRITICAL) — Burn LP: isLPToken always returns true
-**Risk:** Any token in a wallet could be "burned" as an LP token, causing irreversible fund loss.  
-**Fix (Phase 02):** `isLPToken` now checks `mintInfo.mintAuthority` against the two known Raydium CPMM program IDs. Only tokens whose mint authority is a Raydium CPMM program address are treated as LP tokens.  
-**Status:** Fixed in `src/app/burn-liquidity/page.tsx`.
+Phase 08 retested all Phase 01 findings and remediated the remaining High items. Full registry: `docs/SECURITY_FINDINGS.md`.
 
-### SEC-02 (CRITICAL) — lockLpTokens sends LP to unrecoverable PDA
-**Risk:** `SystemProgram.programId` used as the lock program. No signer can recover the LP tokens — permanent fund loss.  
-**Fix (Phase 02):** `lockLpTokens` replaced with a guard that throws an informative error. The method is callable but always fails with a clear message explaining the escrow program is not deployed.  
-**Status:** Fixed in `src/lib/dex/raydium.ts`.
+- **SEC-01, SEC-02 (CRITICAL)** — Fixed in Phase 02. Retest PASS.
+- **SEC-03, SEC-04 (HIGH)** — Fixed in Phase 02. Retest PASS (UPL-01/02/03).
+- **SEC-05 (HIGH)** — FIXED in Phase 08: Jupiter key is server-only `JUPITER_API_KEY`, called via `/api/jupiter/quote` and `/api/jupiter/swap` proxies.
+- **SEC-06 (HIGH)** — 127→11 vulnerabilities in Phase 08 (`@solana/wallet-adapter-wallets` pruned, `@pinata/sdk` removed, overrides added). Residual majors tracked as SEC-23/24/26.
+- **SEC-07 (HIGH)** — FIXED in Phase 08: `SolanaProvider` migrated to `src/lib/network/defaults.ts` (devnet default).
+- **SEC-10, SEC-15 (MEDIUM)** — FIXED in Phase 08 (real `escHtml`; CSP/HSTS in `vercel.json`).
+- **SEC-08, SEC-11, SEC-12 (partial), SEC-13, SEC-14, SEC-16, SEC-17..20** — open hardening items for Phase 09.
+- **SEC-21..SEC-27** — new Phase 08 findings (see registry). Release blockers: SEC-23 (next), SEC-24 (bigint-buffer), SEC-26 (raydium alpha), plus the Phase 06 mock-only billing program.
 
-### SEC-03 (HIGH) — Hardcoded decimals 6 in SwapUI.tsx and TokenSelectorModal.tsx
-**Risk:** Tokens with decimals != 6 (e.g. SOL at 9, BONK at 5) produce incorrect swap amounts.  
-**Fix (Phase 02):**  
-- `SwapUI.tsx`: added `useEffect` that calls `getMint` to resolve real decimals for `initialToToken`.  
-- `TokenSelectorModal.tsx`: DexScreener and last-resort fallbacks now call Solana RPC `getAccountInfo (jsonParsed)` to get real decimals. Final default changed from 6 to 9.  
-**Status:** Fixed.
-
-### SEC-04 (HIGH) — /api/upload: no MIME validation, no rate limit, no timeout
-**Risk:** Arbitrary files uploaded; DoS via large uploads; Pinata quota exhaustion via unlimited requests.  
-**Fix (Phase 02):** Added in-memory rate limiter (10 req/60s per IP), MIME type allowlist (jpeg/png/gif/webp), 500KB size limit, and 10-second `AbortController` timeout on both Pinata fetch calls.  
-**Status:** Fixed in `src/app/api/upload/route.ts`.
-
-### SEC-05 (HIGH) — NEXT_PUBLIC_JUPITER_API_KEY exposed in client bundle
-**Risk:** API key visible in browser DevTools. Any visitor can extract and use or exhaust the key.  
-**Status:** Identified. Fix in Phase 03/04 — move Jupiter API calls to a server-side API route proxy. The key must be renamed to `JUPITER_API_KEY` (no NEXT_PUBLIC_ prefix) and all Jupiter fetch calls moved to `/api/jupiter/*` routes.
-
-### SEC-06 (HIGH) — Default mainnet when NEXT_PUBLIC_NETWORK is empty
-**Risk:** Developers on staging or missing env files transact on mainnet accidentally.  
-**Fix (Phase 02):** `src/lib/network/defaults.ts` created. `resolveNetwork()` validates the env value against an allowlist; any invalid or missing value defaults to `devnet`.  
-**Status:** Fixed (network/defaults.ts). Existing code that reads `NEXT_PUBLIC_NETWORK` directly must be migrated to use `DEFAULT_NETWORK` from this module in Phase 03/04.
-
-### SEC-07 through SEC-20 — pending
-These findings (npm vulnerabilities, missing CSP headers, missing test harness, etc.) are tracked in `docs/reports/PHASE-01-SECURITY-FINDINGS.md` and will be addressed in Phases 03 and 08.
+Historical detail of the Phase 02 fixes is preserved in git history; the authoritative per-finding record is `docs/SECURITY_FINDINGS.md`.
 
 ---
 
@@ -68,15 +47,15 @@ These findings (npm vulnerabilities, missing CSP headers, missing test harness, 
 
 | Task | Phase | Description |
 |------|-------|-------------|
-| Move Jupiter API key server-side | 03/04 | Rename to `JUPITER_API_KEY`, create `/api/jupiter/quote` and `/api/jupiter/swap` routes |
-| Add CSP headers in next.config.js | 03 | Restrict script-src, connect-src to known hosts |
-| npm vulnerability overrides | 03 | Override critical CVEs in package.json |
-| Subscription verifier integration | 06 | Wire `SubscriptionVerifier` to on-chain program |
-| Security red team | 08 | Full penetration test against Phase 07 build |
+| Next.js major upgrade (React 19) | 09 | Clears SEC-23 (critical CVE range <=15.5.28) |
+| spl-token / web3.js major upgrades | 09 | Clears SEC-24 and the @solana/web3.js moderate chain |
+| raydium-sdk-v2 stable release adoption | 09 | Clears SEC-26 |
+| Nonce-based CSP (drop unsafe-inline/eval) | 09/10 | Hardening, not a blocker |
+| CSV export escaping, Solscan cluster param, console cleanup | 09 | SEC-11, SEC-14, SEC-19 |
 
 ---
 
 ## Related ADRs
 - ADR-001: no database (reduces attack surface)
 - ADR-005: subscription contract (on-chain verification)
-- ADR-006: MCP auth (JWT-based access control)
+- ADR-006: MCP auth (HMAC-proof-based access control)

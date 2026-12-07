@@ -16,6 +16,17 @@ function isValidSolanaAddress(addr: string): boolean {
 }
 
 async function fetchTokenByMint(mint: string): Promise<Token> {
+  // Reject non-base58 mints before they are interpolated into upstream URLs
+  // (path/query injection into the Jupiter / DexScreener fetch calls)
+  if (!isValidSolanaAddress(mint)) {
+    return {
+      symbol: '????',
+      mint,
+      decimals: 9,
+      name: 'Invalid Token Address',
+      logoURI: '',
+    };
+  }
   try {
     // 1. Coba Jupiter dulu
     const jup = await fetch(`https://tokens.jup.ag/token/${mint}`);

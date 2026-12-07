@@ -8,10 +8,10 @@ import { PLATFORM_FEE_BPS, PLATFORM_FEE_WALLET } from '../../lib/constants';
 import type { TokenData } from '../../lib/types';
 import { TokenSelectorModal } from './TokenSelectorModal';
 
-// API
-const QUOTE_API = 'https://api.jup.ag/swap/v1/quote';
-const SWAP_API  = 'https://api.jup.ag/swap/v1/swap';
-const API_KEY   = process.env.NEXT_PUBLIC_JUPITER_API_KEY || '';
+// API — proxied through our server routes so the Jupiter API key
+// never reaches the browser bundle (SEC-05 remediation)
+const QUOTE_API = '/api/jupiter/quote';
+const SWAP_API  = '/api/jupiter/swap';
 
 // Token with logo & name
 interface Token {
@@ -190,10 +190,7 @@ const SwapUI: React.FC<SwapUIProps> = ({ initialToToken }) => {
       if (slip !== undefined) url += `&slippageBps=${slip}`;
       url += `&platformFeeBps=${PLATFORM_FEE_BPS}`;
 
-      const headers: Record<string, string> = {};
-      if (API_KEY) headers['x-api-key'] = API_KEY;
-
-      const res = await fetch(url, { headers });
+      const res = await fetch(url);
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
       const data = await res.json();
       if (data.error) throw new Error(data.error);
@@ -275,7 +272,6 @@ const SwapUI: React.FC<SwapUIProps> = ({ initialToToken }) => {
       };
 
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (API_KEY) headers['x-api-key'] = API_KEY;
 
       const res = await fetch(SWAP_API, { method: 'POST', headers, body: JSON.stringify(body) });
       if (!res.ok) throw new Error(`Swap API error: ${res.status}`);

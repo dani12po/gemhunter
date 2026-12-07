@@ -86,3 +86,18 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     { headers },
   );
 }
+
+// ─── CORS: restrictive pre-flight (GET only; no wildcard) ────────────────────
+
+export async function OPTIONS(_req: NextRequest): Promise<NextResponse> {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN ?? 'https://gemhunter.app',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+      'Vary': 'Origin',
+    },
+  });
+}

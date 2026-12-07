@@ -28,6 +28,10 @@ import type { AiPlan } from '../../../../lib/ai/types';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
+// Maximum serialized size of the `params` object (10 KB).
+// Guards against oversized payloads reaching tool handlers (DoS / memory pressure).
+const MAX_PARAMS_BYTES = 10 * 1024;
+
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'none'",
@@ -113,6 +117,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const toolDef = getCatalogueEntry(tool as McpTool);
   if (!toolDef) {
     return errorResponse(tool, 'TOOL_NOT_FOUND', `Tool '${tool}' not found in catalogue`, 404);
+  }
+
+  // ── 2b. Input size guard: reject oversized params before dispatch ─────────
+  // Guards against oversized payloads (e.g. 100 KB strings) reaching handlers.
+  const rawParams = body.params;
+  if (rawParams !== undefined && rawParams !== null) {
+    let serialized: string | undefined;
+    try {
+      serialized = JSON.stringify(rawParams);
+    } catch {
+      return errorResponse(tool, 'INVALID_PARAMS', 'params must be JSON-serializable', 400);
+    }
+    if (serialized !== undefined && serialized.length > MAX_PARAMS_BYTES) {
+      return errorResponse(
+        tool, 'INVALID_PARAMS',
+        `params payload exceeds ${MAX_PARAMS_BYTES} bytes limit`,
+        400,
+      );
+    }
   }
 
   // ── 3. Authenticate ────────────────────────────────────────────────────────
@@ -267,4 +290,19 @@ function httpStatusForCode(code: string | undefined): number {
     case 'INTERNAL_ERROR': return 500;
     default:               return 500;
   }
+}
+
+// ─── CORS: restrictive pre-flight — never a wildcard on this authenticated endpoint ──
+
+export async function OPTIONS(_req: NextRequest): Promise<NextResponse> {
+  return new NextResponse(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN ?? 'https://gemhunter.app',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+      'Vary': 'Origin',
+    },
+  });
 }

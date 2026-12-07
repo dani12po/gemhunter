@@ -50,8 +50,16 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Invalid tokenAddress format.' }, { status: 400, headers });
   }
 
-  // Rate limiting — default to 'free' plan (Phase 06 will wire subscription)
-  const identifier = walletAddress || getClientIp(request) || 'unknown';
+  // A walletAddress may only be used as the quota key if it is a valid address —
+  // otherwise a caller could mint unlimited quota keys by varying the string.
+  if (walletAddress !== undefined && !isValidAddress(walletAddress)) {
+    return NextResponse.json({ error: 'Invalid walletAddress format.' }, { status: 400, headers });
+  }
+
+  // Rate limiting — default to 'free' plan (Phase 06 will wire subscription).
+  // walletAddress is already validated above, so it is safe as a quota key;
+  // otherwise fall back to the client IP.
+  const identifier = walletAddress ?? getClientIp(request) ?? 'unknown';
   const context: AiRequestContext = {
     plan: 'free',
     requestId: crypto.randomUUID(),
