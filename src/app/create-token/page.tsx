@@ -279,62 +279,61 @@ export default function CreateTokenPage() {
         </div>
 
         {isCreated ? (
-          <div style={{ background: '#1a2a1a', border: '1px solid #5cb85c44', borderRadius: 12, padding: 32 }}>            <div style={{ textAlign: 'center', marginBottom: 24 }}>
-              <h2 style={{ fontSize: 22, fontWeight: 'bold', color: '#e8e8e8', marginBottom: 8 }}>Token Berhasil Dibuat</h2>
-              <p style={{ color: '#888', fontSize: 13 }}>Token SPL kamu sudah live dengan metadata on-chain.</p>
+          <div className="bg-gem-green/5 border border-gem-green/30 rounded-xl p-8">
+            <div className="text-center mb-6">
+              <h2 className="text-gem-text font-bold text-xl mb-2">Token Berhasil Dibuat</h2>
+              <p className="text-gem-muted text-sm">Token SPL kamu sudah live dengan metadata on-chain.</p>
             </div>
 
-            <div style={{ marginBottom: 12, background: '#111', border: '1px solid #333', borderRadius: 8, padding: '12px 16px' }}>
-              <div style={{ color: '#666', fontSize: 10, textTransform: 'uppercase', marginBottom: 4 }}>Mint Address (CA Token)</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <code style={{ flex: 1, color: '#f5a623', fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all' }}>{createdTokenAddress}</code>
-                <button onClick={() => navigator.clipboard.writeText(createdTokenAddress)}
-                  style={{ background: '#2a2a2a', border: '1px solid #444', color: '#888', padding: '4px 8px', borderRadius: 6, cursor: 'pointer', fontSize: 12 }}>
+            <div className="mb-3 bg-[#111] border border-gem-border rounded-lg px-4 py-3">
+              <div className="text-gem-subtle text-[10px] uppercase tracking-wide mb-1">Mint Address (CA Token)</div>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 text-gem-amber font-mono text-xs break-all">{createdTokenAddress}</code>
+                <GemButton size="sm" variant="default" onClick={() => navigator.clipboard.writeText(createdTokenAddress)}>
                   Copy
-                </button>
+                </GemButton>
               </div>
             </div>
 
-            <div style={{ marginBottom: 12, background: '#111', border: '1px solid #333', borderRadius: 8, padding: '12px 16px' }}>
-              <div style={{ color: '#666', fontSize: 10, textTransform: 'uppercase', marginBottom: 4 }}>Token Account (ATA)</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <code style={{ flex: 1, color: '#5cb85c', fontFamily: 'monospace', fontSize: 12, wordBreak: 'break-all' }}>{createdTokenATA}</code>
-                <button onClick={() => navigator.clipboard.writeText(createdTokenATA)}
-                  style={{ background: '#2a2a2a', border: '1px solid #444', color: '#888', padding: '4px 8px', borderRadius: 6, cursor: 'pointer', fontSize: 12 }}>
+            <div className="mb-3 bg-[#111] border border-gem-border rounded-lg px-4 py-3">
+              <div className="text-gem-subtle text-[10px] uppercase tracking-wide mb-1">Token Account (ATA)</div>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 text-gem-green font-mono text-xs break-all">{createdTokenATA}</code>
+                <GemButton size="sm" variant="default" onClick={() => navigator.clipboard.writeText(createdTokenATA)}>
                   Copy
-                </button>
+                </GemButton>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            <div className="flex gap-2 mb-4">
               <a href={`https://solscan.io/token/${createdTokenAddress}`} target="_blank" rel="noopener noreferrer"
-                style={{ flex: 1, background: '#1a1a2a', border: '1px solid #444', color: '#5b9bd5', padding: '10px', borderRadius: 8, textAlign: 'center', textDecoration: 'none', fontSize: 13 }}>
+                className="flex-1 bg-gem-surface border border-gem-border text-gem-blue py-2.5 rounded-lg text-center no-underline text-xs font-bold hover:border-gem-blue transition-colors">
                 Lihat di Solscan
               </a>
               <a href={`https://explorer.solana.com/tx/${createdSignature}`} target="_blank" rel="noopener noreferrer"
-                style={{ flex: 1, background: '#1a1a2a', border: '1px solid #444', color: '#888', padding: '10px', borderRadius: 8, textAlign: 'center', textDecoration: 'none', fontSize: 13 }}>
+                className="flex-1 bg-gem-surface border border-gem-border text-gem-muted py-2.5 rounded-lg text-center no-underline text-xs hover:border-gem-border-subtle transition-colors">
                 Lihat Transaksi
               </a>
             </div>
 
-            <div style={{ background: '#2a2200', border: '1px solid #5a4400', borderRadius: 8, padding: 12, marginBottom: 16 }}>
-              <div style={{ color: '#f5a623', fontSize: 11, fontWeight: 'bold', marginBottom: 6 }}>Langkah Selanjutnya (Opsional)</div>
-              <ul style={{ color: '#888', fontSize: 11, paddingLeft: 16, margin: 0, lineHeight: 1.8 }}>
+            <div className="bg-gem-amber/10 border border-gem-amber/30 rounded-lg p-3 mb-4">
+              <div className="text-gem-amber text-[11px] font-bold mb-1.5">Langkah Selanjutnya (Opsional)</div>
+              <ul className="text-gem-muted text-[11px] pl-4 m-0 leading-7 list-disc">
                 <li>Metadata sudah on-chain via Metaplex — nama, logo, deskripsi sudah tersimpan</li>
-                <li>Tambah likuiditas di <strong style={{ color: '#e8e8e8' }}>Raydium</strong> atau <strong style={{ color: '#e8e8e8' }}>Meteora</strong></li>
-                <li>Simpan Mint Address — ini adalah "CA" token kamu</li>
+                <li>Tambah likuiditas di <strong className="text-gem-text">Raydium</strong> atau <strong className="text-gem-text">Meteora</strong></li>
+                <li>Simpan Mint Address — ini adalah &quot;CA&quot; token kamu</li>
               </ul>
             </div>
 
             <button onClick={() => { setIsCreated(false); setCreatedTokenAddress(''); setCreatedTokenATA(''); setCreatedSignature(''); setLogoFile(null); setLogoPreview(''); }}
-              style={{ width: '100%', background: 'none', border: 'none', color: '#555', fontSize: 13, cursor: 'pointer', padding: '8px 0' }}>
+              className="w-full bg-transparent border-none text-gem-subtle text-sm cursor-pointer py-2">
               Buat Token Lain
             </button>
           </div>
         ) : (
           <div className="create-token-grid">
             {/* Form */}
-            <div className="bg-gem-card border border-gem-border-subtle" style={{ borderTop: '3px solid #f5a623', borderRadius: 12, padding: 32 }}>
+            <div className="bg-gem-card border border-gem-border-subtle border-t-[3px] border-t-gem-amber rounded-xl p-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Token Name *</label>
@@ -370,12 +369,12 @@ export default function CreateTokenPage() {
 
               <div className="space-y-2 mb-6">
                 <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Token Logo (PNG/JPG) *</label>
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <input type="file" accept="image/*" onChange={handleLogoChange} style={{ display: 'none' }} id="logo-upload" />
-                  <label htmlFor="logo-upload" className="flex-1 bg-[#111] border border-dashed border-gem-border text-gem-muted text-xs cursor-pointer text-center" style={{ padding: '12px', borderRadius: 8 }}>
+                <div className="flex gap-3 items-center">
+                  <input type="file" accept="image/*" onChange={handleLogoChange} className="hidden" id="logo-upload" />
+                  <label htmlFor="logo-upload" className="flex-1 bg-[#111] border border-dashed border-gem-border text-gem-muted text-xs cursor-pointer text-center py-3 rounded-lg">
                     {logoFile ? logoFile.name : 'Klik untuk pilih gambar logo'}
                   </label>
-                  {logoPreview && <img src={logoPreview} alt="Preview" style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', border: '1px solid #444' }} />}
+                  {logoPreview && <img src={logoPreview} alt="Preview" className="w-11 h-11 rounded-lg object-cover border border-gem-border" />}
                 </div>
               </div>
 
@@ -398,14 +397,14 @@ export default function CreateTokenPage() {
               </div>
 
               {/* Security Options */}
-              <div style={{ marginTop: 20, marginBottom: 24 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div className="mt-5 mb-6">
+                <div className="flex justify-between items-center mb-3">
                   <div className="font-semibold text-gem-amber text-sm">Security Options</div>
                   <div className={`text-[11px] font-bold px-2 py-0.5 rounded ${isFullySecure ? 'text-gem-green bg-gem-green/10' : 'text-gem-red bg-gem-red/10'}`}>
                     {isFullySecure ? 'SAFE' : 'RISK'}
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                <div className="flex gap-4 flex-wrap">
                   <label className="flex items-center gap-2 cursor-pointer text-xs text-gem-muted">
                     <input type="checkbox" checked={revokeMint} onChange={e => setRevokeMint(e.target.checked)} />
                     Revoke Mint (+0.01)
@@ -421,10 +420,10 @@ export default function CreateTokenPage() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#333]">
+              <div className="pt-4 border-t border-gem-border">
                 <div className="flex items-center justify-between mb-4 px-1">
-                  <span className="text-sm font-bold text-gray-400">Biaya Pembuatan</span>
-                  <span className="bg-[#f5a62322] text-[#f5a623] border border-[#f5a62344] px-3 py-1 rounded-full text-xs font-black">
+                  <span className="text-sm font-bold text-gem-muted">Biaya Pembuatan</span>
+                  <span className="bg-gem-amber/10 text-gem-amber border border-gem-amber/30 px-3 py-1 rounded-full text-xs font-black">
                     {creationFee} SOL
                   </span>
                 </div>
@@ -434,8 +433,8 @@ export default function CreateTokenPage() {
                   style={{
                     width: '100%', padding: '16px',
                     background: (!formData.name || !formData.symbol || !formData.totalSupply || !logoFile || !connected || isLoading)
-                      ? '#222' : 'linear-gradient(135deg, #f5a623, #d4891c)',
-                    color: (!formData.name || !formData.symbol || !formData.totalSupply || !logoFile || !connected || isLoading) ? '#555' : '#1a1a1a',
+                      ? 'var(--gem-card-hover)' : 'linear-gradient(135deg, var(--gem-amber), var(--gem-amber-dim))',
+                    color: (!formData.name || !formData.symbol || !formData.totalSupply || !logoFile || !connected || isLoading) ? 'var(--gem-subtle)' : 'var(--gem-bg)',
                     borderRadius: 12, fontWeight: 'bold', fontSize: 16,
                     cursor: (!formData.name || !formData.symbol || !formData.totalSupply || !logoFile || !connected || isLoading) ? 'not-allowed' : 'pointer',
                     border: 'none', transition: 'all 0.2s',
@@ -451,38 +450,38 @@ export default function CreateTokenPage() {
             </div>
 
             {/* Preview */}
-            <div className="space-y-6">
+              <div className="space-y-6">
               <label className="text-[10px] uppercase font-black text-gray-500 tracking-widest px-1">Live Preview</label>
-              <div style={{ background: 'linear-gradient(135deg, #242424 0%, #1e1e1e 100%)', border: '1px solid #3a3a3a', borderTop: '2px solid #f5a623', borderRadius: 16, padding: 32, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', top: 0, right: 0, width: 128, height: 128, background: '#f5a623', opacity: 0.06, filter: 'blur(60px)' }} />
+              <div className="bg-gem-card border border-gem-border-subtle rounded-2xl p-8 relative overflow-hidden border-t-[2px] border-t-gem-amber">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gem-amber opacity-5 blur-3xl" />
 
                 <div className="flex items-start justify-between mb-8">
                   <div className="flex items-center gap-5">
                     {logoPreview ? (
-                      <img src={logoPreview} alt="Logo" className="w-20 h-20 rounded-2xl border-2 border-[#3a3a3a] shadow-2xl object-cover" />
+                      <img src={logoPreview} alt="Logo" className="w-20 h-20 rounded-2xl border-2 border-gem-border-subtle shadow-2xl object-cover" />
                     ) : (
-                      <div style={{ width: 80, height: 80, borderRadius: 12, background: '#1e1e1e', border: '2px solid #3a3a3a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, color: '#f5a623', fontWeight: 'bold', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
+                      <div className="w-20 h-20 rounded-xl bg-gem-surface border-2 border-gem-border-subtle flex items-center justify-center text-2xl text-gem-amber font-bold">
                         SPL
                       </div>
                     )}
                     <div>
                       <h3 className="text-2xl font-black text-white leading-tight">{formData.name || 'Token Name'}</h3>
-                      <span className="text-[#5cb85c] font-mono font-bold tracking-wider">{formData.symbol || 'SYMBOL'}</span>
+                      <span className="text-gem-green font-mono font-bold tracking-wider">{formData.symbol || 'SYMBOL'}</span>
                     </div>
                   </div>
-                  <div className="bg-[#f5a62311] border border-[#f5a62333] px-3 py-1 rounded-lg">
-                    <span className="text-[10px] font-black text-[#f5a623] uppercase">SPL Token</span>
+                  <div className="bg-gem-amber/10 border border-gem-amber/20 px-3 py-1 rounded-lg">
+                    <span className="text-[10px] font-black text-gem-amber uppercase">SPL Token</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-6 mb-8">
-                  <div className="bg-[#1e1e1e] p-4 rounded-2xl border border-[#ffffff05]">
+                  <div className="bg-gem-surface p-4 rounded-2xl border border-gem-border-subtle/5">
                     <div className="text-[10px] uppercase font-black text-gray-500 mb-1">Total Supply</div>
                     <div className="text-lg font-mono font-bold text-gray-200">
                       {formData.totalSupply ? Number(formData.totalSupply).toLocaleString() : '0'}
                     </div>
                   </div>
-                  <div className="bg-[#1e1e1e] p-4 rounded-2xl border border-[#ffffff05]">
+                  <div className="bg-gem-surface p-4 rounded-2xl border border-gem-border-subtle/5">
                     <div className="text-[10px] uppercase font-black text-gray-500 mb-1">Decimals</div>
                     <div className="text-lg font-mono font-bold text-gray-200">{formData.decimals}</div>
                   </div>
@@ -495,10 +494,10 @@ export default function CreateTokenPage() {
                       {formData.description || 'No description provided.'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 pt-4 border-t border-[#ffffff05]">
-                    {formData.website && <div className="w-8 h-8 rounded-lg bg-[#1e1e1e] flex items-center justify-center text-[10px] font-bold text-gray-400">WEB</div>}
-                    {formData.twitter && <div className="w-8 h-8 rounded-lg bg-[#1e1e1e] flex items-center justify-center text-[10px] font-bold text-gray-400">TWT</div>}
-                    {formData.telegram && <div className="w-8 h-8 rounded-lg bg-[#1e1e1e] flex items-center justify-center text-[10px] font-bold text-gray-400">TG</div>}
+                  <div className="flex items-center gap-3 pt-4 border-t border-gem-border-subtle/5">
+                    {formData.website && <div className="w-8 h-8 rounded-lg bg-gem-surface flex items-center justify-center text-[10px] font-bold text-gray-400">WEB</div>}
+                    {formData.twitter && <div className="w-8 h-8 rounded-lg bg-gem-surface flex items-center justify-center text-[10px] font-bold text-gray-400">TWT</div>}
+                    {formData.telegram && <div className="w-8 h-8 rounded-lg bg-gem-surface flex items-center justify-center text-[10px] font-bold text-gray-400">TG</div>}
                     {!formData.website && !formData.twitter && !formData.telegram && (
                       <span className="text-[10px] text-gray-600 font-bold italic">No social links</span>
                     )}
@@ -506,8 +505,8 @@ export default function CreateTokenPage() {
                 </div>
               </div>
 
-              <div className="bg-[#d2992211] border border-[#d2992233] p-6 rounded-2xl">
-                <h4 className="text-[#d29922] font-black text-xs uppercase mb-2">Penting</h4>
+              <div className="bg-gem-amber/5 border border-gem-amber/20 p-6 rounded-2xl">
+                <h4 className="text-gem-amber font-black text-xs uppercase mb-2">Penting</h4>
                 <ul className="text-[11px] text-gray-400 space-y-2 list-disc pl-4">
                   <li>Logo akan diunggah ke IPFS (Pinata) secara permanen.</li>
                   <li>Metadata token akan disimpan secara on-chain (Metaplex).</li>

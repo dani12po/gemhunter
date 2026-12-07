@@ -132,3 +132,37 @@ npm run build: exit 0 — 9 static pages generated
 ```
 
 Pre-existing warnings from `node_modules/ox/_esm/tempo` (dynamic expression in third-party dep) are unrelated to Phase 03 changes and were present before this phase.
+
+---
+
+## Sisa Issue (Pass 3)
+
+### Issue 1 — globals.css responsive breakpoints
+
+Verification confirmed `globals.css` already had a single consolidated set of breakpoints:
+- `.stats-bar`: `@media (max-width: 900px)` → 3 col, `@media (max-width: 560px)` → 2 col
+- `.token-grid`: `@media (max-width: 900px)` → 2 col, `@media (max-width: 560px)` → 1 col
+- `.filter-inputs`: `@media (max-width: 900px)` → 4 col, `@media (max-width: 560px)` → 2 col
+
+No duplicate blocks found — file already matches the required spec. No changes needed.
+
+### Issue 2 — create-token/page.tsx inline hex styles
+
+Replaced 3 inline `style={{...}}` occurrences that contained hardcoded hex values:
+
+| Location | Before | After |
+|----------|--------|-------|
+| Form card div | `style={{ borderTop: '3px solid #f5a623', borderRadius: 12, padding: 32 }}` | Moved border-top to className: `border-t-[3px] border-t-gem-amber rounded-xl p-8`; removed style prop entirely |
+| Preview card div | `style={{ borderTop: '2px solid #f5a623' }}` | Moved to className: `border-t-[2px] border-t-gem-amber`; removed style prop entirely |
+| Create button | `'#222'`, `'linear-gradient(135deg, #f5a623, #d4891c)'`, `'#555'`, `'#1a1a1a'` | Replaced with CSS variables: `var(--gem-card-hover)`, `linear-gradient(135deg, var(--gem-amber), var(--gem-amber-dim))`, `var(--gem-subtle)`, `var(--gem-bg)`; non-color properties (`borderRadius`, `padding`, `cursor`, `boxShadow`) retained in style prop |
+
+### Issue 2 — liquidity/page.tsx inline hex styles
+
+Inspection confirmed: `liquidity/page.tsx` contains only one `style={{...}}` prop — `style={{ fontFamily: "..." }}` on the root div — which contains no hex color values. The `cardCls` / `amtInputCls` string variables use Tailwind arbitrary values (`bg-[#1a1a1a]`, `border-[#2a2a2a]`) in `className` props, which are outside the scope of this task (instruction: "Hanya ubah `style={{...}}` props yang berisi hex colors saja"). No changes required.
+
+### Build Results (Pass 3)
+
+```
+tsc --noEmit: exit 0
+npm run build: exit 0 — 8 routes built successfully
+```
