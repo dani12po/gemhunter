@@ -8,11 +8,7 @@ import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
 import { GemButton } from '../../components/ui/GemButton';
 import { useWallet } from '@solana/wallet-adapter-react';
-import {
-  PublicKey,
-  Connection,
-  LAMPORTS_PER_SOL,
-} from '@solana/web3.js';
+import { PublicKey, Connection, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import {
   getAssociatedTokenAddress,
   TOKEN_PROGRAM_ID,
@@ -20,7 +16,12 @@ import {
   getMint,
 } from '@solana/spl-token';
 import type { DexProvider } from '../../lib/dex';
-import { DEX_ADAPTERS, executeCreatePool, executeAddLiquidity, executeRemoveLiquidity } from '../../lib/dex';
+import {
+  DEX_ADAPTERS,
+  executeCreatePool,
+  executeAddLiquidity,
+  executeRemoveLiquidity,
+} from '../../lib/dex';
 import Decimal from 'decimal.js';
 import { useWalletNetwork } from '../../hooks/useWalletNetwork';
 import { explorerTxUrl } from '../../lib/explorer';
@@ -30,18 +31,18 @@ import { DEFAULT_NETWORK, IS_MAINNET, getRpcEndpoint } from '../../lib/network/d
 Decimal.set({ precision: 30 });
 
 // ─── CONSTANTS ────────────────────────────────────────────────
-const SOL_MINT    = 'So11111111111111111111111111111111111111112';
-const DEVNET_RPC  = getRpcEndpoint('devnet');
+const SOL_MINT = 'So11111111111111111111111111111111111111112';
+const DEVNET_RPC = getRpcEndpoint('devnet');
 const MAINNET_RPC = getRpcEndpoint('mainnet-beta');
 
 type NetworkMode = 'devnet' | 'mainnet';
-type TxStatus    = 'idle' | 'building' | 'signing' | 'confirming' | 'success' | 'error';
-type PageTab     = 'add' | 'remove';
+type TxStatus = 'idle' | 'building' | 'signing' | 'confirming' | 'success' | 'error';
+type PageTab = 'add' | 'remove';
 
 interface TokenMeta {
-  mint:     string;
-  symbol:   string;
-  name:     string;
+  mint: string;
+  symbol: string;
+  name: string;
   decimals: number;
   logoURI?: string;
   created_at?: number; // timestamp
@@ -49,23 +50,23 @@ interface TokenMeta {
 }
 
 interface PoolInfo {
-  exists:         boolean;
-  poolId:         string;
-  lpMint:         string;
-  lpDecimals:     number;
+  exists: boolean;
+  poolId: string;
+  lpMint: string;
+  lpDecimals: number;
   feeConfigIndex: number;
-  tradeFeeRate:   number;
-  reserveA:       bigint;
-  reserveB:       bigint;
-  lpSupply:       bigint;
+  tradeFeeRate: number;
+  reserveA: bigint;
+  reserveB: bigint;
+  lpSupply: bigint;
 }
 
 interface UserPoolPosition {
-  lpBalance:    string;
+  lpBalance: string;
   lpBalanceRaw: bigint;
   sharePercent: string;
-  valueA:       string;
-  valueB:       string;
+  valueA: string;
+  valueB: string;
 }
 
 interface DetectedLpPool {
@@ -104,8 +105,8 @@ function copyToClipboard(text: string) {
 function formatAmount(raw: bigint, decimals: number, dp = 4): string {
   if (raw === 0n) return '0';
   const divisor = BigInt(10 ** decimals);
-  const whole   = raw / divisor;
-  const frac    = raw % divisor;
+  const whole = raw / divisor;
+  const frac = raw % divisor;
   const fracStr = frac.toString().padStart(decimals, '0').slice(0, dp);
   return `${whole}.${fracStr}`;
 }
@@ -139,14 +140,23 @@ async function fetchTokenMeta(mint: string, conn: Connection): Promise<TokenMeta
 }
 
 async function getTokenBalance(
-  conn: Connection, wallet: PublicKey, mint: string, _decimals: number
+  conn: Connection,
+  wallet: PublicKey,
+  mint: string,
+  _decimals: number,
 ): Promise<{ formatted: string; raw: bigint }> {
   try {
     if (mint === SOL_MINT) {
       const bal = await conn.getBalance(wallet);
       return { formatted: (bal / LAMPORTS_PER_SOL).toFixed(4), raw: BigInt(bal) };
     }
-    const ata  = await getAssociatedTokenAddress(new PublicKey(mint), wallet, false, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID);
+    const ata = await getAssociatedTokenAddress(
+      new PublicKey(mint),
+      wallet,
+      false,
+      TOKEN_PROGRAM_ID,
+      ASSOCIATED_TOKEN_PROGRAM_ID,
+    );
     const info = await conn.getTokenAccountBalance(ata);
     return { formatted: info.value.uiAmountString ?? '0', raw: BigInt(info.value.amount) };
   } catch {
@@ -158,7 +168,7 @@ function calcLpReceived(pool: PoolInfo, rawA: bigint, rawB: bigint): bigint {
   const MINIMUM_LIQUIDITY = 1000n;
   if (pool.lpSupply === 0n || pool.reserveA === 0n || pool.reserveB === 0n) {
     const product = rawA * rawB;
-    const sqrt    = BigInt(Math.floor(Math.sqrt(Number(product))));
+    const sqrt = BigInt(Math.floor(Math.sqrt(Number(product))));
     return sqrt > MINIMUM_LIQUIDITY ? sqrt - MINIMUM_LIQUIDITY : 0n;
   }
   const lpFromA = (rawA * pool.lpSupply) / pool.reserveA;
@@ -177,24 +187,23 @@ function calcRemoveOutput(pool: PoolInfo, lpBurned: bigint): { outA: bigint; out
 async function scanWalletLpPools(
   connection: Connection,
   owner: PublicKey,
-  network: NetworkMode
+  network: NetworkMode,
 ): Promise<DetectedLpPool[]> {
   try {
     const { CpmmPoolInfoLayout, DEVNET_PROGRAM_ID, CREATE_CPMM_POOL_PROGRAM } =
       await import('@raydium-io/raydium-sdk-v2');
 
     const CPMM_PROGRAM_MAINNET = CREATE_CPMM_POOL_PROGRAM.toBase58();
-    const CPMM_PROGRAM_DEVNET  = DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_PROGRAM.toBase58();
-    const CPMM_PROGRAM_ID      = network === 'devnet' ? CPMM_PROGRAM_DEVNET : CPMM_PROGRAM_MAINNET;
+    const CPMM_PROGRAM_DEVNET = DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_PROGRAM.toBase58();
+    const CPMM_PROGRAM_ID = network === 'devnet' ? CPMM_PROGRAM_DEVNET : CPMM_PROGRAM_MAINNET;
 
     // Helper: decode field name yang benar dari SDK (mintLp, bukan lpMint)
-    const getLpMint = (state: any): string =>
-      (state.mintLp ?? state.lpMint)?.toBase58?.() ?? '';
+    const getLpMint = (state: any): string => (state.mintLp ?? state.lpMint)?.toBase58?.() ?? '';
 
     // Step 1: Ambil semua token accounts wallet dengan balance > 0
-    const allTokenAccounts = await connection.getParsedTokenAccountsByOwner(
-      owner, { programId: TOKEN_PROGRAM_ID }
-    );
+    const allTokenAccounts = await connection.getParsedTokenAccountsByOwner(owner, {
+      programId: TOKEN_PROGRAM_ID,
+    });
     const candidates = allTokenAccounts.value.filter(({ account }) => {
       const amount = account.data.parsed?.info?.tokenAmount?.amount;
       return amount && BigInt(amount) > 0n;
@@ -202,8 +211,8 @@ async function scanWalletLpPools(
     if (candidates.length === 0) return [];
 
     // Step 2: Batch fetch mint accounts untuk cek mintAuthority
-    const mintPubkeys = candidates.map(({ account }) =>
-      new PublicKey(account.data.parsed.info.mint)
+    const mintPubkeys = candidates.map(
+      ({ account }) => new PublicKey(account.data.parsed.info.mint),
     );
     const mintAccountInfos = await connection.getMultipleAccountsInfo(mintPubkeys);
 
@@ -220,12 +229,15 @@ async function scanWalletLpPools(
     const authorityPubkeys: (PublicKey | null)[] = mintAccountInfos.map((info) => {
       if (!info || info.data.length < 82) return null;
       if (info.data[4] !== 1) return null; // no authority
-      try { return new PublicKey(info.data.slice(5, 37)); }
-      catch { return null; }
+      try {
+        return new PublicKey(info.data.slice(5, 37));
+      } catch {
+        return null;
+      }
     });
 
     // Batch fetch semua authority accounts sekaligus
-    const authorityKeys = authorityPubkeys.map(p => p ?? PublicKey.default);
+    const authorityKeys = authorityPubkeys.map((p) => p ?? PublicKey.default);
     const authorityAccountInfos = await connection.getMultipleAccountsInfo(authorityKeys);
 
     for (let i = 0; i < candidates.length; i++) {
@@ -235,8 +247,8 @@ async function scanWalletLpPools(
 
       const lpMintStr = candidates[i].account.data.parsed.info.mint as string;
       const rawAmount = BigInt(candidates[i].account.data.parsed.info.tokenAmount.amount);
-      const ownerStr  = authAccount.owner.toBase58();
-      const isCpmm    = ownerStr === CPMM_PROGRAM_MAINNET || ownerStr === CPMM_PROGRAM_DEVNET;
+      const ownerStr = authAccount.owner.toBase58();
+      const isCpmm = ownerStr === CPMM_PROGRAM_MAINNET || ownerStr === CPMM_PROGRAM_DEVNET;
 
       if (!isCpmm || authAccount.data.length < 300) continue;
 
@@ -250,14 +262,16 @@ async function scanWalletLpPools(
             poolData: Buffer.from(authAccount.data),
           });
         }
-      } catch { /* not a valid CPMM pool */ }
+      } catch {
+        /* not a valid CPMM pool */
+      }
     }
 
     // Step 4: Fallback — query program accounts dengan memcmp filter pada offset mintLp = 136
     // Hanya untuk token yang belum ditemukan di step 3
-    const foundMints = new Set(validEntries.map(e => e.lpMint));
-    const missing = candidates.filter(c =>
-      !foundMints.has(c.account.data.parsed.info.mint as string)
+    const foundMints = new Set(validEntries.map((e) => e.lpMint));
+    const missing = candidates.filter(
+      (c) => !foundMints.has(c.account.data.parsed.info.mint as string),
     );
 
     if (missing.length > 0) {
@@ -267,14 +281,11 @@ async function scanWalletLpPools(
         try {
           // Offset 136 = mintLp field dalam CpmmPoolInfoLayout
           // Layout: discriminator(8) + configId(32) + poolCreator(32) + vaultA(32) + vaultB(32) + mintLp(32)
-          const pools = await connection.getProgramAccounts(
-            new PublicKey(CPMM_PROGRAM_ID),
-            {
-              filters: [
-                { memcmp: { offset: 136, bytes: lpMintStr } }
-              ]
-            }
-          ).catch(() => []);
+          const pools = await connection
+            .getProgramAccounts(new PublicKey(CPMM_PROGRAM_ID), {
+              filters: [{ memcmp: { offset: 136, bytes: lpMintStr } }],
+            })
+            .catch(() => []);
 
           if (pools.length > 0) {
             const p = pools[0];
@@ -288,9 +299,13 @@ async function scanWalletLpPools(
                   poolData: Buffer.from(p.account.data),
                 });
               }
-            } catch { /* skip */ }
+            } catch {
+              /* skip */
+            }
           }
-        } catch { /* skip */ }
+        } catch {
+          /* skip */
+        }
       }
     }
 
@@ -314,28 +329,27 @@ async function scanWalletLpPools(
 
           if (!vaultA || !vaultB) return null;
 
-          const reserveA    = BigInt(vaultA.value.amount);
-          const reserveB    = BigInt(vaultB.value.amount);
+          const reserveA = BigInt(vaultA.value.amount);
+          const reserveB = BigInt(vaultB.value.amount);
           // SDK field: lpAmount (bukan lpSupply)
-          const lpSupply    = BigInt(poolState.lpAmount?.toString() ?? '0');
+          const lpSupply = BigInt(poolState.lpAmount?.toString() ?? '0');
           // SDK field: lpDecimals
-          const lpDecimals  = Number(poolState.lpDecimals ?? 9);
-          const sharePercent = lpSupply > 0n
-            ? ((Number(entry.rawAmount) / Number(lpSupply)) * 100).toFixed(4)
-            : '0';
+          const lpDecimals = Number(poolState.lpDecimals ?? 9);
+          const sharePercent =
+            lpSupply > 0n ? ((Number(entry.rawAmount) / Number(lpSupply)) * 100).toFixed(4) : '0';
 
           return {
-            poolId:       entry.poolId.toBase58(),
-            lpMint:       entry.lpMint,
+            poolId: entry.poolId.toBase58(),
+            lpMint: entry.lpMint,
             lpDecimals,
             lpBalanceRaw: entry.rawAmount,
-            lpBalance:    formatAmount(entry.rawAmount, lpDecimals),
-            mintA:        mintAStr,
-            mintB:        mintBStr,
-            symbolA:      metaA?.symbol ?? shortAddr(mintAStr),
-            symbolB:      metaB?.symbol ?? shortAddr(mintBStr),
-            decimalsA:    metaA?.decimals ?? 9,
-            decimalsB:    metaB?.decimals ?? 9,
+            lpBalance: formatAmount(entry.rawAmount, lpDecimals),
+            mintA: mintAStr,
+            mintB: mintBStr,
+            symbolA: metaA?.symbol ?? shortAddr(mintAStr),
+            symbolB: metaB?.symbol ?? shortAddr(mintBStr),
+            decimalsA: metaA?.decimals ?? 9,
+            decimalsB: metaB?.decimals ?? 9,
             reserveA,
             reserveB,
             lpSupply,
@@ -343,8 +357,10 @@ async function scanWalletLpPools(
             sharePercent,
             poolName: `${metaA?.symbol ?? shortAddr(mintAStr)} / ${metaB?.symbol ?? shortAddr(mintBStr)}`,
           };
-        } catch { return null; }
-      })
+        } catch {
+          return null;
+        }
+      }),
     );
 
     return results.filter((r): r is DetectedLpPool => r !== null);
@@ -367,28 +383,38 @@ export default function LiquidityPage() {
     if (walletNetwork === 'mainnet-beta') setNetwork('mainnet');
     else if (walletNetwork === 'devnet') setNetwork('devnet');
   }, [walletNetwork]);
-  const [activeTab, setActiveTab]   = useState<PageTab>('add');
+  const [activeTab, setActiveTab] = useState<PageTab>('add');
   const [isSwapOpen, setIsSwapOpen] = useState(false);
   const [selectedDex] = useState<DexProvider>('raydium');
   const [, setIsLoading] = useState(false);
 
-  const activeConn = React.useMemo(() => network === 'devnet'
-    ? new Connection(DEVNET_RPC,  'confirmed')
-    : new Connection(MAINNET_RPC, 'confirmed'), [network]);
+  const activeConn = React.useMemo(
+    () =>
+      network === 'devnet'
+        ? new Connection(DEVNET_RPC, 'confirmed')
+        : new Connection(MAINNET_RPC, 'confirmed'),
+    [network],
+  );
 
   // Token A
   const [mintAInput, setMintAInput] = useState(SOL_MINT);
-  const [tokenA, setTokenA]         = useState<TokenMeta | null>({ mint: SOL_MINT, symbol: 'SOL', name: 'Solana', decimals: 9, supply: 0n });
+  const [tokenA, setTokenA] = useState<TokenMeta | null>({
+    mint: SOL_MINT,
+    symbol: 'SOL',
+    name: 'Solana',
+    decimals: 9,
+    supply: 0n,
+  });
   const [, setLoadingA] = useState(false);
   const [, setErrorA] = useState('');
-  const [balanceA, setBalanceA]     = useState('—');
+  const [balanceA, setBalanceA] = useState('—');
 
   // Token B
   const [mintBInput, setMintBInput] = useState('');
-  const [tokenB, setTokenB]         = useState<TokenMeta | null>(null);
+  const [tokenB, setTokenB] = useState<TokenMeta | null>(null);
   const [, setLoadingB] = useState(false);
   const [, setErrorB] = useState('');
-  const [balanceB, setBalanceB]     = useState('—');
+  const [balanceB, setBalanceB] = useState('—');
 
   // Amounts
   const [amountA, setAmountA] = useState('');
@@ -400,19 +426,19 @@ export default function LiquidityPage() {
   const [feeConfigIndex] = useState(0);
 
   // Pool
-  const [pool, setPool]               = useState<PoolInfo | null>(null);
+  const [pool, setPool] = useState<PoolInfo | null>(null);
   const [, setCheckingPool] = useState(false);
-  const [, setLpPreview]     = useState('');
+  const [, setLpPreview] = useState('');
 
   // User position
-  const [userPosition, setUserPosition]   = useState<UserPoolPosition | null>(null);
+  const [userPosition, setUserPosition] = useState<UserPoolPosition | null>(null);
   const [removePercent, setRemovePercent] = useState(100);
   const [removePreview, setRemovePreview] = useState<{ outA: string; outB: string } | null>(null);
 
   // TX
   const [txStatus, setTxStatus] = useState<TxStatus>('idle');
-  const [txMsg, setTxMsg]       = useState('');
-  const [txSig, setTxSig]       = useState('');
+  const [txMsg, setTxMsg] = useState('');
+  const [txSig, setTxSig] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   // Remove Liquidity Overhaul States
@@ -420,7 +446,7 @@ export default function LiquidityPage() {
   const [scanningPools, setScanningPools] = useState(false);
   const [selectedLpPool, setSelectedLpPool] = useState<DetectedLpPool | null>(null);
 
-  const [feeEarned, setFeeEarned] = useState<{tokenA: string, tokenB: string} | null>(null);
+  const [feeEarned, setFeeEarned] = useState<{ tokenA: string; tokenB: string } | null>(null);
   const [lockMonths, setLockMonths] = useState(0);
   const [lockInfo, setLockInfo] = useState<{
     lockedUntil: number;
@@ -436,7 +462,9 @@ export default function LiquidityPage() {
   } | null>(null);
 
   // Toast state
-  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' | 'info' } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' | 'info' } | null>(
+    null,
+  );
   const toastTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
   const showToast = (msg: string, type: 'success' | 'error' | 'info' = 'info') => {
@@ -445,7 +473,7 @@ export default function LiquidityPage() {
     toastTimerRef.current = setTimeout(() => setToast(null), 4000);
   };
 
-  const isTxLoading    = ['building', 'signing', 'confirming'].includes(txStatus);
+  const isTxLoading = ['building', 'signing', 'confirming'].includes(txStatus);
 
   const timerA = useRef<ReturnType<typeof setTimeout>>();
   const timerB = useRef<ReturnType<typeof setTimeout>>();
@@ -457,14 +485,28 @@ export default function LiquidityPage() {
   useEffect(() => {
     clearTimeout(timerA.current);
     const raw = mintAInput.trim();
-    if (!raw) { setTokenA(null); setErrorA(''); return; }
-    if (!isValidSolanaAddress(raw)) { setTokenA(null); setErrorA('Format address tidak valid'); return; }
-    setLoadingA(true); setErrorA('');
+    if (!raw) {
+      setTokenA(null);
+      setErrorA('');
+      return;
+    }
+    if (!isValidSolanaAddress(raw)) {
+      setTokenA(null);
+      setErrorA('Format address tidak valid');
+      return;
+    }
+    setLoadingA(true);
+    setErrorA('');
     timerA.current = setTimeout(() => {
-      fetchTokenMeta(raw, activeConn).then(meta => {
+      fetchTokenMeta(raw, activeConn).then((meta) => {
         setLoadingA(false);
-        if (meta) { setTokenA(meta); setErrorA(''); }
-        else { setTokenA(null); setErrorA('Token tidak ditemukan'); }
+        if (meta) {
+          setTokenA(meta);
+          setErrorA('');
+        } else {
+          setTokenA(null);
+          setErrorA('Token tidak ditemukan');
+        }
       });
     }, 400);
   }, [mintAInput, network, activeConn]);
@@ -473,14 +515,29 @@ export default function LiquidityPage() {
   useEffect(() => {
     clearTimeout(timerB.current);
     const raw = mintBInput.trim();
-    if (!raw) { setTokenB(null); setErrorB(''); setPool(null); return; }
-    if (!isValidSolanaAddress(raw)) { setTokenB(null); setErrorB('Format address tidak valid'); return; }
-    setLoadingB(true); setErrorB('');
+    if (!raw) {
+      setTokenB(null);
+      setErrorB('');
+      setPool(null);
+      return;
+    }
+    if (!isValidSolanaAddress(raw)) {
+      setTokenB(null);
+      setErrorB('Format address tidak valid');
+      return;
+    }
+    setLoadingB(true);
+    setErrorB('');
     timerB.current = setTimeout(() => {
-      fetchTokenMeta(raw, activeConn).then(meta => {
+      fetchTokenMeta(raw, activeConn).then((meta) => {
         setLoadingB(false);
-        if (meta) { setTokenB(meta); setErrorB(''); }
-        else { setTokenB(null); setErrorB('Token tidak ditemukan — pastikan mint address benar'); }
+        if (meta) {
+          setTokenB(meta);
+          setErrorB('');
+        } else {
+          setTokenB(null);
+          setErrorB('Token tidak ditemukan — pastikan mint address benar');
+        }
       });
     }, 400);
   }, [mintBInput, network, activeConn]);
@@ -488,19 +545,25 @@ export default function LiquidityPage() {
   // Check pool existence
   useEffect(() => {
     clearTimeout(timerPool.current);
-    if (!tokenA || !tokenB) { setPool(null); return; }
-    
+    if (!tokenA || !tokenB) {
+      setPool(null);
+      return;
+    }
+
     setCheckingPool(true);
     timerPool.current = setTimeout(() => {
       const adapter = DEX_ADAPTERS[selectedDex];
       if (adapter && adapter.findPool) {
-        adapter.findPool(activeConn, tokenA.mint, tokenB.mint, network).then(info => {
-          setCheckingPool(false);
-          setPool(info as any);
-        }).catch(() => {
-          setCheckingPool(false);
-          setPool(null);
-        });
+        adapter
+          .findPool(activeConn, tokenA.mint, tokenB.mint, network)
+          .then((info) => {
+            setCheckingPool(false);
+            setPool(info as any);
+          })
+          .catch(() => {
+            setCheckingPool(false);
+            setPool(null);
+          });
       } else {
         setCheckingPool(false);
         setPool(null);
@@ -512,8 +575,8 @@ export default function LiquidityPage() {
   // Balances & SOL Price
   useEffect(() => {
     fetch('https://api.jup.ag/price/v2?ids=So11111111111111111111111111111111111111112')
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         const price = data?.data?.So11111111111111111111111111111111111111112?.price;
         if (price) setSolPrice(parseFloat(price));
       })
@@ -522,14 +585,22 @@ export default function LiquidityPage() {
 
   useEffect(() => {
     clearTimeout(timerBal.current);
-    if (!publicKey) { setBalanceA('—'); setBalanceB('—'); return; }
+    if (!publicKey) {
+      setBalanceA('—');
+      setBalanceB('—');
+      return;
+    }
 
     timerBal.current = setTimeout(() => {
       if (tokenA) {
-        getTokenBalance(activeConn, publicKey, tokenA.mint, tokenA.decimals).then(r => setBalanceA(r.formatted));
+        getTokenBalance(activeConn, publicKey, tokenA.mint, tokenA.decimals).then((r) =>
+          setBalanceA(r.formatted),
+        );
       }
       if (tokenB) {
-        getTokenBalance(activeConn, publicKey, tokenB.mint, tokenB.decimals).then(r => setBalanceB(r.formatted));
+        getTokenBalance(activeConn, publicKey, tokenB.mint, tokenB.decimals).then((r) =>
+          setBalanceB(r.formatted),
+        );
       }
     }, 700);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- balance refresh keyed by mints; full token objects unnecessary
@@ -537,11 +608,20 @@ export default function LiquidityPage() {
 
   // LP preview
   useEffect(() => {
-    if (!pool || !tokenA || !tokenB || !amountA || !amountB) { setLpPreview(''); return; }
+    if (!pool || !tokenA || !tokenB || !amountA || !amountB) {
+      setLpPreview('');
+      return;
+    }
     try {
-      const lp = calcLpReceived(pool, toRaw(amountA, tokenA.decimals), toRaw(amountB, tokenB.decimals));
+      const lp = calcLpReceived(
+        pool,
+        toRaw(amountA, tokenA.decimals),
+        toRaw(amountB, tokenB.decimals),
+      );
       setLpPreview(formatAmount(lp, pool.lpDecimals));
-    } catch { setLpPreview(''); }
+    } catch {
+      setLpPreview('');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenA/tokenB decimals read via toRaw; mint keys suffice
   }, [amountA, amountB, pool]);
 
@@ -551,45 +631,51 @@ export default function LiquidityPage() {
     if (!publicKey || !pool || activeTab === 'remove') {
       return;
     }
-    
+
     timerPos.current = setTimeout(() => {
       const adapter = DEX_ADAPTERS[selectedDex];
-      if (!adapter || !adapter.fetchPosition) { setUserPosition(null); return; }
-
-      adapter.fetchPosition(activeConn, publicKey, pool as any).then(pos => {
-        if (!pos) {
-          setUserPosition(null);
-          return;
-        }
-        
-        // Format values if they are raw strings from adapter
-        const formattedPos = { ...pos };
-        if (tokenA && tokenB && pool.lpDecimals) {
-          formattedPos.lpBalance = formatAmount(pos.lpBalanceRaw, pool.lpDecimals);
-          formattedPos.valueA = formatAmount(BigInt(pos.valueA), tokenA.decimals);
-          formattedPos.valueB = formatAmount(BigInt(pos.valueB), tokenB.decimals);
-        }
-
-        setUserPosition(formattedPos);
-
-        // Calculate Fee Earned
-        if (formattedPos && pool && tokenA && tokenB) {
-          const feeRateDecimal = pool.tradeFeeRate / 1_000_000;
-          const shareDecimal = parseFloat(formattedPos.sharePercent) / 100;
-          const earnedA = (Number(pool.reserveA) * feeRateDecimal * shareDecimal);
-          const earnedB = (Number(pool.reserveB) * feeRateDecimal * shareDecimal);
-          
-          setFeeEarned({
-            tokenA: (earnedA / Math.pow(10, tokenA.decimals)).toFixed(6),
-            tokenB: (earnedB / Math.pow(10, tokenB.decimals)).toFixed(6),
-          });
-        } else {
-          setFeeEarned(null);
-        }
-      }).catch(() => {
+      if (!adapter || !adapter.fetchPosition) {
         setUserPosition(null);
-        setFeeEarned(null);
-      });
+        return;
+      }
+
+      adapter
+        .fetchPosition(activeConn, publicKey, pool as any)
+        .then((pos) => {
+          if (!pos) {
+            setUserPosition(null);
+            return;
+          }
+
+          // Format values if they are raw strings from adapter
+          const formattedPos = { ...pos };
+          if (tokenA && tokenB && pool.lpDecimals) {
+            formattedPos.lpBalance = formatAmount(pos.lpBalanceRaw, pool.lpDecimals);
+            formattedPos.valueA = formatAmount(BigInt(pos.valueA), tokenA.decimals);
+            formattedPos.valueB = formatAmount(BigInt(pos.valueB), tokenB.decimals);
+          }
+
+          setUserPosition(formattedPos);
+
+          // Calculate Fee Earned
+          if (formattedPos && pool && tokenA && tokenB) {
+            const feeRateDecimal = pool.tradeFeeRate / 1_000_000;
+            const shareDecimal = parseFloat(formattedPos.sharePercent) / 100;
+            const earnedA = Number(pool.reserveA) * feeRateDecimal * shareDecimal;
+            const earnedB = Number(pool.reserveB) * feeRateDecimal * shareDecimal;
+
+            setFeeEarned({
+              tokenA: (earnedA / Math.pow(10, tokenA.decimals)).toFixed(6),
+              tokenB: (earnedB / Math.pow(10, tokenB.decimals)).toFixed(6),
+            });
+          } else {
+            setFeeEarned(null);
+          }
+        })
+        .catch(() => {
+          setUserPosition(null);
+          setFeeEarned(null);
+        });
     }, 600);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rescan only on pool/network change, not every tab flip
   }, [publicKey, pool, network, txStatus, selectedDex, activeConn, tokenA, tokenB]);
@@ -600,7 +686,7 @@ export default function LiquidityPage() {
       setScanningPools(true);
       setSelectedLpPool(null);
       scanWalletLpPools(activeConn, publicKey, network)
-        .then(pools => {
+        .then((pools) => {
           setDetectedPools(pools);
           if (pools.length > 0) setSelectedLpPool(pools[0]);
         })
@@ -637,31 +723,43 @@ export default function LiquidityPage() {
         symbol: selectedLpPool.symbolA,
         name: selectedLpPool.symbolA,
         decimals: selectedLpPool.decimalsA,
-        supply: 0n
+        supply: 0n,
       });
       setTokenB({
         mint: selectedLpPool.mintB,
         symbol: selectedLpPool.symbolB,
         name: selectedLpPool.symbolB,
         decimals: selectedLpPool.decimalsB,
-        supply: 0n
+        supply: 0n,
       });
-      
+
       const shareDecimal = parseFloat(selectedLpPool.sharePercent) / 100;
-      
+
       const pos = {
         lpBalance: selectedLpPool.lpBalance,
         lpBalanceRaw: selectedLpPool.lpBalanceRaw,
         sharePercent: selectedLpPool.sharePercent,
-        valueA: p.lpSupply > 0n ? formatAmount((selectedLpPool.lpBalanceRaw * p.reserveA) / p.lpSupply, selectedLpPool.decimalsA) : '0',
-        valueB: p.lpSupply > 0n ? formatAmount((selectedLpPool.lpBalanceRaw * p.reserveB) / p.lpSupply, selectedLpPool.decimalsB) : '0',
+        valueA:
+          p.lpSupply > 0n
+            ? formatAmount(
+                (selectedLpPool.lpBalanceRaw * p.reserveA) / p.lpSupply,
+                selectedLpPool.decimalsA,
+              )
+            : '0',
+        valueB:
+          p.lpSupply > 0n
+            ? formatAmount(
+                (selectedLpPool.lpBalanceRaw * p.reserveB) / p.lpSupply,
+                selectedLpPool.decimalsB,
+              )
+            : '0',
       };
       setUserPosition(pos);
 
       // Calculate Fee Earned (Estimated)
       const feeRateDecimal = selectedLpPool.tradeFeeRate / 1_000_000;
-      const earnedA = (Number(p.reserveA) * feeRateDecimal * shareDecimal);
-      const earnedB = (Number(p.reserveB) * feeRateDecimal * shareDecimal);
+      const earnedA = Number(p.reserveA) * feeRateDecimal * shareDecimal;
+      const earnedB = Number(p.reserveB) * feeRateDecimal * shareDecimal;
       setFeeEarned({
         tokenA: (earnedA / Math.pow(10, selectedLpPool.decimalsA)).toFixed(6),
         tokenB: (earnedB / Math.pow(10, selectedLpPool.decimalsB)).toFixed(6),
@@ -671,7 +769,10 @@ export default function LiquidityPage() {
 
   // Remove preview
   useEffect(() => {
-    if (!userPosition || !pool) { setRemovePreview(null); return; }
+    if (!userPosition || !pool) {
+      setRemovePreview(null);
+      return;
+    }
     const lpToBurn = (userPosition.lpBalanceRaw * BigInt(removePercent)) / 100n;
     const { outA, outB } = calcRemoveOutput(pool, lpToBurn);
     setRemovePreview({
@@ -684,7 +785,7 @@ export default function LiquidityPage() {
   function handleTxError(err: unknown) {
     console.error('[Liquidity Error Full Object]', err);
     let friendly = 'Terjadi kesalahan tidak terduga.';
-    
+
     if (err instanceof Error) {
       friendly = err.message;
     } else if (typeof err === 'string') {
@@ -692,8 +793,13 @@ export default function LiquidityPage() {
     } else if (typeof err === 'object' && err !== null) {
       const anyErr = err as any;
       // Try to extract from various common Solana error structures
-      friendly = anyErr.message || anyErr.reason || anyErr.error?.message || anyErr.err?.message || JSON.stringify(err);
-      
+      friendly =
+        anyErr.message ||
+        anyErr.reason ||
+        anyErr.error?.message ||
+        anyErr.err?.message ||
+        JSON.stringify(err);
+
       // Extract logs if available
       if (anyErr.logs && Array.isArray(anyErr.logs)) {
         // Transaction logs remain server-side only; not sent to client
@@ -717,13 +823,15 @@ export default function LiquidityPage() {
     if (friendly.includes('403')) friendly = 'RPC error 403 — Gunakan RPC private.';
     else if (lowerFriendly.includes('insufficient') || lowerFriendly.includes('0x1')) {
       friendly = 'Saldo tidak cukup! Pastikan saldo SOL dan Token mencukupi.';
-    }
-    else if (friendly.includes('rejected')) friendly = 'Transaksi dibatalkan.';
+    } else if (friendly.includes('rejected')) friendly = 'Transaksi dibatalkan.';
     else if (friendly.includes('User rejected')) friendly = 'Transaksi ditolak di wallet.';
     else if (friendly.includes('0x1771')) friendly = 'Slippage Error (0x1771).';
-    else if (lowerFriendly.includes('bounds')) friendly = 'Harga di luar jangkauan (Price out of bounds).';
-    else if (lowerFriendly.includes('blockhash not found')) friendly = 'Blockhash kadaluarsa, silakan coba lagi.';
-    else if (lowerFriendly.includes('too many requests')) friendly = 'RPC Rate Limit — Tunggu sebentar atau ganti RPC.';
+    else if (lowerFriendly.includes('bounds'))
+      friendly = 'Harga di luar jangkauan (Price out of bounds).';
+    else if (lowerFriendly.includes('blockhash not found'))
+      friendly = 'Blockhash kadaluarsa, silakan coba lagi.';
+    else if (lowerFriendly.includes('too many requests'))
+      friendly = 'RPC Rate Limit — Tunggu sebentar atau ganti RPC.';
 
     setErrorMsg(friendly);
     setTxStatus('error');
@@ -736,14 +844,30 @@ export default function LiquidityPage() {
       return;
     }
     setIsLoading(true);
-    if (!tokenA) { setErrorMsg('Token A tidak valid!'); setIsLoading(false); return; }
-    if (!tokenB) { setErrorMsg('Token B tidak valid!'); setIsLoading(false); return; }
-    
+    if (!tokenA) {
+      setErrorMsg('Token A tidak valid!');
+      setIsLoading(false);
+      return;
+    }
+    if (!tokenB) {
+      setErrorMsg('Token B tidak valid!');
+      setIsLoading(false);
+      return;
+    }
+
     const valA = parseFloat(amountA);
     const valB = parseFloat(amountB);
 
-    if (!amountA || isNaN(valA) || valA <= 0) { setErrorMsg('Masukkan jumlah Token A!'); setIsLoading(false); return; }
-    if (!amountB || isNaN(valB) || valB <= 0) { setErrorMsg('Masukkan jumlah Token B!'); setIsLoading(false); return; }
+    if (!amountA || isNaN(valA) || valA <= 0) {
+      setErrorMsg('Masukkan jumlah Token A!');
+      setIsLoading(false);
+      return;
+    }
+    if (!amountB || isNaN(valB) || valB <= 0) {
+      setErrorMsg('Masukkan jumlah Token B!');
+      setIsLoading(false);
+      return;
+    }
 
     // Balance Check
     const balA = parseFloat(balanceA.replace('—', '0'));
@@ -764,13 +888,17 @@ export default function LiquidityPage() {
     if (tokenB.supply && tokenB.supply > 0n) {
       const rawB = toRaw(amountB, tokenB.decimals);
       if (rawB > tokenB.supply) {
-        setErrorMsg(`Jumlah ${tokenB.symbol} melebihi total supply (${formatAmount(tokenB.supply, tokenB.decimals)})!`);
+        setErrorMsg(
+          `Jumlah ${tokenB.symbol} melebihi total supply (${formatAmount(tokenB.supply, tokenB.decimals)})!`,
+        );
         setIsLoading(false);
         return;
       }
     }
 
-    setErrorMsg(''); setTxStatus('building'); setTxSig('');
+    setErrorMsg('');
+    setTxStatus('building');
+    setTxSig('');
 
     try {
       const config = {
@@ -809,18 +937,20 @@ export default function LiquidityPage() {
         try {
           const lockUntilMs = Date.now() + lockMonths * 30 * 24 * 60 * 60 * 1000;
           // Fetch LP balance yang baru diterima
-          const lpAta = await getAssociatedTokenAddress(
-            new PublicKey(pool.lpMint), publicKey!
-          );
+          const lpAta = await getAssociatedTokenAddress(new PublicKey(pool.lpMint), publicKey!);
           const lpInfo = await activeConn.getTokenAccountBalance(lpAta);
           const lpRaw = BigInt(lpInfo.value.amount);
-          
+
           setTxMsg('🔒 Mengunci LP token...');
           const adapter = DEX_ADAPTERS[selectedDex];
           if (adapter && adapter.lockLpTokens) {
             const lockSig = await adapter.lockLpTokens(
-              activeConn, publicKey!, signTransaction!,
-              pool.lpMint, lpRaw, lockUntilMs
+              activeConn,
+              publicKey!,
+              signTransaction!,
+              pool.lpMint,
+              lpRaw,
+              lockUntilMs,
             );
             setLockInfo({
               lockedUntil: lockUntilMs,
@@ -840,7 +970,22 @@ export default function LiquidityPage() {
       setIsLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- balanceA/balanceB read on submit via latest state; adding them would recreate the callback each keystroke
-  }, [connected, publicKey, signTransaction, tokenA, tokenB, amountA, amountB, pool, feeConfigIndex, network, selectedDex, activeConn, sendTransaction, lockMonths]);
+  }, [
+    connected,
+    publicKey,
+    signTransaction,
+    tokenA,
+    tokenB,
+    amountA,
+    amountB,
+    pool,
+    feeConfigIndex,
+    network,
+    selectedDex,
+    activeConn,
+    sendTransaction,
+    lockMonths,
+  ]);
 
   // ─── REMOVE LIQUIDITY ─────────────────────────────────────
   const handleRemoveLiquidity = useCallback(async () => {
@@ -848,28 +993,38 @@ export default function LiquidityPage() {
       setErrorMsg('Hubungkan wallet terlebih dahulu!');
       return;
     }
-    
+
     const targetPool = pool;
     const targetPos = userPosition;
 
-    if (!targetPool || !targetPool.exists) { setErrorMsg('Pool tidak ditemukan!'); return; }
-    if (!targetPos) { setErrorMsg('Kamu tidak punya LP token!'); return; }
+    if (!targetPool || !targetPool.exists) {
+      setErrorMsg('Pool tidak ditemukan!');
+      return;
+    }
+    if (!targetPos) {
+      setErrorMsg('Kamu tidak punya LP token!');
+      return;
+    }
 
     if (lockInfo && lockInfo.lockedUntil > Date.now()) {
-      const unlockDate = new Date(lockInfo.lockedUntil)
-        .toLocaleDateString('id-ID');
+      const unlockDate = new Date(lockInfo.lockedUntil).toLocaleDateString('id-ID');
       setErrorMsg(`🔒 LP masih terkunci hingga ${unlockDate}!`);
       return;
     }
 
     const lpToBurn = (targetPos.lpBalanceRaw * BigInt(removePercent)) / 100n;
-    if (lpToBurn <= 0n) { setErrorMsg('Jumlah LP token tidak valid!'); return; }
+    if (lpToBurn <= 0n) {
+      setErrorMsg('Jumlah LP token tidak valid!');
+      return;
+    }
 
-    setErrorMsg(''); setTxStatus('building'); setTxSig('');
+    setErrorMsg('');
+    setTxStatus('building');
+    setTxSig('');
 
     try {
       setTxMsg(`Menghapus likuiditas dari Raydium...`);
-      
+
       const config = {
         connection: activeConn,
         publicKey,
@@ -884,7 +1039,7 @@ export default function LiquidityPage() {
         feeTierIndex: targetPool.feeConfigIndex || 0,
         network,
         poolId: targetPool.poolId || '',
-        lpAmount: lpToBurn.toString()
+        lpAmount: lpToBurn.toString(),
       };
 
       const result = await executeRemoveLiquidity(selectedDex, config);
@@ -896,12 +1051,34 @@ export default function LiquidityPage() {
       if (publicKey && connected) {
         setScanningPools(true);
         scanWalletLpPools(activeConn, publicKey, network)
-          .then(pools => { setDetectedPools(pools); setSelectedLpPool(pools[0] ?? null); })
+          .then((pools) => {
+            setDetectedPools(pools);
+            setSelectedLpPool(pools[0] ?? null);
+          })
           .finally(() => setScanningPools(false));
       }
-    } catch (err) { handleTxError(err); showToast('Gagal mencabut likuiditas.', 'error'); }
+    } catch (err) {
+      handleTxError(err);
+      showToast('Gagal mencabut likuiditas.', 'error');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- feeConfigIndex/selectedLpPool listed defensively; removing them changes nothing (unused in callback)
-  }, [connected, publicKey, signTransaction, pool, userPosition, removePercent, network, selectedDex, activeConn, sendTransaction, tokenA, tokenB, feeConfigIndex, selectedLpPool, lockInfo]);
+  }, [
+    connected,
+    publicKey,
+    signTransaction,
+    pool,
+    userPosition,
+    removePercent,
+    network,
+    selectedDex,
+    activeConn,
+    sendTransaction,
+    tokenA,
+    tokenB,
+    feeConfigIndex,
+    selectedLpPool,
+    lockInfo,
+  ]);
 
   // ─── BIDIRECTIONAL LIQUIDITY CALCULATOR ─────────────────────
   const handleAmountAChange = (val: string) => {
@@ -965,21 +1142,27 @@ export default function LiquidityPage() {
   // ─── RENDER ───────────────────────────────────────────────
   const cardCls = 'bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4';
   const labelCls = 'text-gem-muted text-[11px] uppercase tracking-[.06em]';
-  const inputCls = 'w-full box-border bg-[#111] border border-gem-border text-gem-text px-3 py-2.5 rounded-lg text-xs font-mono outline-none focus:border-gem-amber';
-  const amtInputCls = 'w-full box-border bg-[#0d0d0d] border border-gem-border text-gem-text pl-3 pr-12 py-2.5 rounded-lg text-lg font-mono outline-none focus:border-gem-amber';
+  const inputCls =
+    'w-full box-border bg-[#111] border border-gem-border text-gem-text px-3 py-2.5 rounded-lg text-xs font-mono outline-none focus:border-gem-amber';
+  const amtInputCls =
+    'w-full box-border bg-[#0d0d0d] border border-gem-border text-gem-text pl-3 pr-12 py-2.5 rounded-lg text-lg font-mono outline-none focus:border-gem-amber';
 
   return (
-    <div className="bg-gem-bg text-gem-text min-h-screen" style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}>
+    <div
+      className="bg-gem-bg text-gem-text min-h-screen"
+      style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}
+    >
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div className="max-w-[840px] mx-auto px-5 pt-20 pb-16">
-
         {/* Title + Network */}
         <div className="flex justify-between items-center mb-5">
           <div>
             <h1 className="text-xl font-bold m-0 flex items-center gap-2">
               Liquidity Pool
-              <span className="text-[10px] bg-gem-card px-1.5 py-0.5 rounded text-gem-subtle font-normal">v2.1</span>
+              <span className="text-[10px] bg-gem-card px-1.5 py-0.5 rounded text-gem-subtle font-normal">
+                v2.1
+              </span>
             </h1>
             <p className="text-gem-subtle text-xs mt-0.5 mb-0">Raydium CPMM Manager</p>
           </div>
@@ -997,7 +1180,12 @@ export default function LiquidityPage() {
         {/* TAB BUTTONS */}
         <div className="flex flex-row gap-3 mb-4 relative z-10">
           <GemButton
-            onClick={() => { setActiveTab('add'); setErrorMsg(''); setTxStatus('idle'); setTxSig(''); }}
+            onClick={() => {
+              setActiveTab('add');
+              setErrorMsg('');
+              setTxStatus('idle');
+              setTxSig('');
+            }}
             variant={activeTab === 'add' ? 'accent' : 'default'}
             size="md"
           >
@@ -1005,7 +1193,12 @@ export default function LiquidityPage() {
           </GemButton>
 
           <GemButton
-            onClick={() => { setActiveTab('remove'); setErrorMsg(''); setTxStatus('idle'); setTxSig(''); }}
+            onClick={() => {
+              setActiveTab('remove');
+              setErrorMsg('');
+              setTxStatus('idle');
+              setTxSig('');
+            }}
             variant={activeTab === 'remove' ? 'accent' : 'default'}
             size="md"
           >
@@ -1021,18 +1214,30 @@ export default function LiquidityPage() {
                 <div className={cardCls}>
                   <div className="flex justify-between mb-2.5">
                     <label className={labelCls}>Token A (Base)</label>
-                    {tokenA && publicKey && <span className="text-gem-green text-[11px]">Balance: {balanceA}</span>}
+                    {tokenA && publicKey && (
+                      <span className="text-gem-green text-[11px]">Balance: {balanceA}</span>
+                    )}
                   </div>
-                  <input type="text" value={mintAInput} onChange={e => setMintAInput(e.target.value)}
+                  <input
+                    type="text"
+                    value={mintAInput}
+                    onChange={(e) => setMintAInput(e.target.value)}
                     placeholder="Mint address Token A (default: SOL)"
                     className={`${inputCls} mb-3`}
                   />
                   {tokenA && (
                     <div className="relative">
-                      <input type="number" value={amountA} onChange={e => handleAmountAChange(e.target.value)}
-                        placeholder="0.00" className={amtInputCls} />
-                      <button onClick={() => setAmountA(balanceA !== '—' ? balanceA : '')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-gem-amber text-[11px] cursor-pointer font-bold">
+                      <input
+                        type="number"
+                        value={amountA}
+                        onChange={(e) => handleAmountAChange(e.target.value)}
+                        placeholder="0.00"
+                        className={amtInputCls}
+                      />
+                      <button
+                        onClick={() => setAmountA(balanceA !== '—' ? balanceA : '')}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-gem-amber text-[11px] cursor-pointer font-bold"
+                      >
                         MAX
                       </button>
                     </div>
@@ -1043,26 +1248,46 @@ export default function LiquidityPage() {
                 <div className={cardCls}>
                   <div className="flex justify-between mb-2.5">
                     <label className={labelCls}>Token B (Quote)</label>
-                    {tokenB && publicKey && <span className="text-gem-green text-[11px]">Balance: {balanceB}</span>}
+                    {tokenB && publicKey && (
+                      <span className="text-gem-green text-[11px]">Balance: {balanceB}</span>
+                    )}
                   </div>
-                  <input type="text" value={mintBInput} onChange={e => setMintBInput(e.target.value)}
+                  <input
+                    type="text"
+                    value={mintBInput}
+                    onChange={(e) => setMintBInput(e.target.value)}
                     placeholder="Paste mint address / CA token..."
                     className={`${inputCls} mb-3`}
                   />
                   {tokenB && (
                     <div className="flex flex-col gap-3">
                       <div className="relative">
-                        <input type="number" value={amountB} onChange={e => handleAmountBChange(e.target.value)}
-                          placeholder="0.00" className={amtInputCls} />
-                        <button onClick={() => setAmountB(balanceB !== '—' ? balanceB : '')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-gem-amber text-[11px] cursor-pointer font-bold">
+                        <input
+                          type="number"
+                          value={amountB}
+                          onChange={(e) => handleAmountBChange(e.target.value)}
+                          placeholder="0.00"
+                          className={amtInputCls}
+                        />
+                        <button
+                          onClick={() => setAmountB(balanceB !== '—' ? balanceB : '')}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-gem-amber text-[11px] cursor-pointer font-bold"
+                        >
                           MAX
                         </button>
                       </div>
                       <div>
-                        <label className={`${labelCls} text-gem-amber block mb-1.5`}>Target Price (USD)</label>
-                        <input type="number" step="any" value={targetPriceUsd} onChange={e => handleTargetPriceChange(e.target.value)}
-                          placeholder="0.00" className={amtInputCls} />
+                        <label className={`${labelCls} text-gem-amber block mb-1.5`}>
+                          Target Price (USD)
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          value={targetPriceUsd}
+                          onChange={(e) => handleTargetPriceChange(e.target.value)}
+                          placeholder="0.00"
+                          className={amtInputCls}
+                        />
                       </div>
                     </div>
                   )}
@@ -1071,22 +1296,20 @@ export default function LiquidityPage() {
                 {/* Lock Duration Card */}
                 {activeTab === 'add' && (
                   <div className={cardCls}>
-                    <label className={`${labelCls} block mb-2.5`}>
-                      🔒 LOCK LIKUIDITAS
-                    </label>
+                    <label className={`${labelCls} block mb-2.5`}>🔒 LOCK LIKUIDITAS</label>
                     <div className="text-gem-muted text-[11px] mb-3">
                       LP token dikunci di escrow — tidak bisa dicabut sebelum waktu berakhir
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {[
                         { label: 'Fleksibel', months: 0 },
-                        { label: '1 Bulan',   months: 1 },
-                        { label: '3 Bulan',   months: 3 },
-                        { label: '6 Bulan',   months: 6 },
-                        { label: '1 Tahun',   months: 12 },
-                        { label: '3 Tahun',   months: 36 },
-                        { label: '5 Tahun',   months: 60 },
-                      ].map(opt => (
+                        { label: '1 Bulan', months: 1 },
+                        { label: '3 Bulan', months: 3 },
+                        { label: '6 Bulan', months: 6 },
+                        { label: '1 Tahun', months: 12 },
+                        { label: '3 Tahun', months: 36 },
+                        { label: '5 Tahun', months: 60 },
+                      ].map((opt) => (
                         <button
                           key={opt.months}
                           onClick={() => setLockMonths(opt.months)}
@@ -1103,8 +1326,13 @@ export default function LiquidityPage() {
                     {lockMonths > 0 && (
                       <div className="mt-2.5 text-gem-green text-[11px]">
                         ✅ LP akan dikunci hingga:{' '}
-                        {new Date(Date.now() + lockMonths * 30 * 24 * 60 * 60 * 1000)
-                          .toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                        {new Date(
+                          Date.now() + lockMonths * 30 * 24 * 60 * 60 * 1000,
+                        ).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                        })}
                       </div>
                     )}
                     {lockMonths === 0 && (
@@ -1128,7 +1356,10 @@ export default function LiquidityPage() {
                         setScanningPools(true);
                         setSelectedLpPool(null);
                         scanWalletLpPools(activeConn, publicKey, network)
-                          .then(pools => { setDetectedPools(pools); if (pools.length > 0) setSelectedLpPool(pools[0]); })
+                          .then((pools) => {
+                            setDetectedPools(pools);
+                            if (pools.length > 0) setSelectedLpPool(pools[0]);
+                          })
                           .finally(() => setScanningPools(false));
                       }}
                       disabled={scanningPools || !connected}
@@ -1140,8 +1371,11 @@ export default function LiquidityPage() {
                   {/* Skeleton loaders */}
                   {scanningPools ? (
                     <div className="flex flex-col gap-2">
-                      {[1, 2].map(i => (
-                        <div key={i} className="p-3 rounded-lg bg-[#111] border border-gem-border animate-pulse">
+                      {[1, 2].map((i) => (
+                        <div
+                          key={i}
+                          className="p-3 rounded-lg bg-[#111] border border-gem-border animate-pulse"
+                        >
                           <div className="flex justify-between mb-2">
                             <div className="w-[120px] h-3.5 rounded bg-gem-card" />
                             <div className="w-[60px] h-3.5 rounded bg-gem-card" />
@@ -1150,26 +1384,33 @@ export default function LiquidityPage() {
                         </div>
                       ))}
                     </div>
-
-                  /* Empty state */
-                  ) : detectedPools.length === 0 ? (
+                  ) : /* Empty state */
+                  detectedPools.length === 0 ? (
                     <div className="py-8 px-5 text-center">
                       <div className="text-3xl mb-3 opacity-30">💧</div>
-                      <div className="text-gem-muted text-sm mb-1">Belum ada posisi likuiditas.</div>
-                      <div className="text-gem-subtle text-[11px] mb-4">Tambah likuiditas untuk memulai.</div>
+                      <div className="text-gem-muted text-sm mb-1">
+                        Belum ada posisi likuiditas.
+                      </div>
+                      <div className="text-gem-subtle text-[11px] mb-4">
+                        Tambah likuiditas untuk memulai.
+                      </div>
                       <GemButton
                         variant="accent"
                         size="sm"
-                        onClick={() => { setActiveTab('add'); setErrorMsg(''); setTxStatus('idle'); setTxSig(''); }}
+                        onClick={() => {
+                          setActiveTab('add');
+                          setErrorMsg('');
+                          setTxStatus('idle');
+                          setTxSig('');
+                        }}
                       >
                         Add Liquidity
                       </GemButton>
                     </div>
-
-                  /* Pool cards */
                   ) : (
+                    /* Pool cards */
                     <div className="flex flex-col gap-2">
-                      {detectedPools.map(lp => (
+                      {detectedPools.map((lp) => (
                         <div
                           key={lp.poolId}
                           onClick={() => setSelectedLpPool(lp)}
@@ -1181,24 +1422,48 @@ export default function LiquidityPage() {
                         >
                           <div className="flex justify-between items-center mb-1">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-gem-text text-[13px]">{lp.poolName}</span>
-                              <span className="text-[9px] text-gem-muted bg-gem-bg border border-gem-border px-1.5 py-px rounded">CPMM</span>
+                              <span className="font-bold text-gem-text text-[13px]">
+                                {lp.poolName}
+                              </span>
+                              <span className="text-[9px] text-gem-muted bg-gem-bg border border-gem-border px-1.5 py-px rounded">
+                                CPMM
+                              </span>
                             </div>
-                            <span className="text-gem-green text-xs font-bold">{lp.lpBalance} LP</span>
+                            <span className="text-gem-green text-xs font-bold">
+                              {lp.lpBalance} LP
+                            </span>
                           </div>
                           <div className="flex justify-between items-center">
                             <button
-                              onClick={e => { e.stopPropagation(); copyToClipboard(lp.poolId); showToast('Pool ID disalin!', 'info'); }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyToClipboard(lp.poolId);
+                                showToast('Pool ID disalin!', 'info');
+                              }}
                               className="bg-transparent border-none text-gem-subtle text-[10px] cursor-pointer p-0 font-mono"
                             >
                               {shortAddr(lp.poolId)} ⎘
                             </button>
-                            <span className="text-gem-muted text-[10px]">Share: {lp.sharePercent}%</span>
+                            <span className="text-gem-muted text-[10px]">
+                              Share: {lp.sharePercent}%
+                            </span>
                           </div>
                           {lp.lpSupply > 0n && (
                             <div className="flex gap-3 mt-1.5 text-[10px] text-gem-subtle">
-                              <span>{lp.symbolA}: {formatAmount((lp.lpBalanceRaw * lp.reserveA) / lp.lpSupply, lp.decimalsA)}</span>
-                              <span>{lp.symbolB}: {formatAmount((lp.lpBalanceRaw * lp.reserveB) / lp.lpSupply, lp.decimalsB)}</span>
+                              <span>
+                                {lp.symbolA}:{' '}
+                                {formatAmount(
+                                  (lp.lpBalanceRaw * lp.reserveA) / lp.lpSupply,
+                                  lp.decimalsA,
+                                )}
+                              </span>
+                              <span>
+                                {lp.symbolB}:{' '}
+                                {formatAmount(
+                                  (lp.lpBalanceRaw * lp.reserveB) / lp.lpSupply,
+                                  lp.decimalsB,
+                                )}
+                              </span>
                             </div>
                           )}
                         </div>
@@ -1212,13 +1477,16 @@ export default function LiquidityPage() {
                     <label className={`${labelCls} block mb-2.5`}>JUMLAH PENARIKAN</label>
                     <div className="flex flex-col gap-4">
                       <div className="flex gap-2">
-                        {[25, 50, 75, 100].map(p => (
-                          <button key={p} onClick={() => setRemovePercent(p)}
+                        {[25, 50, 75, 100].map((p) => (
+                          <button
+                            key={p}
+                            onClick={() => setRemovePercent(p)}
                             className={`flex-1 py-2 rounded text-[11px] font-bold cursor-pointer transition-colors ${
                               removePercent === p
                                 ? 'bg-gem-amber border-none text-black'
                                 : 'bg-transparent border border-gem-amber text-gem-amber'
-                            }`}>
+                            }`}
+                          >
                             {p}%
                           </button>
                         ))}
@@ -1229,7 +1497,10 @@ export default function LiquidityPage() {
                           type="text"
                           value={
                             /* eslint-disable-next-line jsx-a11y/role-supports-aria-props */
-                            formatAmount((selectedLpPool.lpBalanceRaw * BigInt(removePercent)) / 100n, selectedLpPool.lpDecimals)
+                            formatAmount(
+                              (selectedLpPool.lpBalanceRaw * BigInt(removePercent)) / 100n,
+                              selectedLpPool.lpDecimals,
+                            )
                           }
                           readOnly
                           className={amtInputCls}
@@ -1292,7 +1563,11 @@ export default function LiquidityPage() {
                     variant="red"
                     className="flex-1 !py-3.5 !text-sm"
                   >
-                    {!connected ? 'Connect Wallet' : isTxLoading ? 'Processing...' : 'Cabut Liquidity'}
+                    {!connected
+                      ? 'Connect Wallet'
+                      : isTxLoading
+                        ? 'Processing...'
+                        : 'Cabut Liquidity'}
                   </GemButton>
                   <GemButton
                     onClick={() => {
@@ -1321,31 +1596,54 @@ export default function LiquidityPage() {
                   variant="accent"
                   className="w-full !py-4 !text-base"
                 >
-                  {!connected ? 'Connect Wallet' : isTxLoading ? 'Processing...' : activeTab === 'add' ? 'Add Liquidity' : 'Remove Liquidity'}
+                  {!connected
+                    ? 'Connect Wallet'
+                    : isTxLoading
+                      ? 'Processing...'
+                      : activeTab === 'add'
+                        ? 'Add Liquidity'
+                        : 'Remove Liquidity'}
                 </GemButton>
               )
             ) : (
               <div className="bg-gem-green/5 border border-gem-green rounded-xl p-5 text-center">
                 <div className="text-gem-green font-bold mb-2.5">✅ Transaksi Berhasil!</div>
-                <a href={explorerTxUrl(txSig, DEFAULT_NETWORK)} target="_blank" rel="noopener noreferrer" className="text-gem-blue text-xs">Lihat di Explorer</a>
-                
+                <a
+                  href={explorerTxUrl(txSig, DEFAULT_NETWORK)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-gem-blue text-xs"
+                >
+                  Lihat di Explorer
+                </a>
+
                 {lockInfo && (
                   <div className="mt-3 p-2.5 bg-gem-green/5 border border-gem-green rounded-lg">
                     <div className="text-gem-green text-[11px] font-bold">🔒 LP Dikunci</div>
                     <div className="text-gem-muted text-[10px] mt-1">
-                      Unlock: {new Date(lockInfo.lockedUntil)
-                        .toLocaleDateString('id-ID', {
-                          day: 'numeric', month: 'long', year: 'numeric'
-                        })}
+                      Unlock:{' '}
+                      {new Date(lockInfo.lockedUntil).toLocaleDateString('id-ID', {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
                     </div>
-                    <a href={explorerTxUrl(lockInfo.lockTx, DEFAULT_NETWORK)}
-                      target="_blank" className="text-gem-blue text-[10px]">
+                    <a
+                      href={explorerTxUrl(lockInfo.lockTx, DEFAULT_NETWORK)}
+                      target="_blank"
+                      className="text-gem-blue text-[10px]"
+                    >
                       Lihat Lock TX
                     </a>
                   </div>
                 )}
 
-                <button onClick={() => setTxStatus('idle')} className="block w-full mt-2.5 bg-transparent border-none text-gem-subtle cursor-pointer">Kembali</button>
+                <button
+                  onClick={() => setTxStatus('idle')}
+                  className="block w-full mt-2.5 bg-transparent border-none text-gem-subtle cursor-pointer"
+                >
+                  Kembali
+                </button>
               </div>
             )}
           </div>
@@ -1355,15 +1653,20 @@ export default function LiquidityPage() {
             <div className={`${cardCls} text-[11px]`}>
               <div className="font-bold text-gem-text mb-2">ℹ Info DEX</div>
               <div className="text-gem-muted leading-relaxed">
-                <strong>Raydium:</strong> Standar AMM, biaya rendah. Cocok untuk token baru dan likuiditas luas.
+                <strong>Raydium:</strong> Standar AMM, biaya rendah. Cocok untuk token baru dan
+                likuiditas luas.
               </div>
             </div>
             <div className={`${cardCls} text-[11px] ${userPosition ? 'border-gem-blue/30' : ''}`}>
-              <div className={`font-bold mb-3 ${userPosition ? 'text-gem-blue' : 'text-gem-muted'}`}>
+              <div
+                className={`font-bold mb-3 ${userPosition ? 'text-gem-blue' : 'text-gem-muted'}`}
+              >
                 👤 Posisi Likuiditas Kamu
               </div>
               {!userPosition ? (
-                <div className="text-gem-subtle text-[10px]">Masukkan Token B untuk melihat posisi kamu</div>
+                <div className="text-gem-subtle text-[10px]">
+                  Masukkan Token B untuk melihat posisi kamu
+                </div>
               ) : (
                 <div className="flex flex-col gap-2">
                   <div className="flex justify-between">
@@ -1399,7 +1702,8 @@ export default function LiquidityPage() {
                         <span className="text-gem-green">+{feeEarned.tokenB}</span>
                       </div>
                       <div className="text-gem-subtle text-[9px] mt-1">
-                        * Estimasi berdasarkan pool fee rate ({pool ? pool.tradeFeeRate / 10000 : 0}%)
+                        * Estimasi berdasarkan pool fee rate ({pool ? pool.tradeFeeRate / 10000 : 0}
+                        %)
                       </div>
                     </>
                   )}
@@ -1422,12 +1726,17 @@ export default function LiquidityPage() {
 
       {/* Toast notification */}
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-[9999] px-4 py-3 rounded-lg text-sm font-bold max-w-xs shadow-xl ${
-          toast.type === 'success' ? 'bg-gem-green/5 border border-gem-green text-gem-green' :
-          toast.type === 'error'   ? 'bg-gem-red/5 border border-gem-red text-gem-red' :
-                                     'bg-gem-blue/5 border border-gem-blue text-gem-blue'
-        }`}>
-          {toast.type === 'success' ? '✓ ' : toast.type === 'error' ? '✕ ' : 'i '}{toast.msg}
+        <div
+          className={`fixed bottom-6 right-6 z-[9999] px-4 py-3 rounded-lg text-sm font-bold max-w-xs shadow-xl ${
+            toast.type === 'success'
+              ? 'bg-gem-green/5 border border-gem-green text-gem-green'
+              : toast.type === 'error'
+                ? 'bg-gem-red/5 border border-gem-red text-gem-red'
+                : 'bg-gem-blue/5 border border-gem-blue text-gem-blue'
+          }`}
+        >
+          {toast.type === 'success' ? '✓ ' : toast.type === 'error' ? '✕ ' : 'i '}
+          {toast.msg}
         </div>
       )}
     </div>

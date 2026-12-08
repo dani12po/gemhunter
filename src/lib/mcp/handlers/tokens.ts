@@ -38,16 +38,18 @@ export async function handleTokens(req: McpRequest): Promise<McpResponse> {
       return invalidParams(req.tool, 'params.query must be a non-empty string');
     }
     const sanitizedQuery = query.slice(0, 200).toLowerCase();
-    const limit = typeof req.params.limit === 'number'
-      ? Math.min(Math.max(Math.floor(req.params.limit), 1), 20)
-      : 10;
+    const limit =
+      typeof req.params.limit === 'number'
+        ? Math.min(Math.max(Math.floor(req.params.limit), 1), 20)
+        : 10;
 
     try {
       const pairs = await adapter.discoverPairs({ limit: 100 });
       const filtered = pairs
-        .filter(p =>
-          p.baseAsset.address.toLowerCase().includes(sanitizedQuery) ||
-          p.pairAddress.toLowerCase().includes(sanitizedQuery),
+        .filter(
+          (p) =>
+            p.baseAsset.address.toLowerCase().includes(sanitizedQuery) ||
+            p.pairAddress.toLowerCase().includes(sanitizedQuery),
         )
         .slice(0, limit);
 

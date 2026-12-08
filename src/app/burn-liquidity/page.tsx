@@ -5,10 +5,7 @@ import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
 import { GemButton } from '../../components/ui/GemButton';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import {
-  PublicKey,
-  Transaction,
-} from '@solana/web3.js';
+import { PublicKey, Transaction } from '@solana/web3.js';
 import {
   TOKEN_PROGRAM_ID,
   getAssociatedTokenAddress,
@@ -23,7 +20,7 @@ import { DEFAULT_NETWORK } from '../../lib/network/defaults';
 // Known Raydium CPMM program IDs — a token is an LP token only if its
 // mintAuthority equals one of these addresses.
 const RAYDIUM_CPMM_MAINNET = 'CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C';
-const RAYDIUM_CPMM_DEVNET  = 'CPMDWBwJDtYax9qW7AyRuVC19Cc4L4Vcy4n2BHAbHkCW';
+const RAYDIUM_CPMM_DEVNET = 'CPMDWBwJDtYax9qW7AyRuVC19Cc4L4Vcy4n2BHAbHkCW';
 
 interface LiquidityPosition {
   poolAddress: string;
@@ -70,7 +67,7 @@ export default function BurnLiquidityPage() {
    */
   const isLPToken = async (
     _mint: PublicKey,
-    mintInfo: Awaited<ReturnType<typeof getMint>>
+    mintInfo: Awaited<ReturnType<typeof getMint>>,
   ): Promise<boolean> => {
     const authority = mintInfo.mintAuthority?.toString();
     if (!authority) return false;
@@ -89,10 +86,9 @@ export default function BurnLiquidityPage() {
     setPositions([]);
 
     try {
-      const tokenAccounts = await connection.getParsedTokenAccountsByOwner(
-        publicKey,
-        { programId: TOKEN_PROGRAM_ID }
-      );
+      const tokenAccounts = await connection.getParsedTokenAccountsByOwner(publicKey, {
+        programId: TOKEN_PROGRAM_ID,
+      });
 
       const lpPositions: LiquidityPosition[] = [];
 
@@ -118,7 +114,7 @@ export default function BurnLiquidityPage() {
       setStatusMsg(
         lpPositions.length > 0
           ? `Found ${lpPositions.length} LP position(s)`
-          : 'No LP positions found'
+          : 'No LP positions found',
       );
     } catch (err) {
       console.error('Error scanning positions:', err);
@@ -131,7 +127,7 @@ export default function BurnLiquidityPage() {
   const getLiquidityPositionInfo = async (
     lpMint: PublicKey,
     balance: number,
-    decimals: number
+    decimals: number,
   ): Promise<LiquidityPosition | null> => {
     try {
       return {
@@ -189,11 +185,13 @@ export default function BurnLiquidityPage() {
         publicKey,
         false,
         TOKEN_PROGRAM_ID,
-        ASSOCIATED_TOKEN_PROGRAM_ID
+        ASSOCIATED_TOKEN_PROGRAM_ID,
       );
 
       // Use real decimals from the LP token mint, never hardcoded.
-      const burnRawAmount = BigInt(Math.floor(burnAmount * Math.pow(10, selectedPosition.lpDecimals)));
+      const burnRawAmount = BigInt(
+        Math.floor(burnAmount * Math.pow(10, selectedPosition.lpDecimals)),
+      );
       const transaction = new Transaction();
 
       transaction.add(
@@ -203,19 +201,13 @@ export default function BurnLiquidityPage() {
           publicKey,
           burnRawAmount,
           [],
-          TOKEN_PROGRAM_ID
-        )
+          TOKEN_PROGRAM_ID,
+        ),
       );
 
       if (burnPercentage === 100) {
         transaction.add(
-          createCloseAccountInstruction(
-            userLPAccount,
-            publicKey,
-            publicKey,
-            [],
-            TOKEN_PROGRAM_ID
-          )
+          createCloseAccountInstruction(userLPAccount, publicKey, publicKey, [], TOKEN_PROGRAM_ID),
         );
       }
 
@@ -227,7 +219,10 @@ export default function BurnLiquidityPage() {
       const signature = await sendTransaction(transaction, connection);
 
       setStatusMsg('Confirming transaction...');
-      await connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed');
+      await connection.confirmTransaction(
+        { signature, blockhash, lastValidBlockHeight },
+        'confirmed',
+      );
 
       setBurnResult({
         success: true,
@@ -248,11 +243,22 @@ export default function BurnLiquidityPage() {
   };
 
   return (
-    <div className="bg-gem-bg text-gem-text min-h-screen" style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}>
+    <div
+      className="bg-gem-bg text-gem-text min-h-screen"
+      style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}
+    >
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
-      <div style={{ paddingTop: 96, paddingBottom: 60, paddingLeft: 16, paddingRight: 16, maxWidth: 1280, margin: '0 auto' }}>
-
+      <div
+        style={{
+          paddingTop: 96,
+          paddingBottom: 60,
+          paddingLeft: 16,
+          paddingRight: 16,
+          maxWidth: 1280,
+          margin: '0 auto',
+        }}
+      >
         {/* Page Header */}
         <div className="mb-6">
           <h1 className="text-gem-text font-bold mb-1.5" style={{ fontSize: 24 }}>
@@ -272,21 +278,18 @@ export default function BurnLiquidityPage() {
           <div>
             <strong className="text-gem-red text-sm">IRREVERSIBLE ACTION</strong>
             <p className="text-gem-muted text-xs mt-1 mb-0">
-              Burning liquidity permanently removes your LP tokens from circulation.
-              You will NOT be able to recover the liquidity or claim any future fees.
-              Make sure you understand the consequences before proceeding.
+              Burning liquidity permanently removes your LP tokens from circulation. You will NOT be
+              able to recover the liquidity or claim any future fees. Make sure you understand the
+              consequences before proceeding.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
           {/* Left — Liquidity Positions */}
           <div className="bg-gem-card border border-gem-border-subtle rounded p-5">
             <div className="flex justify-between items-start mb-4">
-              <h2 className="text-gem-amber font-bold m-0 text-sm">
-                LP Positions
-              </h2>
+              <h2 className="text-gem-amber font-bold m-0 text-sm">LP Positions</h2>
               <GemButton
                 onClick={scanLiquidityPositions}
                 disabled={isScanning || !connected}
@@ -313,7 +316,9 @@ export default function BurnLiquidityPage() {
             {connected && !isScanning && positions.length === 0 && (
               <div className="text-center py-10">
                 <div className="text-sm text-gem-subtle mb-2.5">No positions</div>
-                <div className="text-gem-muted text-xs">No Raydium CPMM LP tokens found in your wallet</div>
+                <div className="text-gem-muted text-xs">
+                  No Raydium CPMM LP tokens found in your wallet
+                </div>
                 <div className="text-gem-subtle text-[11px] mt-1.5">
                   Add liquidity on Raydium CPMM first
                 </div>
@@ -337,11 +342,15 @@ export default function BurnLiquidityPage() {
                         <span className="text-xs font-bold text-gem-amber">{pos.dex}</span>
                         <span className="text-[10px] text-gem-subtle ml-1.5">{pos.poolType}</span>
                       </div>
-                      <span className="text-[11px] text-gem-green">≈ ${pos.valueUSD.toFixed(2)}</span>
+                      <span className="text-[11px] text-gem-green">
+                        ≈ ${pos.valueUSD.toFixed(2)}
+                      </span>
                     </div>
                     <div className="flex justify-between text-xs mb-1.5">
                       <span className="text-gem-muted">LP Tokens:</span>
-                      <span className="text-gem-text font-bold font-mono">{pos.lpTokenBalance.toFixed(6)}</span>
+                      <span className="text-gem-text font-bold font-mono">
+                        {pos.lpTokenBalance.toFixed(6)}
+                      </span>
                     </div>
                     <div className="text-[10px] text-gem-subtle font-mono">
                       {pos.poolAddress.slice(0, 12)}...{pos.poolAddress.slice(-8)}
@@ -358,9 +367,7 @@ export default function BurnLiquidityPage() {
 
           {/* Right — Burn Configuration */}
           <div className="bg-gem-card border border-gem-border-subtle rounded p-5">
-            <h2 className="text-gem-red font-bold text-sm mb-4 mt-0">
-              Burn Configuration
-            </h2>
+            <h2 className="text-gem-red font-bold text-sm mb-4 mt-0">Burn Configuration</h2>
 
             {!selectedPosition ? (
               <div className="text-center py-10 text-gem-subtle text-xs">
@@ -371,8 +378,12 @@ export default function BurnLiquidityPage() {
                 {/* Selected Position Info */}
                 <div className="bg-gem-bg rounded-lg p-3.5 mb-5">
                   <div className="text-gem-muted text-[11px] mb-1.5">SELECTED POSITION</div>
-                  <div className="text-gem-amber font-bold text-sm mb-1">{selectedPosition.dex}</div>
-                  <div className="text-gem-muted text-xs">LP Tokens: {selectedPosition.lpTokenBalance.toFixed(6)}</div>
+                  <div className="text-gem-amber font-bold text-sm mb-1">
+                    {selectedPosition.dex}
+                  </div>
+                  <div className="text-gem-muted text-xs">
+                    LP Tokens: {selectedPosition.lpTokenBalance.toFixed(6)}
+                  </div>
                   <div className="text-gem-subtle text-[10px] font-mono mt-1.5">
                     {selectedPosition.lpTokenMint.slice(0, 22)}...
                   </div>
@@ -384,13 +395,16 @@ export default function BurnLiquidityPage() {
                     Burn Percentage: <strong className="text-gem-red">{burnPercentage}%</strong>
                   </label>
                   <input
-                    type="range" min="0" max="100" step="1"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
                     value={burnPercentage}
-                    onChange={e => setBurnPercentage(parseInt(e.target.value))}
+                    onChange={(e) => setBurnPercentage(parseInt(e.target.value))}
                     className="w-full h-1.5 rounded bg-gem-border accent-gem-red"
                   />
                   <div className="flex justify-between mt-2 gap-1">
-                    {[0, 25, 50, 75, 100].map(p => (
+                    {[0, 25, 50, 75, 100].map((p) => (
                       <button
                         key={p}
                         onClick={() => setBurnPercentage(p)}
@@ -425,7 +439,7 @@ export default function BurnLiquidityPage() {
                     <input
                       type="checkbox"
                       checked={confirmedBurn}
-                      onChange={e => setConfirmedBurn(e.target.checked)}
+                      onChange={(e) => setConfirmedBurn(e.target.checked)}
                       className="w-4 h-4"
                     />
                     <span className="text-xs text-gem-red">
@@ -436,18 +450,24 @@ export default function BurnLiquidityPage() {
 
                 {/* Burn Result */}
                 {burnResult && (
-                  <div className={`rounded p-3 mb-3.5 border ${
-                    burnResult.success
-                      ? 'bg-gem-green/5 border-gem-green'
-                      : 'bg-gem-red/5 border-gem-red'
-                  }`}>
-                    <div className={`text-xs ${burnResult.success ? 'text-gem-green' : 'text-gem-red'}`}>
-                      {burnResult.success ? 'OK: ' : 'FAILED: '}{burnResult.message}
+                  <div
+                    className={`rounded p-3 mb-3.5 border ${
+                      burnResult.success
+                        ? 'bg-gem-green/5 border-gem-green'
+                        : 'bg-gem-red/5 border-gem-red'
+                    }`}
+                  >
+                    <div
+                      className={`text-xs ${burnResult.success ? 'text-gem-green' : 'text-gem-red'}`}
+                    >
+                      {burnResult.success ? 'OK: ' : 'FAILED: '}
+                      {burnResult.message}
                     </div>
                     {burnResult.txSignature && (
                       <a
                         href={explorerTxUrl(burnResult.txSignature, DEFAULT_NETWORK)}
-                        target="_blank" rel="noopener noreferrer"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="text-gem-blue text-[11px] mt-2 inline-block"
                       >
                         View on Explorer →
@@ -460,7 +480,9 @@ export default function BurnLiquidityPage() {
                 <GemButton
                   onClick={() => {
                     if (!confirmedBurn) {
-                      alert('Please confirm that you understand the risks by checking the box above');
+                      alert(
+                        'Please confirm that you understand the risks by checking the box above',
+                      );
                       return;
                     }
                     executeBurnLiquidity();
@@ -473,9 +495,7 @@ export default function BurnLiquidityPage() {
                 </GemButton>
 
                 {statusMsg && !isLoading && (
-                  <div className="text-gem-muted text-[11px] text-center mt-2.5">
-                    {statusMsg}
-                  </div>
+                  <div className="text-gem-muted text-[11px] text-center mt-2.5">{statusMsg}</div>
                 )}
               </>
             )}
@@ -519,9 +539,7 @@ export default function BurnLiquidityPage() {
         </div>
       </div>
 
-      {isSwapOpen && (
-        <SwapModal token={null} onClose={() => setIsSwapOpen(false)} />
-      )}
+      {isSwapOpen && <SwapModal token={null} onClose={() => setIsSwapOpen(false)} />}
     </div>
   );
 }

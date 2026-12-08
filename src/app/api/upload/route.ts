@@ -70,9 +70,16 @@ const fieldSchema = z.object({
 function isAllowedImageMagic(buf: Uint8Array): boolean {
   // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
-    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
-    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
-  ) return true;
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  )
+    return true;
 
   // JPEG: FF D8 FF
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
@@ -83,9 +90,16 @@ function isAllowedImageMagic(buf: Uint8Array): boolean {
   // WEBP: bytes 0-3 = RIFF (52 49 46 46) AND bytes 8-11 = WEBP (57 45 42 50)
   if (
     buf.length >= 12 &&
-    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
-    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
-  ) return true;
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  )
+    return true;
 
   return false;
 }
@@ -183,7 +197,7 @@ export async function POST(request: Request) {
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
         { success: false, error: 'File too large. Max 500KB' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -193,7 +207,7 @@ export async function POST(request: Request) {
     if (!isAllowedImageMagic(bytes)) {
       return NextResponse.json(
         { success: false, error: 'Invalid file type. Allowed: PNG, JPEG, GIF, WEBP' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -203,7 +217,11 @@ export async function POST(request: Request) {
 
     // --- Upload image to Pinata ---
     const imageFormData = new FormData();
-    imageFormData.append('file', new Blob([bytes], { type: 'application/octet-stream' }), `${sanitizedFileName}.bin`);
+    imageFormData.append(
+      'file',
+      new Blob([bytes], { type: 'application/octet-stream' }),
+      `${sanitizedFileName}.bin`,
+    );
     const imageMetadata = JSON.stringify({ name: sanitizedFileName });
     imageFormData.append('pinataMetadata', imageMetadata);
 
@@ -215,8 +233,8 @@ export async function POST(request: Request) {
         const imageRes = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
           method: 'POST',
           headers: {
-            'pinata_api_key': apiKey,
-            'pinata_secret_api_key': secretKey,
+            pinata_api_key: apiKey,
+            pinata_secret_api_key: secretKey,
           },
           body: imageFormData,
           signal: controller.signal,
@@ -264,8 +282,8 @@ export async function POST(request: Request) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'pinata_api_key': apiKey,
-            'pinata_secret_api_key': secretKey,
+            pinata_api_key: apiKey,
+            pinata_secret_api_key: secretKey,
           },
           body: JSON.stringify({
             pinataContent: metadataJson,
@@ -292,7 +310,6 @@ export async function POST(request: Request) {
     const metadataUrl = `${gatewayUrl}/ipfs/${jsonHash}`;
     log.info('upload: completed successfully');
     return NextResponse.json({ success: true, metadataUrl });
-
   } catch (error: unknown) {
     log.error('upload: unexpected error', error);
     return NextResponse.json({ success: false, error: 'Upload failed' }, { status: 500 });

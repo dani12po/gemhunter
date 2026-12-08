@@ -4,17 +4,17 @@ Last updated: Phase 04 — MULTICHAIN_ENGINES
 
 ## Support Table
 
-| Chain | Status | Discovery | Market Data | Risk Analysis | Swap | Wallet | Tests | Notes |
-|---|---|---|---|---|---|---|---|---|
-| Solana | active | ✅ | ✅ | ✅ | ✅ (preview only) | ✅ | ✅ | Jupiter quote only — no /swap call; txBase64 always empty |
-| Ethereum | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub — Phase 05 |
-| BNB Chain | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub — Phase 05 |
-| Base | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub — Phase 05 |
-| Arbitrum | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub — Phase 05 |
-| Polygon | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub — Phase 05 |
-| Sui | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | No adapter — Phase 06+ |
-| TON | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | No adapter — Phase 06+ |
-| Avalanche | planned | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub — Phase 05 |
+| Chain     | Status  | Discovery | Market Data | Risk Analysis | Swap              | Wallet | Tests | Notes                                                     |
+| --------- | ------- | --------- | ----------- | ------------- | ----------------- | ------ | ----- | --------------------------------------------------------- |
+| Solana    | active  | ✅        | ✅          | ✅            | ✅ (preview only) | ✅     | ✅    | Jupiter quote only — no /swap call; txBase64 always empty |
+| Ethereum  | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | EvmAdapter stub — Phase 05                                |
+| BNB Chain | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | EvmAdapter stub — Phase 05                                |
+| Base      | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | EvmAdapter stub — Phase 05                                |
+| Arbitrum  | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | EvmAdapter stub — Phase 05                                |
+| Polygon   | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | EvmAdapter stub — Phase 05                                |
+| Sui       | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | No adapter — Phase 06+                                    |
+| TON       | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | No adapter — Phase 06+                                    |
+| Avalanche | planned | ❌        | ❌          | ❌            | ❌                | ❌     | ❌    | EvmAdapter stub — Phase 05                                |
 
 ## Legend
 

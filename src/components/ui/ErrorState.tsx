@@ -27,9 +27,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         )}
       </div>
       {providerStatus && (
-        <div className="mt-1 text-gem-muted text-[10px]">
-          Provider: {providerStatus}
-        </div>
+        <div className="mt-1 text-gem-muted text-[10px]">Provider: {providerStatus}</div>
       )}
     </div>
   );

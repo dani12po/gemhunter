@@ -3,47 +3,49 @@
 ## Summary of Changes
 
 ### Files Modified
-| File | Change |
-|---|---|
-| `src/lib/chain/registry.ts` | Added `status`, `supportsDiscover`, `supportsSwap`, `supportsRiskAnalysis`, `supportsSmartMoney` to `ChainRegistryEntry`. Updated all 10 chain entries. |
-| `src/lib/chain/adapter.ts` | Added `ChainAdapterError` and `CircuitOpenError` error classes. |
-| `src/lib/chain/solana/index.ts` | Full implementation of `SolanaAdapter` — all 9 `IChainAdapter` methods implemented. Circuit breaker, retry, timeout. |
-| `src/lib/scoring.ts` | Added `ScoreResult` interface, `calculateOpportunityScore`, `calculateRiskScore`. Existing exports unchanged. |
-| `src/lib/scanner/riskAnalyzer.ts` | Added `analyzeTokenRiskV2`, `checkMintAuthority`. Existing `analyzeTokenRisk` preserved via re-export alias. |
-| `src/lib/dex/index.ts` | Added `DataValidationError`, `normalizeMarketData`, `batchFetchPairs`. Existing exports unchanged. |
+
+| File                              | Change                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/chain/registry.ts`       | Added `status`, `supportsDiscover`, `supportsSwap`, `supportsRiskAnalysis`, `supportsSmartMoney` to `ChainRegistryEntry`. Updated all 10 chain entries. |
+| `src/lib/chain/adapter.ts`        | Added `ChainAdapterError` and `CircuitOpenError` error classes.                                                                                         |
+| `src/lib/chain/solana/index.ts`   | Full implementation of `SolanaAdapter` — all 9 `IChainAdapter` methods implemented. Circuit breaker, retry, timeout.                                    |
+| `src/lib/scoring.ts`              | Added `ScoreResult` interface, `calculateOpportunityScore`, `calculateRiskScore`. Existing exports unchanged.                                           |
+| `src/lib/scanner/riskAnalyzer.ts` | Added `analyzeTokenRiskV2`, `checkMintAuthority`. Existing `analyzeTokenRisk` preserved via re-export alias.                                            |
+| `src/lib/dex/index.ts`            | Added `DataValidationError`, `normalizeMarketData`, `batchFetchPairs`. Existing exports unchanged.                                                      |
 
 ### Files Created
-| File | Description |
-|---|---|
-| `src/lib/chain/evm/index.ts` | `EvmAdapter` stub — all methods throw `UnsupportedCapabilityError`. Factory `getEvmAdapter`. |
-| `vitest.config.ts` | Vitest test runner config (node environment, globals). |
-| `src/lib/__tests__/scoring.test.ts` | 9 unit tests for `calculateOpportunityScore` and `calculateRiskScore`. |
-| `src/lib/__tests__/riskAnalyzer.test.ts` | 8 unit tests for `analyzeTokenRiskV2` and `checkMintAuthority` with mocked `getMint`. |
-| `src/lib/__tests__/normalizeMarketData.test.ts` | 7 unit tests for `normalizeMarketData` and `DataValidationError`. |
-| `docs/CHAIN_SUPPORT_MATRIX.md` | Chain capability table with ✅/❌ per feature. |
-| `docs/reports/PHASE-04-MULTICHAIN.md` | This file. |
+
+| File                                            | Description                                                                                  |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `src/lib/chain/evm/index.ts`                    | `EvmAdapter` stub — all methods throw `UnsupportedCapabilityError`. Factory `getEvmAdapter`. |
+| `vitest.config.ts`                              | Vitest test runner config (node environment, globals).                                       |
+| `src/lib/__tests__/scoring.test.ts`             | 9 unit tests for `calculateOpportunityScore` and `calculateRiskScore`.                       |
+| `src/lib/__tests__/riskAnalyzer.test.ts`        | 8 unit tests for `analyzeTokenRiskV2` and `checkMintAuthority` with mocked `getMint`.        |
+| `src/lib/__tests__/normalizeMarketData.test.ts` | 7 unit tests for `normalizeMarketData` and `DataValidationError`.                            |
+| `docs/CHAIN_SUPPORT_MATRIX.md`                  | Chain capability table with ✅/❌ per feature.                                               |
+| `docs/reports/PHASE-04-MULTICHAIN.md`           | This file.                                                                                   |
 
 ---
 
 ## Provider Inventory
 
-| Provider | Usage | Endpoints |
-|---|---|---|
-| DexScreener | Token discovery, market data, token metadata | `token-profiles/latest/v1`, `latest/dex/tokens/{address}`, `tokens/v1/solana/{address}` |
-| Jupiter | Swap quotes (read-only) | `quote-api.jup.ag/v6/quote` |
-| Solana mainnet-beta RPC | Native/token balances, transactions, risk analysis | `api.mainnet-beta.solana.com` |
-| Solana devnet RPC | Same as mainnet, devnet adapter | `api.devnet.solana.com` |
+| Provider                | Usage                                              | Endpoints                                                                               |
+| ----------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| DexScreener             | Token discovery, market data, token metadata       | `token-profiles/latest/v1`, `latest/dex/tokens/{address}`, `tokens/v1/solana/{address}` |
+| Jupiter                 | Swap quotes (read-only)                            | `quote-api.jup.ag/v6/quote`                                                             |
+| Solana mainnet-beta RPC | Native/token balances, transactions, risk analysis | `api.mainnet-beta.solana.com`                                                           |
+| Solana devnet RPC       | Same as mainnet, devnet adapter                    | `api.devnet.solana.com`                                                                 |
 
 ---
 
 ## Adapter Status
 
-| Adapter | Status | Methods | Notes |
-|---|---|---|---|
+| Adapter         | Status            | Methods                     | Notes                                                    |
+| --------------- | ----------------- | --------------------------- | -------------------------------------------------------- |
 | `SolanaAdapter` | Fully implemented | All 9 IChainAdapter methods | Circuit breaker + retry on DexScreener and Jupiter calls |
-| `EvmAdapter` | Stub | All 9 methods throw | Phase 05 will implement with viem |
-| Sui | None | — | Phase 06+ |
-| TON | None | — | Phase 06+ |
+| `EvmAdapter`    | Stub              | All 9 methods throw         | Phase 05 will implement with viem                        |
+| Sui             | None              | —                           | Phase 06+                                                |
+| TON             | None              | —                           | Phase 06+                                                |
 
 ---
 
@@ -55,6 +57,7 @@ Two circuit breaker states are used in `SolanaAdapter`:
 - **`_jupState`** — guards all Jupiter API calls
 
 Both follow the same policy:
+
 - **5 consecutive failures** → circuit opens (rejects immediately with `CircuitOpenError`)
 - **30 s cooldown** → half-open (one attempt allowed through to test recovery)
 - **429 rate-limit** → exponential backoff (`2^attempt * 500ms`, up to 2 retries)
@@ -101,5 +104,6 @@ $ npm run build
 ```
 
 Warnings in build output (all from pre-existing third-party packages — ox/viem/WalletConnect, unrelated to Phase 04):
+
 - `Critical dependency: the request of a dependency is an expression` from `ox/_esm/tempo`
 - `Browserslist: caniuse-lite is outdated`

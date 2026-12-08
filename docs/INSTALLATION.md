@@ -4,12 +4,12 @@ Local setup, build, and test instructions for GEM HUNTER (Next.js 14 App Router,
 
 ## Prerequisites
 
-| Requirement | Verified value |
-|---|---|
-| Node.js | 18+ (tested on v24.18.0) |
-| npm | 9+ (tested on 11.16.0) |
+| Requirement    | Verified value                |
+| -------------- | ----------------------------- |
+| Node.js        | 18+ (tested on v24.18.0)      |
+| npm            | 9+ (tested on 11.16.0)        |
 | Browser wallet | Phantom or Solflare extension |
-| OS | Windows / macOS / Linux |
+| OS             | Windows / macOS / Linux       |
 
 ## 1. Clone and install
 
@@ -82,9 +82,9 @@ Set `OLLAMA_BASE_URL=http://localhost:11434` and `OLLAMA_MODEL=llama3.2:3b` in `
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `bigint: Failed to load bindings` during build | Harmless warning — pure-JS fallback is used; build still succeeds |
-| Install fails on Windows | Ensure a recent npm; the Phase-01 blocker is resolved, open an issue if it recurs |
-| Vite config native-loader warning during vitest | Harmless; set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress |
-| Upload logo returns 500 | `PINATA_API_KEY` / `PINATA_SECRET_KEY` not set in `.env.local` |
+| Symptom                                         | Fix                                                                               |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `bigint: Failed to load bindings` during build  | Harmless warning — pure-JS fallback is used; build still succeeds                 |
+| Install fails on Windows                        | Ensure a recent npm; the Phase-01 blocker is resolved, open an issue if it recurs |
+| Vite config native-loader warning during vitest | Harmless; set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress                |
+| Upload logo returns 500                         | `PINATA_API_KEY` / `PINATA_SECRET_KEY` not set in `.env.local`                    |

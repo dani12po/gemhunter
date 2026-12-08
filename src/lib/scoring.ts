@@ -100,7 +100,10 @@ export function hitungGemScore(token: TokenData): string {
 /**
  * Deteksi red flag
  */
-export function deteksiRedFlag(token: TokenData, snapshot: Record<string, number> | null): string[] {
+export function deteksiRedFlag(
+  token: TokenData,
+  snapshot: Record<string, number> | null,
+): string[] {
   const flags: string[] = [];
 
   if (snapshot && snapshot.liquidity > 0) {
@@ -110,7 +113,8 @@ export function deteksiRedFlag(token: TokenData, snapshot: Record<string, number
   }
 
   if (token.top10HolderPercent && token.top10HolderPercent > 80) flags.push('Top 10 holder >80%');
-  else if (token.top10HolderPercent && token.top10HolderPercent > 60) flags.push('Top 10 holder >60%');
+  else if (token.top10HolderPercent && token.top10HolderPercent > 60)
+    flags.push('Top 10 holder >60%');
 
   if (!token.website && !token.twitter && !token.telegram && !token.discord) {
     flags.push('Tidak ada website/sosmed');
@@ -281,7 +285,8 @@ export function calculateRiskScore(token: TokenData): ScoreResult {
     else if (token.top10HolderPercent > 40) concPts = 10;
     else if (token.top10HolderPercent > 20) concPts = 4;
     score += concPts;
-    if (concPts > 0) reasons.push(`Top-10 concentration ${token.top10HolderPercent}% (+${concPts}pts)`);
+    if (concPts > 0)
+      reasons.push(`Top-10 concentration ${token.top10HolderPercent}% (+${concPts}pts)`);
   }
 
   // --- Liquidity lock evidence (20 pts) ---
@@ -301,7 +306,7 @@ export function calculateRiskScore(token: TokenData): ScoreResult {
 
   const finalScore = Math.round(Math.min(Math.max(score, 0), 100));
 
-  const knownMissing = missingData.filter(d => d !== 'liquidityLockEvidence');
+  const knownMissing = missingData.filter((d) => d !== 'liquidityLockEvidence');
   let confidence: ScoreResult['confidence'];
   if (token.risk?.details != null && knownMissing.length <= 1) confidence = 'high';
   else if (token.risk?.details != null || knownMissing.length <= 2) confidence = 'medium';

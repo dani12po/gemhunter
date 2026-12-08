@@ -9,13 +9,7 @@ const compat = new FlatCompat({ baseDirectory: __dirname });
 
 export default [
   {
-    ignores: [
-      '.next/**',
-      'out/**',
-      'node_modules/**',
-      'docs/**',
-      'GEMHUNTER_PROMPT_PACK/**',
-    ],
+    ignores: ['.next/**', 'out/**', 'node_modules/**', 'docs/**', 'GEMHUNTER_PROMPT_PACK/**'],
   },
   ...compat.extends('next/core-web-vitals'),
   ...compat.extends('plugin:@typescript-eslint/recommended'),
@@ -33,7 +27,10 @@ export default [
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'jsx-a11y/role-supports-aria-props': 'off', // jsx-ast-utils crashes on BigInt expressions (known upstream bug)
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { varsIgnorePattern: '^_', argsIgnorePattern: '^_' },
+      ],
       'react-hooks/exhaustive-deps': 'error',
       'no-restricted-syntax': [
         // TODO(phase 06): raise to 'error' once alert() call sites are

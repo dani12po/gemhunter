@@ -91,7 +91,8 @@ export const MCP_CATALOGUE: McpToolDefinition[] = [
   },
   {
     name: 'tokens.get_risk_report',
-    description: 'Get an on-chain risk report for a token (mint authority, freeze authority, holder concentration).',
+    description:
+      'Get an on-chain risk report for a token (mint authority, freeze authority, holder concentration).',
     riskClass: 'read',
     minPlan: 'free',
     quotaCost: 5,
@@ -239,7 +240,8 @@ export const MCP_CATALOGUE: McpToolDefinition[] = [
   },
   {
     name: 'swap.get_quote',
-    description: 'Get a Jupiter swap quote for a token pair. Returns quote data only — does NOT build a transaction.',
+    description:
+      'Get a Jupiter swap quote for a token pair. Returns quote data only — does NOT build a transaction.',
     riskClass: 'prepare',
     minPlan: 'pro',
     quotaCost: 5,
@@ -265,7 +267,8 @@ export const MCP_CATALOGUE: McpToolDefinition[] = [
   },
   {
     name: 'swap.simulate',
-    description: 'Simulate a swap transaction (dry-run). Returns estimated output and fee breakdown. Does NOT broadcast.',
+    description:
+      'Simulate a swap transaction (dry-run). Returns estimated output and fee breakdown. Does NOT broadcast.',
     riskClass: 'simulate',
     minPlan: 'pro',
     quotaCost: 10,
@@ -291,7 +294,8 @@ export const MCP_CATALOGUE: McpToolDefinition[] = [
   },
   {
     name: 'swap.prepare_transaction',
-    description: 'Build an unsigned swap transaction for user review and signing. NEVER auto-signs or broadcasts.',
+    description:
+      'Build an unsigned swap transaction for user review and signing. NEVER auto-signs or broadcasts.',
     riskClass: 'prepare',
     minPlan: 'pro',
     quotaCost: 15,
@@ -439,5 +443,5 @@ export const MCP_CATALOGUE: McpToolDefinition[] = [
 ];
 
 export function getCatalogueEntry(name: McpTool): McpToolDefinition | undefined {
-  return MCP_CATALOGUE.find(t => t.name === name);
+  return MCP_CATALOGUE.find((t) => t.name === name);
 }

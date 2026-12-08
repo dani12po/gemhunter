@@ -3,9 +3,18 @@ import { TOKEN_PROGRAM_ID, getMint } from '@solana/spl-token';
 import type { IChainAdapter } from '../adapter';
 import { ChainAdapterError, CircuitOpenError, CapabilityNotSupportedError } from '../adapter';
 import type {
-  ChainId, AssetId, TokenMetadata, PairInfo, MarketSnapshot,
-  WalletActivity, RiskReport, SwapQuote, TransactionPreview, CapabilityMap,
-  RiskFinding, RiskSeverity,
+  ChainId,
+  AssetId,
+  TokenMetadata,
+  PairInfo,
+  MarketSnapshot,
+  WalletActivity,
+  RiskReport,
+  SwapQuote,
+  TransactionPreview,
+  CapabilityMap,
+  RiskFinding,
+  RiskSeverity,
 } from '../types';
 import { CHAIN_IDS, assetId } from '../types';
 
@@ -99,7 +108,7 @@ async function fetchWithResilience(
 }
 
 function delay(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // ---------------------------------------------------------------------------
@@ -129,19 +138,24 @@ const METADATA_CACHE_TTL = 300_000;
 
 function severityRank(s: RiskSeverity): number {
   switch (s) {
-    case 'critical': return 4;
-    case 'high':     return 3;
-    case 'medium':   return 2;
-    case 'low':      return 1;
-    default:         return 0;
+    case 'critical':
+      return 4;
+    case 'high':
+      return 3;
+    case 'medium':
+      return 2;
+    case 'low':
+      return 1;
+    default:
+      return 0;
   }
 }
 
 function highestSeverity(findings: RiskFinding[]): RiskSeverity {
   if (findings.length === 0) return 'info';
-  return findings.reduce<RiskFinding>((best, f) =>
-    severityRank(f.severity) > severityRank(best.severity) ? f : best,
-    findings[0]
+  return findings.reduce<RiskFinding>(
+    (best, f) => (severityRank(f.severity) > severityRank(best.severity) ? f : best),
+    findings[0],
   ).severity;
 }
 
@@ -171,15 +185,15 @@ export class SolanaAdapter implements IChainAdapter {
 
   getCapabilities(): CapabilityMap {
     return {
-      getNativeBalance:    true,
-      getTokenBalances:    true,
-      getTokenMetadata:    true,
-      discoverPairs:       true,
-      getMarketData:       true,
-      getTransaction:      true,
+      getNativeBalance: true,
+      getTokenBalances: true,
+      getTokenMetadata: true,
+      discoverPairs: true,
+      getMarketData: true,
+      getTransaction: true,
       simulateTransaction: true,
-      buildSwap:           true,
-      getRiskData:         true,
+      buildSwap: true,
+      getRiskData: true,
     };
   }
 
@@ -200,12 +214,13 @@ export class SolanaAdapter implements IChainAdapter {
   // getTokenBalances
   // -------------------------------------------------------------------------
 
-  async getTokenBalances(wallet: string): Promise<Array<{ asset: AssetId; amountRaw: string; decimals: number }>> {
+  async getTokenBalances(
+    wallet: string,
+  ): Promise<Array<{ asset: AssetId; amountRaw: string; decimals: number }>> {
     try {
-      const result = await this._connection.getParsedTokenAccountsByOwner(
-        new PublicKey(wallet),
-        { programId: TOKEN_PROGRAM_ID },
-      );
+      const result = await this._connection.getParsedTokenAccountsByOwner(new PublicKey(wallet), {
+        programId: TOKEN_PROGRAM_ID,
+      });
 
       return result.value.map(({ account }) => {
         const info = (account.data as any).parsed.info;
@@ -237,7 +252,7 @@ export class SolanaAdapter implements IChainAdapter {
     try {
       const url = `https://api.dexscreener.com/tokens/v1/solana/${encodeURIComponent(asset.address)}`;
       const res = await fetchWithResilience(url, _dexState);
-      const json = await res.json() as any;
+      const json = (await res.json()) as any;
 
       const pairs: any[] = Array.isArray(json) ? json : (json.pairs ?? []);
       const pair = pairs[0];
@@ -296,7 +311,7 @@ export class SolanaAdapter implements IChainAdapter {
           15_000,
           ac.signal,
         );
-        profiles = await res.json() as any[];
+        profiles = (await res.json()) as any[];
       } finally {
         clearTimeout(timer);
       }
@@ -338,7 +353,7 @@ export class SolanaAdapter implements IChainAdapter {
     try {
       const url = `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(asset.address)}`;
       const res = await fetchWithResilience(url, _dexState);
-      const json = await res.json() as any;
+      const json = (await res.json()) as any;
 
       const pairs: any[] = json.pairs ?? [];
       if (pairs.length === 0) {
@@ -346,8 +361,8 @@ export class SolanaAdapter implements IChainAdapter {
       }
 
       // Pick pair with highest 24h volume
-      const pair = pairs.reduce((best: any, p: any) =>
-        (p.volume?.h24 ?? 0) > (best.volume?.h24 ?? 0) ? p : best,
+      const pair = pairs.reduce(
+        (best: any, p: any) => ((p.volume?.h24 ?? 0) > (best.volume?.h24 ?? 0) ? p : best),
         pairs[0],
       );
 
@@ -493,7 +508,7 @@ export class SolanaAdapter implements IChainAdapter {
     try {
       const url = `https://quote-api.jup.ag/v6/quote?inputMint=${encodeURIComponent(params.inputAsset.address)}&outputMint=${encodeURIComponent(params.outputAsset.address)}&amount=${params.inputAmountRaw}&slippageBps=${params.slippageBps}`;
       const res = await fetchWithResilience(url, _jupState);
-      const jup = await res.json() as any;
+      const jup = (await res.json()) as any;
 
       const priceImpactBps = Math.round(parseFloat(jup.priceImpactPct ?? '0') * 100);
       if (priceImpactBps > 1500) {
@@ -503,7 +518,8 @@ export class SolanaAdapter implements IChainAdapter {
       const routePlan: any[] = jup.routePlan ?? [];
       const steps = routePlan.map((leg: any, i: number) => ({
         dex: leg.swapInfo?.label ?? 'unknown',
-        inputAsset: i === 0 ? params.inputAsset : assetId(this.chainId, leg.swapInfo?.inputMint ?? ''),
+        inputAsset:
+          i === 0 ? params.inputAsset : assetId(this.chainId, leg.swapInfo?.inputMint ?? ''),
         outputAsset: assetId(this.chainId, leg.swapInfo?.outputMint ?? ''),
         portion: routePlan.length > 0 ? 1 / routePlan.length : 1,
       }));
@@ -570,7 +586,9 @@ export class SolanaAdapter implements IChainAdapter {
 
       // Top-10 holder concentration
       try {
-        const largest = await this._connection.getTokenLargestAccounts(new PublicKey(asset.address));
+        const largest = await this._connection.getTokenLargestAccounts(
+          new PublicKey(asset.address),
+        );
         const supply = mintInfo.supply;
         if (supply > 0n) {
           const top10Sum = largest.value

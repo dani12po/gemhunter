@@ -42,10 +42,15 @@ export default function Home() {
         >
           {/* Page title */}
           <div className="flex items-center gap-3 mb-6">
-            <h1 className="text-gem-text text-xl font-bold" style={{ fontFamily: 'Trebuchet MS, Verdana, sans-serif' }}>
+            <h1
+              className="text-gem-text text-xl font-bold"
+              style={{ fontFamily: 'Trebuchet MS, Verdana, sans-serif' }}
+            >
               GEM HUNTER — Overview
             </h1>
-            <Badge variant="warning" size="sm">BETA</Badge>
+            <Badge variant="warning" size="sm">
+              BETA
+            </Badge>
           </div>
 
           {/* Chain selector */}

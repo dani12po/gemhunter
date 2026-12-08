@@ -21,9 +21,9 @@ export const Badge: React.FC<BadgeProps> = ({
   const variantClasses: Record<string, string> = {
     success: 'bg-gem-green/10 border border-gem-green text-gem-green',
     warning: 'bg-gem-amber/10 border border-gem-amber text-gem-amber',
-    danger:  'bg-gem-red/10 border border-gem-red text-gem-red',
+    danger: 'bg-gem-red/10 border border-gem-red text-gem-red',
     neutral: 'bg-gem-card-hover border border-gem-border text-gem-muted',
-    info:    'bg-gem-blue/10 border border-gem-blue text-gem-blue',
+    info: 'bg-gem-blue/10 border border-gem-blue text-gem-blue',
   };
 
   return (

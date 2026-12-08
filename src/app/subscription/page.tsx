@@ -12,8 +12,11 @@ import type { SubscriptionPlan } from '@/lib/chain/types';
 function formatTs(tsSeconds: number): string {
   if (!tsSeconds) return '—';
   return new Date(tsSeconds * 1000).toLocaleString(undefined, {
-    year: 'numeric', month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
@@ -49,35 +52,80 @@ function TransactionPreviewModal({
     <Modal open={!!preview} onClose={onClose} title="Transaction Preview">
       <div style={{ fontSize: 13, color: 'var(--gem-text)', lineHeight: 1.7 }}>
         <div style={{ marginBottom: 12 }}>
-          <div style={{ color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+          <div
+            style={{
+              color: 'var(--gem-muted)',
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 1,
+              marginBottom: 4,
+            }}
+          >
             Plan
           </div>
           <div style={{ fontWeight: 700 }}>{plan.displayName}</div>
         </div>
 
         <div style={{ marginBottom: 12 }}>
-          <div style={{ color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+          <div
+            style={{
+              color: 'var(--gem-muted)',
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 1,
+              marginBottom: 4,
+            }}
+          >
             Amount
           </div>
           <div style={{ fontWeight: 700, fontSize: 15 }}>${plan.priceUsd} USDC</div>
         </div>
 
         <div style={{ marginBottom: 12 }}>
-          <div style={{ color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+          <div
+            style={{
+              color: 'var(--gem-muted)',
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 1,
+              marginBottom: 4,
+            }}
+          >
             Chain
           </div>
           <div>Solana mainnet</div>
         </div>
 
         <div style={{ marginBottom: 12 }}>
-          <div style={{ color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+          <div
+            style={{
+              color: 'var(--gem-muted)',
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 1,
+              marginBottom: 4,
+            }}
+          >
             Access expires
           </div>
           <div>{expiryDate}</div>
         </div>
 
         <div style={{ marginBottom: 12 }}>
-          <div style={{ color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>
+          <div
+            style={{
+              color: 'var(--gem-muted)',
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 1,
+              marginBottom: 4,
+            }}
+          >
             Gas estimate
           </div>
           <div>~0.000005 SOL</div>
@@ -96,7 +144,8 @@ function TransactionPreviewModal({
               color: 'var(--gem-amber)',
             }}
           >
-            This is a 7-day access pass for $4.99. Access expires on {expiryDate}. No automatic renewal. You must repurchase to continue access.
+            This is a 7-day access pass for $4.99. Access expires on {expiryDate}. No automatic
+            renewal. You must repurchase to continue access.
           </div>
         )}
 
@@ -112,7 +161,8 @@ function TransactionPreviewModal({
             fontStyle: 'italic',
           }}
         >
-          Not financial advice. All fees displayed before signing. On-chain payments are final — no refunds.
+          Not financial advice. All fees displayed before signing. On-chain payments are final — no
+          refunds.
         </div>
 
         {/* TODO: actual transaction signing not implemented — program not yet deployed to mainnet */}
@@ -128,7 +178,8 @@ function TransactionPreviewModal({
             textAlign: 'center',
           }}
         >
-          ⚠ Payment coming soon — the subscription program is not yet deployed to mainnet. No transaction will be sent.
+          ⚠ Payment coming soon — the subscription program is not yet deployed to mainnet. No
+          transaction will be sent.
         </div>
 
         <GemButton variant="default" onClick={onClose} className="w-full">
@@ -214,22 +265,40 @@ function PlanCard({
         <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--gem-text)' }}>
           {plan.priceUsd === '0' ? 'Free' : `$${plan.priceUsd}`}
           {plan.periodDays > 0 && (
-            <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--gem-muted)', marginLeft: 4 }}>
+            <span
+              style={{ fontSize: 12, fontWeight: 400, color: 'var(--gem-muted)', marginLeft: 4 }}
+            >
               / {plan.periodDays === 7 ? '7-day pass' : '30 days'}
             </span>
           )}
         </div>
         {plan.note && (
-          <div style={{ fontSize: 11, color: 'var(--gem-amber)', marginTop: 4 }}>
-            {plan.note}
-          </div>
+          <div style={{ fontSize: 11, color: 'var(--gem-amber)', marginTop: 4 }}>{plan.note}</div>
         )}
       </div>
 
       {/* Features */}
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <ul
+        style={{
+          listStyle: 'none',
+          margin: 0,
+          padding: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 5,
+        }}
+      >
         {plan.features.map((f, i) => (
-          <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, color: 'var(--gem-muted)' }}>
+          <li
+            key={i}
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 6,
+              fontSize: 12,
+              color: 'var(--gem-muted)',
+            }}
+          >
             <span style={{ color: 'var(--gem-green)', flexShrink: 0 }}>✓</span>
             <span>{f}</span>
           </li>
@@ -239,7 +308,14 @@ function PlanCard({
       {/* Subscribe button */}
       <div style={{ marginTop: 'auto' }}>
         {isFree ? (
-          <div style={{ fontSize: 12, color: 'var(--gem-muted)', textAlign: 'center', padding: '5px 0' }}>
+          <div
+            style={{
+              fontSize: 12,
+              color: 'var(--gem-muted)',
+              textAlign: 'center',
+              padding: '5px 0',
+            }}
+          >
             {isCurrent ? 'Your current plan' : 'No payment required'}
           </div>
         ) : (
@@ -248,7 +324,13 @@ function PlanCard({
             disabled={isCurrent || !walletConnected}
             onClick={() => onSubscribe(plan)}
             className="w-full"
-            title={!walletConnected ? 'Connect wallet to subscribe' : isCurrent ? 'Already on this plan' : `Subscribe to ${plan.displayName}`}
+            title={
+              !walletConnected
+                ? 'Connect wallet to subscribe'
+                : isCurrent
+                  ? 'Already on this plan'
+                  : `Subscribe to ${plan.displayName}`
+            }
           >
             {!walletConnected
               ? 'Connect wallet to subscribe'
@@ -274,7 +356,7 @@ export default function SubscriptionPage() {
   // Fetch plan definitions on mount
   useEffect(() => {
     fetch('/api/subscription/plans')
-      .then(r => r.json())
+      .then((r) => r.json())
       .then((data: { plans?: PlanDefinition[] }) => {
         if (Array.isArray(data.plans)) setPlans(data.plans);
         else setPlansError('Failed to load plan definitions');
@@ -308,13 +390,10 @@ export default function SubscriptionPage() {
         }}
       >
         <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Subscription</h1>
-        <p style={{ color: 'var(--gem-muted)', fontSize: 12 }}>
-          Manage your GEM HUNTER plan
-        </p>
+        <p style={{ color: 'var(--gem-muted)', fontSize: 12 }}>Manage your GEM HUNTER plan</p>
       </div>
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: 24 }}>
-
         {/* Current plan panel */}
         <div
           style={{
@@ -325,7 +404,16 @@ export default function SubscriptionPage() {
             marginBottom: 24,
           }}
         >
-          <div style={{ color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
+          <div
+            style={{
+              color: 'var(--gem-muted)',
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 1,
+              marginBottom: 10,
+            }}
+          >
             Current Plan
           </div>
 
@@ -339,14 +427,17 @@ export default function SubscriptionPage() {
           ) : (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
               <div>
-                <div style={{ fontSize: 11, color: 'var(--gem-muted)', marginBottom: 2 }}>Wallet</div>
+                <div style={{ fontSize: 11, color: 'var(--gem-muted)', marginBottom: 2 }}>
+                  Wallet
+                </div>
                 <div style={{ fontFamily: 'monospace', fontSize: 12 }}>{walletDisplay}</div>
               </div>
               <div>
                 <div style={{ fontSize: 11, color: 'var(--gem-muted)', marginBottom: 2 }}>Plan</div>
                 <span
                   style={{
-                    background: entitlement.plan === 'free' ? 'var(--gem-card-hover)' : 'var(--gem-amber)',
+                    background:
+                      entitlement.plan === 'free' ? 'var(--gem-card-hover)' : 'var(--gem-amber)',
                     color: entitlement.plan === 'free' ? 'var(--gem-muted)' : '#000',
                     fontWeight: 700,
                     fontSize: 11,
@@ -360,12 +451,16 @@ export default function SubscriptionPage() {
               </div>
               {entitlement.expiryTs > 0 && (
                 <div>
-                  <div style={{ fontSize: 11, color: 'var(--gem-muted)', marginBottom: 2 }}>Expires</div>
+                  <div style={{ fontSize: 11, color: 'var(--gem-muted)', marginBottom: 2 }}>
+                    Expires
+                  </div>
                   <div style={{ fontSize: 12 }}>{formatTs(entitlement.expiryTs)}</div>
                 </div>
               )}
               <div>
-                <div style={{ fontSize: 11, color: 'var(--gem-muted)', marginBottom: 2 }}>Status</div>
+                <div style={{ fontSize: 11, color: 'var(--gem-muted)', marginBottom: 2 }}>
+                  Status
+                </div>
                 {entitlement.error ? (
                   <span style={{ color: 'var(--gem-red)', fontSize: 12 }}>
                     ✕ Unverified — RPC error
@@ -375,26 +470,37 @@ export default function SubscriptionPage() {
                     ✓ Verified on-chain
                   </span>
                 ) : (
-                  <span style={{ color: 'var(--gem-amber)', fontSize: 12 }}>
-                    ⚠ Verifying…
-                  </span>
+                  <span style={{ color: 'var(--gem-amber)', fontSize: 12 }}>⚠ Verifying…</span>
                 )}
               </div>
             </div>
           )}
 
-          {entitlement.error && (
-            <ErrorState message={entitlement.error} className="mt-3" />
-          )}
+          {entitlement.error && <ErrorState message={entitlement.error} className="mt-3" />}
         </div>
 
         {/* Plan cards grid */}
         {plansError ? (
           <ErrorState message={plansError} />
         ) : !plans ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
-            {[0, 1, 2, 3].map(i => (
-              <div key={i} style={{ background: 'var(--gem-card)', border: '1px solid var(--gem-border)', borderRadius: 6, padding: 20, height: 240 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+              gap: 16,
+            }}
+          >
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                style={{
+                  background: 'var(--gem-card)',
+                  border: '1px solid var(--gem-border)',
+                  borderRadius: 6,
+                  padding: 20,
+                  height: 240,
+                }}
+              >
                 <Skeleton variant="line" className="mb-3" />
                 <Skeleton variant="line" width="60%" className="mb-3" />
                 <Skeleton variant="line" width="80%" className="mb-2" />
@@ -403,8 +509,15 @@ export default function SubscriptionPage() {
             ))}
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, alignItems: 'start' }}>
-            {plans.map(plan => (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+              gap: 16,
+              alignItems: 'start',
+            }}
+          >
+            {plans.map((plan) => (
               <PlanCard
                 key={plan.id}
                 plan={plan}
@@ -430,11 +543,10 @@ export default function SubscriptionPage() {
           }}
         >
           <p style={{ marginBottom: 4 }}>
-            GEM HUNTER subscriptions are non-refundable on-chain payments. No auto-renewal. Prices shown in USD equivalent paid in USDC on Solana.
+            GEM HUNTER subscriptions are non-refundable on-chain payments. No auto-renewal. Prices
+            shown in USD equivalent paid in USDC on Solana.
           </p>
-          <p>
-            Payment powered by Solana. All fees displayed before signing.
-          </p>
+          <p>Payment powered by Solana. All fees displayed before signing.</p>
         </div>
       </div>
 

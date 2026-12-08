@@ -66,7 +66,10 @@ export async function handleSwap(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'UPSTREAM_ERROR', message: e instanceof Error ? e.message : 'buildSwap failed' },
+        error: {
+          code: 'UPSTREAM_ERROR',
+          message: e instanceof Error ? e.message : 'buildSwap failed',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }
@@ -101,7 +104,10 @@ export async function handleSwap(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'UPSTREAM_ERROR', message: e instanceof Error ? e.message : 'simulateTransaction failed' },
+        error: {
+          code: 'UPSTREAM_ERROR',
+          message: e instanceof Error ? e.message : 'simulateTransaction failed',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }
@@ -145,7 +151,7 @@ export async function handleSwap(req: McpRequest): Promise<McpResponse> {
         success: true,
         data: {
           quote,
-          txBase64: '',  // Always empty — user must build/sign via their own wallet
+          txBase64: '', // Always empty — user must build/sign via their own wallet
           requiresUserSignature: true,
           warning:
             'Transaction has not been signed or broadcast. The server never signs transactions. ' +
@@ -164,7 +170,10 @@ export async function handleSwap(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'UPSTREAM_ERROR', message: e instanceof Error ? e.message : 'buildSwap failed' },
+        error: {
+          code: 'UPSTREAM_ERROR',
+          message: e instanceof Error ? e.message : 'buildSwap failed',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }

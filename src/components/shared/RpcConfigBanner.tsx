@@ -27,8 +27,8 @@ export function RpcConfigBanner() {
         fontFamily: 'monospace',
       }}
     >
-      ⚠ RPC not configured — mainnet-beta is selected but NEXT_PUBLIC_SOLANA_RPC_URL is
-      empty. Set a provider endpoint (Helius/Alchemy/QuickNode) in .env.local.
+      ⚠ RPC not configured — mainnet-beta is selected but NEXT_PUBLIC_SOLANA_RPC_URL is empty. Set a
+      provider endpoint (Helius/Alchemy/QuickNode) in .env.local.
     </div>
   );
 }

@@ -10,10 +10,7 @@ import { scanRepo } from '../../../scripts/scan-secrets.mjs';
 describe('Secret scanner (GH-S01)', () => {
   it('repo working tree contains no detectable secrets', () => {
     const findings = scanRepo();
-    expect(
-      findings,
-      `findings: ${JSON.stringify(findings)}`,
-    ).toEqual([]);
+    expect(findings, `findings: ${JSON.stringify(findings)}`).toEqual([]);
   });
 
   it('scanner detects a planted sk- key in a nested file', () => {
@@ -36,10 +33,7 @@ describe('Secret scanner (GH-S01)', () => {
     const tmpRoot = join(process.cwd(), '.tmp-secretscan-test2');
     mkdirSync(tmpRoot, { recursive: true });
     try {
-      writeFileSync(
-        join(tmpRoot, 'id.pem'),
-        `${'-----BEGIN RSA '}${'PRIVATE KEY-----'}\nabc\n`,
-      );
+      writeFileSync(join(tmpRoot, 'id.pem'), `${'-----BEGIN RSA '}${'PRIVATE KEY-----'}\nabc\n`);
       const findings = scanRepo(tmpRoot);
       expect(findings.some((f: { name: string }) => f.name.includes('PEM'))).toBe(true);
     } finally {

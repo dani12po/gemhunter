@@ -18,7 +18,7 @@ export function generateTokenSummary(
   },
   riskFindings: Array<{ severity: string; title: string }>,
   opportunityScore?: number,
-  riskScore?: number
+  riskScore?: number,
 ): AiResponse {
   const parts: string[] = [];
 
@@ -51,10 +51,13 @@ export function generateTokenSummary(
   }
 
   if (riskFindings.length > 0) {
-    const critical = riskFindings.filter(f => f.severity === 'critical' || f.severity === 'high');
+    const critical = riskFindings.filter((f) => f.severity === 'critical' || f.severity === 'high');
     if (critical.length > 0) {
       parts.push(
-        `Notable risk findings (${critical.length} high/critical): ${critical.map(f => f.title).slice(0, 3).join(', ')}.`
+        `Notable risk findings (${critical.length} high/critical): ${critical
+          .map((f) => f.title)
+          .slice(0, 3)
+          .join(', ')}.`,
       );
     } else {
       parts.push(`Risk findings: ${riskFindings.length} low/medium severity issue(s) detected.`);
@@ -71,9 +74,10 @@ export function generateTokenSummary(
     marketData.liquidity,
     marketData.volume24h,
     marketData.priceChange24h,
-  ].filter(v => v !== undefined).length;
+  ].filter((v) => v !== undefined).length;
 
-  const confidence: AiResponse['confidence'] = dataFieldCount >= 3 ? 'high' : dataFieldCount >= 1 ? 'medium' : 'low';
+  const confidence: AiResponse['confidence'] =
+    dataFieldCount >= 3 ? 'high' : dataFieldCount >= 1 ? 'medium' : 'low';
 
   const evidence: AiEvidence[] = [
     {
@@ -97,7 +101,7 @@ export function generateScoreExplanation(
   opportunityScore: number,
   opportunityReasons: string[],
   riskScore: number,
-  riskReasons: string[]
+  riskReasons: string[],
 ): AiResponse {
   const parts: string[] = [];
 
@@ -110,9 +114,11 @@ export function generateScoreExplanation(
   }
 
   const oppLevel =
-    opportunityScore >= 70 ? 'strong opportunity'
-    : opportunityScore >= 40 ? 'moderate opportunity'
-    : 'limited opportunity';
+    opportunityScore >= 70
+      ? 'strong opportunity'
+      : opportunityScore >= 40
+        ? 'moderate opportunity'
+        : 'limited opportunity';
   parts.push(`This score indicates a ${oppLevel} based on the analyzed data.`);
 
   parts.push('');
@@ -125,9 +131,7 @@ export function generateScoreExplanation(
   }
 
   const riskLevel =
-    riskScore >= 70 ? 'high risk'
-    : riskScore >= 40 ? 'moderate risk'
-    : 'lower risk';
+    riskScore >= 70 ? 'high risk' : riskScore >= 40 ? 'moderate risk' : 'lower risk';
   parts.push(`This score indicates ${riskLevel} based on the analyzed data.`);
 
   parts.push('');
@@ -157,7 +161,7 @@ export function generateScoreExplanation(
 // Re-export for contexts that pass AiRequestContext (plan.md compat)
 export function generateTokenSummaryFromContext(
   _context: AiRequestContext,
-  evidence: AiEvidence[]
+  evidence: AiEvidence[],
 ): AiResponse {
   const data = evidence[0]?.data ?? {};
   return generateTokenSummary(
@@ -172,6 +176,6 @@ export function generateTokenSummaryFromContext(
     },
     [],
     data.opportunityScore as number | undefined,
-    data.riskScore as number | undefined
+    data.riskScore as number | undefined,
   );
 }

@@ -8,32 +8,32 @@ GEM HUNTER adalah aplikasi web (Next.js 14, App Router, TypeScript) untuk menemu
 
 ## Fitur & Status
 
-| Fitur | Status | Catatan |
-|---|---|---|
-| Token Scanner (DexScreener, 15 detik interval) | **implemented** | Latest profiles + boosted tokens |
-| Opportunity score (0-100) + risk score terpisah | **implemented** | `src/lib/scoring.ts` |
-| Analisis risiko on-chain (mint/freeze authority, top-10 holder) | **implemented** | Solana only |
-| Swap via Jupiter (quote + unsigned swap tx) | **implemented** | Server proxy `/api/jupiter/*`, fee 50 bps |
-| Add/Remove Liquidity (Raydium CPMM) | **implemented** | Devnet & mainnet |
-| Create SPL Token + upload logo (Pinata/IPFS) | **implemented** | Butuh PINATA keys |
-| Burn LP (Raydium CPMM only) | **implemented** | Restricted, ada guard |
-| AI Research (self-hosted Ollama + offline fallback) | **experimental** | Evidence masih placeholder |
-| MCP gateway untuk AI agent (14 tools aktif) | **implemented** | HMAC proof auth, per-plan quota |
-| Subscription (Free/Starter/Pro/Elite) | **mock** | Program on-chain belum di-deploy; semua user = free |
-| EVM chains (Ethereum, BSC, Base, Arbitrum, Polygon, Avalanche) | **planned** | Adapter stub, semua method throw |
-| Sui, TON | **planned** | Registry entry saja |
-| Bridge / cross-chain swap | **unsupported** | Tool stub, selalu `NOT_SUPPORTED` |
-| Smart money tracking, alerts, portfolio snapshot | **planned** | MCP tool stubs |
+| Fitur                                                           | Status           | Catatan                                             |
+| --------------------------------------------------------------- | ---------------- | --------------------------------------------------- |
+| Token Scanner (DexScreener, 15 detik interval)                  | **implemented**  | Latest profiles + boosted tokens                    |
+| Opportunity score (0-100) + risk score terpisah                 | **implemented**  | `src/lib/scoring.ts`                                |
+| Analisis risiko on-chain (mint/freeze authority, top-10 holder) | **implemented**  | Solana only                                         |
+| Swap via Jupiter (quote + unsigned swap tx)                     | **implemented**  | Server proxy `/api/jupiter/*`, fee 50 bps           |
+| Add/Remove Liquidity (Raydium CPMM)                             | **implemented**  | Devnet & mainnet                                    |
+| Create SPL Token + upload logo (Pinata/IPFS)                    | **implemented**  | Butuh PINATA keys                                   |
+| Burn LP (Raydium CPMM only)                                     | **implemented**  | Restricted, ada guard                               |
+| AI Research (self-hosted Ollama + offline fallback)             | **experimental** | Evidence masih placeholder                          |
+| MCP gateway untuk AI agent (14 tools aktif)                     | **implemented**  | HMAC proof auth, per-plan quota                     |
+| Subscription (Free/Starter/Pro/Elite)                           | **mock**         | Program on-chain belum di-deploy; semua user = free |
+| EVM chains (Ethereum, BSC, Base, Arbitrum, Polygon, Avalanche)  | **planned**      | Adapter stub, semua method throw                    |
+| Sui, TON                                                        | **planned**      | Registry entry saja                                 |
+| Bridge / cross-chain swap                                       | **unsupported**  | Tool stub, selalu `NOT_SUPPORTED`                   |
+| Smart money tracking, alerts, portfolio snapshot                | **planned**      | MCP tool stubs                                      |
 
 Detail per modul: [docs/SCANNER.md](docs/SCANNER.md), [docs/SECURITY_ENGINE.md](docs/SECURITY_ENGINE.md), [docs/TRADING.md](docs/TRADING.md), [docs/SUBSCRIPTION.md](docs/SUBSCRIPTION.md), [docs/MCP_SETUP.md](docs/MCP_SETUP.md).
 
 ## Supported Chains
 
-| Chain | Status |
-|---|---|
-| Solana (mainnet-beta + devnet) | **active** |
-| Ethereum, BNB Chain, Base, Arbitrum, Polygon, Avalanche | planned (stub) |
-| Sui, TON | planned (belum ada adapter) |
+| Chain                                                   | Status                      |
+| ------------------------------------------------------- | --------------------------- |
+| Solana (mainnet-beta + devnet)                          | **active**                  |
+| Ethereum, BNB Chain, Base, Arbitrum, Polygon, Avalanche | planned (stub)              |
+| Sui, TON                                                | planned (belum ada adapter) |
 
 Lihat [docs/CHAIN_SUPPORT.md](docs/CHAIN_SUPPORT.md) untuk capability matrix lengkap.
 
@@ -54,12 +54,13 @@ Verifikasi yang sudah dijalankan di repo ini: `tsc --noEmit` PASS, `npx vitest r
 ## Screenshots
 
 <!-- TODO: tambahkan screenshot -->
-| Scanner | Swap |
-|---|---|
+
+| Scanner       | Swap          |
+| ------------- | ------------- |
 | _placeholder_ | _placeholder_ |
 
-| Liquidity | AI Research |
-|---|---|
+| Liquidity     | AI Research   |
+| ------------- | ------------- |
 | _placeholder_ | _placeholder_ |
 
 ## Platform Fee
@@ -68,14 +69,14 @@ Setiap swap dikenakan platform fee **0.5% (50 bps)**, dikirim ke fee wallet via 
 
 ## Documentation
 
-| Dokumen | Isi |
-|---|---|
-| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Setup, build, test |
-| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Semua environment variables |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel, Ollama, RPC, monitoring, rollback |
-| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Semua API endpoint |
-| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | Daftar jujur keterbatasan |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Riwayat perubahan fase 01-09 |
+| Dokumen                                                | Isi                                       |
+| ------------------------------------------------------ | ----------------------------------------- |
+| [docs/INSTALLATION.md](docs/INSTALLATION.md)           | Setup, build, test                        |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md)         | Semua environment variables               |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)               | Vercel, Ollama, RPC, monitoring, rollback |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md)         | Semua API endpoint                        |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | Daftar jujur keterbatasan                 |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md)                 | Riwayat perubahan fase 01-09              |
 
 ## Tech Stack
 

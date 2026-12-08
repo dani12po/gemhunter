@@ -56,4 +56,3 @@
 - `create-token/page.tsx` requires wallet-signing state; must not change UI/on-chain logic
 - Magic-bytes check must handle both Buffer and ArrayBuffer (Node vs edge)
 - zod already installed — no need to npm install
-

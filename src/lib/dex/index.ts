@@ -10,10 +10,7 @@ export const DEX_ADAPTERS = {
   raydium: raydiumAdapter,
 };
 
-export async function executeCreatePool(
-  dex: DexProvider,
-  config: PoolConfig
-): Promise<DexResult> {
+export async function executeCreatePool(dex: DexProvider, config: PoolConfig): Promise<DexResult> {
   const adapter = DEX_ADAPTERS[dex as keyof typeof DEX_ADAPTERS];
   if (!adapter) throw new Error(`DEX "${dex}" tidak didukung`);
   if (!adapter.isAvailable(config.network)) {
@@ -24,7 +21,7 @@ export async function executeCreatePool(
 
 export async function executeAddLiquidity(
   dex: DexProvider,
-  config: PoolConfig & { poolId: string }
+  config: PoolConfig & { poolId: string },
 ): Promise<DexResult> {
   const adapter = DEX_ADAPTERS[dex as keyof typeof DEX_ADAPTERS];
   if (!adapter) throw new Error(`DEX "${dex}" tidak didukung`);
@@ -33,7 +30,7 @@ export async function executeAddLiquidity(
 
 export async function executeRemoveLiquidity(
   dex: DexProvider,
-  config: PoolConfig & { poolId: string; lpAmount: string }
+  config: PoolConfig & { poolId: string; lpAmount: string },
 ): Promise<DexResult> {
   const adapter = DEX_ADAPTERS[dex as keyof typeof DEX_ADAPTERS];
   if (!adapter) throw new Error(`DEX "${dex}" tidak didukung`);
@@ -48,7 +45,10 @@ export async function executeRemoveLiquidity(
 // ---------------------------------------------------------------------------
 
 export class DataValidationError extends Error {
-  constructor(message: string, public readonly field?: string) {
+  constructor(
+    message: string,
+    public readonly field?: string,
+  ) {
     super(message);
     this.name = 'DataValidationError';
   }
@@ -134,9 +134,7 @@ export async function batchFetchPairs(
     if (signal.aborted) break;
 
     const batch = unique.slice(i, i + BATCH_SIZE);
-    const fetched = await Promise.all(
-      batch.map(addr => _fetchOnePair(addr, signal)),
-    );
+    const fetched = await Promise.all(batch.map((addr) => _fetchOnePair(addr, signal)));
 
     for (const snapshot of fetched) {
       if (snapshot) results.push(snapshot);
@@ -146,10 +144,7 @@ export async function batchFetchPairs(
   return results;
 }
 
-async function _fetchOnePair(
-  address: string,
-  signal: AbortSignal,
-): Promise<MarketSnapshot | null> {
+async function _fetchOnePair(address: string, signal: AbortSignal): Promise<MarketSnapshot | null> {
   const url = `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(address)}`;
   const MAX_RETRIES = 3;
 
@@ -161,7 +156,7 @@ async function _fetchOnePair(
 
       if (res.status === 429) {
         const wait = Math.pow(2, attempt) * 500;
-        await new Promise(resolve => setTimeout(resolve, wait));
+        await new Promise((resolve) => setTimeout(resolve, wait));
         continue;
       }
 
@@ -170,7 +165,7 @@ async function _fetchOnePair(
         return null;
       }
 
-      const json = await res.json() as any;
+      const json = (await res.json()) as any;
       const pairs: any[] = json.pairs ?? [];
       if (pairs.length === 0) return null;
 

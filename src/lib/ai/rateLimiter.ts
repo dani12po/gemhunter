@@ -22,7 +22,7 @@ const store = new Map<string, QuotaEntry>();
 function nextUtcMidnight(): number {
   const now = new Date();
   const midnight = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
   );
   return midnight.getTime();
 }
@@ -57,10 +57,7 @@ export interface QuotaResult {
 /**
  * Check whether the identifier is within quota WITHOUT consuming.
  */
-export function checkQuota(
-  context: AiRequestContext,
-  identifier: string
-): QuotaResult {
+export function checkQuota(context: AiRequestContext, identifier: string): QuotaResult {
   const plan = context.plan;
   const limit = DAILY_QUOTAS[plan];
   const entry = getOrCreate(identifier, plan);
@@ -75,10 +72,7 @@ export function checkQuota(
 /**
  * Consume one quota unit. Call only after checkQuota confirms allowed.
  */
-export function consumeQuota(
-  context: AiRequestContext,
-  identifier: string
-): void {
+export function consumeQuota(context: AiRequestContext, identifier: string): void {
   const plan = context.plan;
   const entry = getOrCreate(identifier, plan);
   entry.used += 1;

@@ -32,23 +32,23 @@ export class SubscriptionVerifierError extends Error {
 /** Raw deserialized subscription PDA account data (v1 schema).
  *  Exported for phase 05 (live on-chain deserialization). */
 export interface SubscriptionAccountData {
-  wallet:        string;   // base58 pubkey
-  plan:          SubscriptionPlan;
-  startTime:     number;   // Unix seconds
-  expiryTime:    number;   // Unix seconds; 0 = no expiry
-  paymentMint:   string;   // base58 pubkey
-  paymentAmount: bigint;   // USDC base units (6 decimals)
-  version:       number;   // must be 1
-  bump:          number;
+  wallet: string; // base58 pubkey
+  plan: SubscriptionPlan;
+  startTime: number; // Unix seconds
+  expiryTime: number; // Unix seconds; 0 = no expiry
+  paymentMint: string; // base58 pubkey
+  paymentAmount: bigint; // USDC base units (6 decimals)
+  version: number; // must be 1
+  bump: number;
 }
 
 // ─── Entitlement proof (wallet-bound, HMAC-signed, TTL 5 min) ─────────────────
 
 export interface EntitlementResult {
-  plan:       AiPlan;
-  expiryTs:   number; // Unix timestamp seconds
-  isActive:   boolean;
-  source:     'onchain' | 'fallback_free';
+  plan: AiPlan;
+  expiryTs: number; // Unix timestamp seconds
+  isActive: boolean;
+  source: 'onchain' | 'fallback_free';
   verifiedAt: number; // Unix timestamp seconds
 }
 
@@ -60,7 +60,12 @@ export interface VerifiedEntitlement extends EntitlementResult {
 const PROOF_TTL_SECONDS = 300; // 5 minutes
 const PROOF_AUDIENCE = 'gemhunter-mcp';
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const PLAN_ID_TO_AI_PLAN: Record<number, AiPlan> = { 0: 'free', 1: 'starter', 2: 'pro', 3: 'elite' };
+const PLAN_ID_TO_AI_PLAN: Record<number, AiPlan> = {
+  0: 'free',
+  1: 'starter',
+  2: 'pro',
+  3: 'elite',
+};
 
 /** Get HMAC secret — server-only, never NEXT_PUBLIC_ */
 function getSecret(): string {
@@ -89,15 +94,20 @@ export async function verifyEntitlement(
 
   try {
     const programIdStr =
-      process.env.MOCK_SUBSCRIPTION_PROGRAM_ID ??
-      'GemHunterSubXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
+      process.env.MOCK_SUBSCRIPTION_PROGRAM_ID ?? 'GemHunterSubXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
 
     // If placeholder, skip RPC and return fallback
     let programPubkey: PublicKey;
     try {
       programPubkey = new PublicKey(programIdStr);
     } catch {
-      return { plan: 'free', expiryTs: 0, isActive: true, source: 'fallback_free', verifiedAt: now };
+      return {
+        plan: 'free',
+        expiryTs: 0,
+        isActive: true,
+        source: 'fallback_free',
+        verifiedAt: now,
+      };
     }
 
     // A placeholder string that isn't a valid base58 pubkey will have been
@@ -105,7 +115,13 @@ export async function verifyEntitlement(
     // (the well-known sentinel), return fallback_free without RPC.
     const PLACEHOLDER = 'GemHunterSubXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
     if (programIdStr === PLACEHOLDER) {
-      return { plan: 'free', expiryTs: 0, isActive: true, source: 'fallback_free', verifiedAt: now };
+      return {
+        plan: 'free',
+        expiryTs: 0,
+        isActive: true,
+        source: 'fallback_free',
+        verifiedAt: now,
+      };
     }
 
     const walletPubkey = new PublicKey(walletAddress);
@@ -116,19 +132,37 @@ export async function verifyEntitlement(
 
     const accountInfo = await connection.getAccountInfo(pdaAddress);
     if (!accountInfo?.data) {
-      return { plan: 'free', expiryTs: 0, isActive: true, source: 'fallback_free', verifiedAt: now };
+      return {
+        plan: 'free',
+        expiryTs: 0,
+        isActive: true,
+        source: 'fallback_free',
+        verifiedAt: now,
+      };
     }
 
     // Verify account is owned by our program
     if (!accountInfo.owner.equals(programPubkey)) {
-      return { plan: 'free', expiryTs: 0, isActive: true, source: 'fallback_free', verifiedAt: now };
+      return {
+        plan: 'free',
+        expiryTs: 0,
+        isActive: true,
+        source: 'fallback_free',
+        verifiedAt: now,
+      };
     }
 
     // Minimum expected size: 8 (discriminator) + 32 + 1 + 8 + 8 + 32 + 8 + 8
     const MIN_SIZE = 8 + 32 + 1 + 8 + 8 + 32 + 8 + 8;
     const data = accountInfo.data;
     if (data.length < MIN_SIZE) {
-      return { plan: 'free', expiryTs: 0, isActive: true, source: 'fallback_free', verifiedAt: now };
+      return {
+        plan: 'free',
+        expiryTs: 0,
+        isActive: true,
+        source: 'fallback_free',
+        verifiedAt: now,
+      };
     }
 
     // Parse: skip 8-byte Anchor discriminator
@@ -152,7 +186,13 @@ export async function verifyEntitlement(
 
     // Validate paymentMint == USDC mint (for paid plans)
     if (planId > 0 && paymentMintPubkey.toBase58() !== USDC_MINT) {
-      return { plan: 'free', expiryTs: 0, isActive: true, source: 'fallback_free', verifiedAt: now };
+      return {
+        plan: 'free',
+        expiryTs: 0,
+        isActive: true,
+        source: 'fallback_free',
+        verifiedAt: now,
+      };
     }
 
     const isActive = planId === 0 ? true : expiryTs > now;
@@ -182,14 +222,14 @@ export function createEntitlementProof(result: EntitlementResult, sub: string): 
   const iat = Math.floor(Date.now() / 1000);
   const payload = JSON.stringify({
     sub,
-    aud:       PROOF_AUDIENCE,
-    plan:       result.plan,
-    expiryTs:   result.expiryTs,
-    isActive:   result.isActive,
-    source:     result.source,
+    aud: PROOF_AUDIENCE,
+    plan: result.plan,
+    expiryTs: result.expiryTs,
+    isActive: result.isActive,
+    source: result.source,
     verifiedAt: result.verifiedAt,
     iat,
-    exp:        iat + PROOF_TTL_SECONDS,
+    exp: iat + PROOF_TTL_SECONDS,
   });
   const encoded = Buffer.from(payload).toString('base64url');
   const sig = createHmac('sha256', secret).update(encoded).digest('base64url');
@@ -213,9 +253,10 @@ export function verifyProof(proof: string): VerifiedEntitlement | null {
       return null;
     }
 
-    const payload = JSON.parse(
-      Buffer.from(encoded, 'base64url').toString('utf-8'),
-    ) as Record<string, unknown>;
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf-8')) as Record<
+      string,
+      unknown
+    >;
 
     if (typeof payload.sub !== 'string' || !SOLANA_ADDRESS_RE.test(payload.sub)) return null;
     if (typeof payload.aud !== 'string' || !safeEqualStr(payload.aud, PROOF_AUDIENCE)) return null;
@@ -224,11 +265,11 @@ export function verifyProof(proof: string): VerifiedEntitlement | null {
     if (payload.exp <= now) return null;
 
     return {
-      sub:        payload.sub,
-      plan:       payload.plan as AiPlan,
-      expiryTs:   payload.expiryTs as number,
-      isActive:   payload.isActive as boolean,
-      source:     payload.source as 'onchain' | 'fallback_free',
+      sub: payload.sub,
+      plan: payload.plan as AiPlan,
+      expiryTs: payload.expiryTs as number,
+      isActive: payload.isActive as boolean,
+      source: payload.source as 'onchain' | 'fallback_free',
       verifiedAt: payload.verifiedAt as number,
     };
   } catch {
@@ -272,17 +313,13 @@ export class SubscriptionVerifier {
     this.cache = new Map();
     this.cacheTtlMs = opts?.cacheTtlMs ?? 60_000;
     this.rpcEndpoint =
-      opts?.rpcEndpoint ??
-      (process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com');
+      opts?.rpcEndpoint ?? (process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com');
     this.programId =
       opts?.programId ??
-      (process.env.SUBSCRIPTION_PROGRAM_ID ||
-        process.env.MOCK_SUBSCRIPTION_PROGRAM_ID ||
-        '');
+      (process.env.SUBSCRIPTION_PROGRAM_ID || process.env.MOCK_SUBSCRIPTION_PROGRAM_ID || '');
     this.verifierSecret = process.env.SUBSCRIPTION_VERIFIER_SECRET ?? '';
     this.mockMode =
-      Boolean(process.env.MOCK_SUBSCRIPTION_PROGRAM_ID) &&
-      process.env.NODE_ENV !== 'production';
+      Boolean(process.env.MOCK_SUBSCRIPTION_PROGRAM_ID) && process.env.NODE_ENV !== 'production';
   }
 
   async verify(wallet: string, chain: ChainId): Promise<SubscriptionEntitlement> {
@@ -404,12 +441,16 @@ export class SubscriptionVerifier {
       chain,
       plan,
       expiresAt,
-      verified:   true,
+      verified: true,
       verifiedAt: Date.now(),
     };
   }
 
-  private _parseAccountData(data: Uint8Array, wallet: string, chain: ChainId): SubscriptionEntitlement {
+  private _parseAccountData(
+    data: Uint8Array,
+    wallet: string,
+    chain: ChainId,
+  ): SubscriptionEntitlement {
     if (data.length < ACCOUNT_MIN_SIZE) {
       throw new SubscriptionVerifierError('Account data too short');
     }
@@ -445,9 +486,9 @@ export class SubscriptionVerifier {
       return {
         wallet,
         chain,
-        plan:       'free',
-        expiresAt:  0,
-        verified:   true,
+        plan: 'free',
+        expiresAt: 0,
+        verified: true,
         verifiedAt: now,
       };
     }
@@ -456,22 +497,18 @@ export class SubscriptionVerifier {
       wallet,
       chain,
       plan,
-      expiresAt:  expiryTimeSecs > 0 ? expiryTimeSecs * 1000 : 0,
-      verified:   true,
+      expiresAt: expiryTimeSecs > 0 ? expiryTimeSecs * 1000 : 0,
+      verified: true,
       verifiedAt: now,
     };
   }
 
-  private _fallbackFree(
-    wallet: string,
-    chain: ChainId,
-    verified = false,
-  ): SubscriptionEntitlement {
+  private _fallbackFree(wallet: string, chain: ChainId, verified = false): SubscriptionEntitlement {
     return {
       wallet,
       chain,
-      plan:       'free',
-      expiresAt:  0,
+      plan: 'free',
+      expiresAt: 0,
       verified,
       verifiedAt: Date.now(),
     };

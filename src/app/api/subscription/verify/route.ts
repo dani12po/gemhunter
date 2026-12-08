@@ -28,7 +28,7 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 // ─── In-memory cache: 60s TTL per wallet ─────────────────────────────────────
 
 interface CacheEntry {
-  result:   Awaited<ReturnType<typeof verifyEntitlement>>;
+  result: Awaited<ReturnType<typeof verifyEntitlement>>;
   cachedAt: number;
 }
 
@@ -62,7 +62,7 @@ function getClientIp(request: Request): string {
 // ─── Route handler ────────────────────────────────────────────────────────────
 
 const BASE_HEADERS = {
-  'Cache-Control':       'no-store',
+  'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'none'",
 };
 
@@ -71,7 +71,12 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   // Rate limit by IP
   const ip = getClientIp(request);
-  const rateCheck = checkRateLimit('subscription-verify-ip', ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS);
+  const rateCheck = checkRateLimit(
+    'subscription-verify-ip',
+    ip,
+    RATE_LIMIT_MAX,
+    RATE_LIMIT_WINDOW_MS,
+  );
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { error: 'rate_limit_exceeded', resetAt: rateCheck.resetAt },
@@ -94,10 +99,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   try {
     new PublicKey(wallet);
   } catch {
-    return NextResponse.json(
-      { error: 'Invalid wallet address' },
-      { status: 400, headers },
-    );
+    return NextResponse.json({ error: 'Invalid wallet address' }, { status: 400, headers });
   }
 
   // Check in-memory cache
@@ -105,10 +107,10 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (cached) {
     return NextResponse.json(
       {
-        plan:       cached.plan,
-        expiryTs:   cached.expiryTs,
-        isActive:   cached.isActive,
-        source:     cached.source,
+        plan: cached.plan,
+        expiryTs: cached.expiryTs,
+        isActive: cached.isActive,
+        source: cached.source,
       },
       { headers },
     );
@@ -124,10 +126,10 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   return NextResponse.json(
     {
-      plan:     result.plan,
+      plan: result.plan,
       expiryTs: result.expiryTs,
       isActive: result.isActive,
-      source:   result.source,
+      source: result.source,
     },
     { headers },
   );

@@ -16,17 +16,17 @@
 
 Each subscriber has one PDA. Seeds: `["subscription", wallet_pubkey_bytes]`.
 
-| Field | Type | Bytes | Notes |
-|---|---|---|---|
-| `wallet` | Pubkey | 32 | Subscriber wallet address |
-| `plan` | u8 | 1 | 0=free, 1=starter, 2=pro, 3=elite |
-| `start_time` | i64 | 8 | Unix seconds, when subscription started |
-| `expiry_time` | i64 | 8 | Unix seconds; 0 = no expiry (free tier) |
-| `payment_mint` | Pubkey | 32 | Must equal USDC mint |
-| `payment_amount` | u64 | 8 | Amount paid in USDC base units (6 decimals) |
-| `version` | u8 | 1 | Schema version; must be 1 for this spec |
-| `bump` | u8 | 1 | PDA bump seed |
-| **Total** | | **91 bytes** | Padded to 105 bytes for future fields |
+| Field            | Type   | Bytes        | Notes                                       |
+| ---------------- | ------ | ------------ | ------------------------------------------- |
+| `wallet`         | Pubkey | 32           | Subscriber wallet address                   |
+| `plan`           | u8     | 1            | 0=free, 1=starter, 2=pro, 3=elite           |
+| `start_time`     | i64    | 8            | Unix seconds, when subscription started     |
+| `expiry_time`    | i64    | 8            | Unix seconds; 0 = no expiry (free tier)     |
+| `payment_mint`   | Pubkey | 32           | Must equal USDC mint                        |
+| `payment_amount` | u64    | 8            | Amount paid in USDC base units (6 decimals) |
+| `version`        | u8     | 1            | Schema version; must be 1 for this spec     |
+| `bump`           | u8     | 1            | PDA bump seed                               |
+| **Total**        |        | **91 bytes** | Padded to 105 bytes for future fields       |
 
 **No personal data, no API secrets, no email addresses stored on-chain.**
 
@@ -41,11 +41,13 @@ Discriminator prefix (Anchor): 8 bytes prepended. Full account size with discrim
 User pays `expected_amount` USDC and the program writes the PDA.
 
 **Validation:**
+
 - `plan_id` must be 1, 2, or 3 (cannot subscribe to free via instruction)
 - `expected_amount` must equal the canonical price for `plan_id` (enforced on-chain)
 - `payment_mint` must equal USDC mint (`EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`)
 
 **Execution order (checks-effects-interactions):**
+
 1. Validate all inputs and account constraints
 2. Update PDA state (write `plan`, `start_time`, `expiry_time`, `payment_amount`)
 3. Execute SPL token `transfer_checked` from user to program vault
@@ -94,13 +96,13 @@ User may zero out their own PDA. No refund — on-chain payments are final. Opti
 
 ## 6. Upgrade / Downgrade / Expiry Policy
 
-| Scenario | Behavior |
-|---|---|
-| **Upgrade** | User calls `subscribe` with a higher `plan_id`. Expiry starts fresh from now (no prorating in v1). |
-| **Downgrade** | Not supported in v1. User must wait for current subscription to expire, then subscribe to lower plan. |
-| **Expiry** | Verifier checks `expiry_time < Date.now() / 1000`. Expired subscription is treated as free tier. |
-| **Wrong chain** | Verifier validates `chain === CHAIN_IDS.SOLANA_MAINNET`. All other chains rejected. |
-| **Failed transaction** | Program never writes PDA unless SPL `transfer_checked` succeeds. Partial execution reverts. |
+| Scenario                 | Behavior                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Upgrade**              | User calls `subscribe` with a higher `plan_id`. Expiry starts fresh from now (no prorating in v1).                                         |
+| **Downgrade**            | Not supported in v1. User must wait for current subscription to expire, then subscribe to lower plan.                                      |
+| **Expiry**               | Verifier checks `expiry_time < Date.now() / 1000`. Expired subscription is treated as free tier.                                           |
+| **Wrong chain**          | Verifier validates `chain === CHAIN_IDS.SOLANA_MAINNET`. All other chains rejected.                                                        |
+| **Failed transaction**   | Program never writes PDA unless SPL `transfer_checked` succeeds. Partial execution reverts.                                                |
 | **Wallet transfer/sale** | Entitlement follows the wallet. If a wallet is sold, the buyer inherits the remaining subscription. Disclosed to purchaser before signing. |
 
 ---
@@ -140,6 +142,7 @@ However, because Solana wallets (keypairs) can be sold or handed off, **effectiv
 5. Rate of expiry: current spec uses wall-clock time from server. Solana block time is used only for transaction finality, not subscription duration.
 
 **Pre-mainnet checklist:**
+
 - [ ] External security audit completed and all critical/high findings resolved
 - [ ] Testnet deployment and full test suite passing
 - [ ] Penetration test scoped to subscription program and verification API
@@ -160,6 +163,7 @@ No real Solana program is deployed in Phase 06. The verifier operates in mock mo
 - Real on-chain verification path uses `getAccountInfo` on the program address from `SUBSCRIPTION_PROGRAM_ID` env var.
 
 **Example `MOCK_WALLET_PLAN_MAP`:**
+
 ```json
 {
   "YourWalletAddress": "pro",
@@ -173,17 +177,17 @@ This mock path enables full end-to-end testing of the subscription UI, API route
 
 ## Plan ID Reference
 
-| Plan ID | Name | Price | Period |
-|---|---|---|---|
-| 0 | Free | $0 | Perpetual |
-| 1 | Starter | $4.99 USDC | 7 days |
-| 2 | Pro | $19.99 USDC | 30 days |
-| 3 | Elite | $99.00 USDC | 30 days |
+| Plan ID | Name    | Price       | Period    |
+| ------- | ------- | ----------- | --------- |
+| 0       | Free    | $0          | Perpetual |
+| 1       | Starter | $4.99 USDC  | 7 days    |
+| 2       | Pro     | $19.99 USDC | 30 days   |
+| 3       | Elite   | $99.00 USDC | 30 days   |
 
 ## USDC Amount Reference (6 decimals)
 
-| Plan | Price USD | USDC Base Units |
-|---|---|---|
-| Starter | $4.99 | 4_990_000 |
-| Pro | $19.99 | 19_990_000 |
-| Elite | $99.00 | 99_000_000 |
+| Plan    | Price USD | USDC Base Units |
+| ------- | --------- | --------------- |
+| Starter | $4.99     | 4_990_000       |
+| Pro     | $19.99    | 19_990_000      |
+| Elite   | $99.00    | 99_000_000      |

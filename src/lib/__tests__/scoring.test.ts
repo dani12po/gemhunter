@@ -56,9 +56,9 @@ describe('calculateOpportunityScore', () => {
       priceChange1h: 40,
       priceChange6h: 15,
       priceChange24h: 10,
-      ageHours: 0.5,      // < 1h → 15 pts
+      ageHours: 0.5, // < 1h → 15 pts
       txCount24h: 500,
-      buys24h: 380,       // 76% → 15 pts
+      buys24h: 380, // 76% → 15 pts
     });
 
     const result = calculateOpportunityScore(token);
@@ -110,12 +110,12 @@ describe('calculateOpportunityScore', () => {
   it('mid-tier token → score between 30 and 70', () => {
     const token = makeToken({
       liquidity: 25_000,
-      volume24h: 25_000,   // ratio 1 → 12 pts
+      volume24h: 25_000, // ratio 1 → 12 pts
       priceChange5m: 5,
       priceChange1h: 10,
-      ageHours: 8,         // < 12h → 6 pts
+      ageHours: 8, // < 12h → 6 pts
       txCount24h: 100,
-      buys24h: 55,         // 55% → 5 pts
+      buys24h: 55, // 55% → 5 pts
     });
 
     const result = calculateOpportunityScore(token);

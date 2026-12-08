@@ -9,50 +9,54 @@ Phase 05 adds a complete AI inference layer to GEM HUNTER with zero external AI 
 ## Architecture Decisions
 
 ### Zero external AI library policy
+
 No `@openai`, `@anthropic`, `langchain`, `cohere`, or any AI provider package was added. All network calls use the platform's built-in `fetch()`. This keeps the dependency tree clean and allows the application to run without any AI service if Ollama is not configured.
 
 ### Offline-first design
+
 The offline deterministic analyzer (`offlineAnalyzer.ts`) is not a stub — it generates human-readable prose from structured market and risk data. Users always get a response, even without Ollama.
 
 ### Proxy pattern for Ollama
+
 The browser never calls `localhost:11434` directly. The Next.js Route Handler (`/api/ai/inference`) is the only entry point to Ollama. This keeps the Ollama URL a server-only secret and prevents CORS issues.
 
 ### In-memory rate limiter
+
 The quota store uses a module-level `Map` with UTC midnight daily resets. This is intentionally simple for Phase 05. Phase 07 will migrate to a durable store via the MCP gateway.
 
 ---
 
 ## Files Created
 
-| File | Purpose |
-|---|---|
-| `src/lib/ai/types.ts` | Core type definitions (AiPlan, AiRequestContext, AiEvidence, AiResponse, AiCapabilities) |
-| `src/lib/ai/rateLimiter.ts` | In-memory per-identifier daily quota (free=3, starter=20, pro=100, elite=400) |
-| `src/lib/ai/promptBuilder.ts` | Prompt construction + InputSanitizer for injection prevention |
-| `src/lib/ai/offlineAnalyzer.ts` | Deterministic fallback analyzer (isModelGenerated: false) |
-| `src/lib/ai/inferenceClient.ts` | fetch()-based client for /api/ai/inference proxy |
-| `src/app/api/ai/inference/route.ts` | Ollama server proxy (GET health, POST generate) |
-| `src/app/api/ai/analyze/route.ts` | Main analysis endpoint with rate limiting, validation, fallback |
-| `src/app/ai-research/page.tsx` | Client UI: token input, analysis type, response display, status bar |
-| `src/lib/__tests__/ai.test.ts` | 14 unit tests across rateLimiter, InputSanitizer, offlineAnalyzer |
-| `docs/AI_ARCHITECTURE.md` | Full architecture document |
+| File                                | Purpose                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `src/lib/ai/types.ts`               | Core type definitions (AiPlan, AiRequestContext, AiEvidence, AiResponse, AiCapabilities) |
+| `src/lib/ai/rateLimiter.ts`         | In-memory per-identifier daily quota (free=3, starter=20, pro=100, elite=400)            |
+| `src/lib/ai/promptBuilder.ts`       | Prompt construction + InputSanitizer for injection prevention                            |
+| `src/lib/ai/offlineAnalyzer.ts`     | Deterministic fallback analyzer (isModelGenerated: false)                                |
+| `src/lib/ai/inferenceClient.ts`     | fetch()-based client for /api/ai/inference proxy                                         |
+| `src/app/api/ai/inference/route.ts` | Ollama server proxy (GET health, POST generate)                                          |
+| `src/app/api/ai/analyze/route.ts`   | Main analysis endpoint with rate limiting, validation, fallback                          |
+| `src/app/ai-research/page.tsx`      | Client UI: token input, analysis type, response display, status bar                      |
+| `src/lib/__tests__/ai.test.ts`      | 14 unit tests across rateLimiter, InputSanitizer, offlineAnalyzer                        |
+| `docs/AI_ARCHITECTURE.md`           | Full architecture document                                                               |
 
 ## Files Modified
 
-| File | Change |
-|---|---|
+| File                            | Change                       |
+| ------------------------------- | ---------------------------- |
 | `docs/IMPLEMENTATION_STATUS.md` | Phase 05 row updated to DONE |
 
 ---
 
 ## Model Cards
 
-| Model | License | Use |
-|---|---|---|
-| Llama 3.2 3B | [Meta Llama License](https://llama.meta.com/llama3_2/license/) | Default Ollama model; review commercial terms |
-| Mistral 7B Instruct v0.3 | Apache 2.0 | Alternative; permissive for commercial use |
-| Phi-3 Mini 4K | MIT (Microsoft) | Future browser local inference |
-| Qwen2 0.5B | Apache 2.0 | Future browser local inference |
+| Model                    | License                                                        | Use                                           |
+| ------------------------ | -------------------------------------------------------------- | --------------------------------------------- |
+| Llama 3.2 3B             | [Meta Llama License](https://llama.meta.com/llama3_2/license/) | Default Ollama model; review commercial terms |
+| Mistral 7B Instruct v0.3 | Apache 2.0                                                     | Alternative; permissive for commercial use    |
+| Phi-3 Mini 4K            | MIT (Microsoft)                                                | Future browser local inference                |
+| Qwen2 0.5B               | Apache 2.0                                                     | Future browser local inference                |
 
 ---
 

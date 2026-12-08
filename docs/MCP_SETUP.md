@@ -2,7 +2,7 @@
 
 GEM HUNTER exposes its data to external AI agents over the MCP (Model Context Protocol) gateway: plain HTTP/JSON, no `@modelcontextprotocol/sdk` required. Base: any client with `fetch()`.
 
-**Explicit boundary: an AI agent can never bypass wallet confirmation and can never spend funds autonomously.** The gateway only returns data and *prepared* (unsigned) transactions; signing and broadcasting happen exclusively in the user's wallet. No tool signs, sends, or approves anything.
+**Explicit boundary: an AI agent can never bypass wallet confirmation and can never spend funds autonomously.** The gateway only returns data and _prepared_ (unsigned) transactions; signing and broadcasting happen exclusively in the user's wallet. No tool signs, sends, or approves anything.
 
 ## Authentication
 

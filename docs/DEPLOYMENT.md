@@ -17,21 +17,23 @@ Production deployment on Vercel plus the self-hosted inference service. GEM HUNT
 
 The AI module requires an operator-controlled Ollama server reachable by the deployment. It is **not** provided by Vercel — run it on your own host (VPS/GPU box) and expose it privately.
 
-| Requirement | Spec |
-|---|---|
-| Model | `llama3.2:3b` (default; configurable via `OLLAMA_MODEL`) |
-| CPU-only host | 16 GB RAM, modern x86-64 |
-| GPU host (3B) | 4 GB VRAM |
-| GPU host (8B models) | 8 GB VRAM |
-| Latency budget | 2–15 s per request (30 s timeout in the proxy) |
+| Requirement          | Spec                                                     |
+| -------------------- | -------------------------------------------------------- |
+| Model                | `llama3.2:3b` (default; configurable via `OLLAMA_MODEL`) |
+| CPU-only host        | 16 GB RAM, modern x86-64                                 |
+| GPU host (3B)        | 4 GB VRAM                                                |
+| GPU host (8B models) | 8 GB VRAM                                                |
+| Latency budget       | 2–15 s per request (30 s timeout in the proxy)           |
 
 Setup:
+
 ```bash
 # on the inference host
 curl -fsSL https://ollama.com/install.sh | sh
 ollama pull llama3.2:3b
 ollama serve   # listens on :11434
 ```
+
 - Set `OLLAMA_BASE_URL` (e.g. `https://ollama.yourdomain.tld`) and `OLLAMA_MODEL` in the Vercel env.
 - Put Ollama behind TLS (reverse proxy) and restrict access to the Vercel egress IPs / an allowlist; do not expose it publicly.
 - Model licensing (Llama 3.2 vs Mistral 7B Apache-2.0): verify commercial terms before production — see [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md) section 7.
@@ -39,11 +41,11 @@ ollama serve   # listens on :11434
 
 ## 3. RPC provider configuration
 
-| Purpose | Variable | Recommendation |
-|---|---|---|
-| Wallet/RPC (browser) | `NEXT_PUBLIC_RPC_URL` (+ `NEXT_PUBLIC_MAINNET_RPC_URL` for `getRpcEndpoint`) | Helius / Alchemy / QuickNode paid tier; public endpoints have no SLA and log a warning |
-| Devnet | `NEXT_PUBLIC_DEVNET_RPC_URL` | Helius devnet or public devnet |
-| Subscription verification (server) | `SOLANA_RPC_URL` | Same provider, server-side |
+| Purpose                            | Variable                                                                     | Recommendation                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Wallet/RPC (browser)               | `NEXT_PUBLIC_RPC_URL` (+ `NEXT_PUBLIC_MAINNET_RPC_URL` for `getRpcEndpoint`) | Helius / Alchemy / QuickNode paid tier; public endpoints have no SLA and log a warning |
+| Devnet                             | `NEXT_PUBLIC_DEVNET_RPC_URL`                                                 | Helius devnet or public devnet                                                         |
+| Subscription verification (server) | `SOLANA_RPC_URL`                                                             | Same provider, server-side                                                             |
 
 Vercel serverless functions need egress to `api.jup.ag`, `api.dexscreener.com`, `api.pinata.cloud`, your RPC endpoint, and the Ollama host.
 
@@ -64,13 +66,13 @@ Vercel serverless functions need egress to `api.jup.ag`, `api.dexscreener.com`, 
 
 There is no user database (ADR-001). The on-chain subscription state is the source of truth for entitlements; token balances live on-chain. What must be backed up:
 
-| Asset | Where | Backup |
-|---|---|---|
-| Environment variables | Vercel dashboard | Export values to the operator's secret manager (1Password/Vault) — values are NOT recoverable from Vercel after removal |
-| `vercel.json`, CSP/headers | git repo | git history is the backup |
-| Fee wallet keypair | operator custody | cold storage / multisig — loss is unrecoverable |
-| Ollama config (model tags) | inference host | `ollama list` snapshot in runbook |
-| Chain/RPC dependencies | provider accounts | provider-side; document account IDs and contacts |
+| Asset                      | Where             | Backup                                                                                                                  |
+| -------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Environment variables      | Vercel dashboard  | Export values to the operator's secret manager (1Password/Vault) — values are NOT recoverable from Vercel after removal |
+| `vercel.json`, CSP/headers | git repo          | git history is the backup                                                                                               |
+| Fee wallet keypair         | operator custody  | cold storage / multisig — loss is unrecoverable                                                                         |
+| Ollama config (model tags) | inference host    | `ollama list` snapshot in runbook                                                                                       |
+| Chain/RPC dependencies     | provider accounts | provider-side; document account IDs and contacts                                                                        |
 
 ## 7. Rollback
 

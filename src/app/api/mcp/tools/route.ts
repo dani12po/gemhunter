@@ -12,7 +12,7 @@ import { MCP_CATALOGUE } from '../../../../lib/mcp/catalogue';
 export const dynamic = 'force-dynamic';
 
 export async function GET(): Promise<NextResponse> {
-  const tools = MCP_CATALOGUE.map(t => ({
+  const tools = MCP_CATALOGUE.map((t) => ({
     name: t.name,
     description: t.description,
     riskClass: t.riskClass,

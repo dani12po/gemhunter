@@ -12,9 +12,9 @@ function formatTimeAgo(ts: Date | number): string {
   const now = Date.now();
   const time = typeof ts === 'number' ? ts : ts.getTime();
   const diffSec = Math.floor((now - time) / 1000);
-  if (diffSec < 60)  return `Updated ${diffSec}s ago`;
+  if (diffSec < 60) return `Updated ${diffSec}s ago`;
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60)  return `Updated ${diffMin}m ago`;
+  if (diffMin < 60) return `Updated ${diffMin}m ago`;
   const diffHr = Math.floor(diffMin / 60);
   return `Updated ${diffHr}h ago`;
 }
@@ -26,7 +26,9 @@ export const StaleDataBadge: React.FC<StaleDataBadgeProps> = ({
 }) => {
   if (isUpdating) {
     return (
-      <span className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-amber animate-pulse ${className}`}>
+      <span
+        className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-amber animate-pulse ${className}`}
+      >
         <span className="inline-block w-1.5 h-1.5 rounded-full bg-gem-amber" />
         Updating...
       </span>
@@ -43,7 +45,9 @@ export const StaleDataBadge: React.FC<StaleDataBadgeProps> = ({
 
   if (isStale) {
     return (
-      <span className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-amber ${className}`}>
+      <span
+        className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-amber ${className}`}
+      >
         <span>⚠</span>
         {formatTimeAgo(timestamp)} (stale)
       </span>
@@ -52,7 +56,9 @@ export const StaleDataBadge: React.FC<StaleDataBadgeProps> = ({
 
   if (isFresh) {
     return (
-      <span className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-green ${className}`}>
+      <span
+        className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-green ${className}`}
+      >
         <span>●</span>
         {formatTimeAgo(timestamp)}
       </span>

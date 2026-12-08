@@ -45,17 +45,18 @@ Historical detail of the Phase 02 fixes is preserved in git history; the authori
 
 ## Open tasks (future phases)
 
-| Task | Phase | Description |
-|------|-------|-------------|
-| Next.js major upgrade (React 19) | 09 | Clears SEC-23 (critical CVE range <=15.5.28) |
-| spl-token / web3.js major upgrades | 09 | Clears SEC-24 and the @solana/web3.js moderate chain |
-| raydium-sdk-v2 stable release adoption | 09 | Clears SEC-26 |
-| Nonce-based CSP (drop unsafe-inline/eval) | 09/10 | Hardening, not a blocker |
-| CSV export escaping, Solscan cluster param, console cleanup | 09 | SEC-11, SEC-14, SEC-19 |
+| Task                                                        | Phase | Description                                          |
+| ----------------------------------------------------------- | ----- | ---------------------------------------------------- |
+| Next.js major upgrade (React 19)                            | 09    | Clears SEC-23 (critical CVE range <=15.5.28)         |
+| spl-token / web3.js major upgrades                          | 09    | Clears SEC-24 and the @solana/web3.js moderate chain |
+| raydium-sdk-v2 stable release adoption                      | 09    | Clears SEC-26                                        |
+| Nonce-based CSP (drop unsafe-inline/eval)                   | 09/10 | Hardening, not a blocker                             |
+| CSV export escaping, Solscan cluster param, console cleanup | 09    | SEC-11, SEC-14, SEC-19                               |
 
 ---
 
 ## Related ADRs
+
 - ADR-001: no database (reduces attack surface)
 - ADR-005: subscription contract (on-chain verification)
 - ADR-006: MCP auth (HMAC-proof-based access control)

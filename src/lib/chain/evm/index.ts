@@ -1,7 +1,15 @@
 import type { IChainAdapter } from '../adapter';
 import type {
-  ChainId, AssetId, TokenMetadata, PairInfo, MarketSnapshot,
-  WalletActivity, RiskReport, SwapQuote, TransactionPreview, CapabilityMap,
+  ChainId,
+  AssetId,
+  TokenMetadata,
+  PairInfo,
+  MarketSnapshot,
+  WalletActivity,
+  RiskReport,
+  SwapQuote,
+  TransactionPreview,
+  CapabilityMap,
 } from '../types';
 
 export class UnsupportedCapabilityError extends Error {
@@ -26,15 +34,15 @@ export class EvmAdapter implements IChainAdapter {
 
   getCapabilities(): CapabilityMap {
     return {
-      getNativeBalance:    false,
-      getTokenBalances:    false,
-      getTokenMetadata:    false,
-      discoverPairs:       false,
-      getMarketData:       false,
-      getTransaction:      false,
+      getNativeBalance: false,
+      getTokenBalances: false,
+      getTokenMetadata: false,
+      discoverPairs: false,
+      getMarketData: false,
+      getTransaction: false,
       simulateTransaction: false,
-      buildSwap:           false,
-      getRiskData:         false,
+      buildSwap: false,
+      getRiskData: false,
     };
   }
 
@@ -44,7 +52,9 @@ export class EvmAdapter implements IChainAdapter {
   }
 
   // TODO Phase 05: use viem multicall with ERC20 balanceOf
-  async getTokenBalances(_wallet: string): Promise<Array<{ asset: AssetId; amountRaw: string; decimals: number }>> {
+  async getTokenBalances(
+    _wallet: string,
+  ): Promise<Array<{ asset: AssetId; amountRaw: string; decimals: number }>> {
     throw new UnsupportedCapabilityError('EVM adapter not yet implemented — planned in next phase');
   }
 
@@ -54,7 +64,10 @@ export class EvmAdapter implements IChainAdapter {
   }
 
   // TODO Phase 05: DexScreener API filtered by EVM chainId
-  async discoverPairs(_options?: { minLiquidityUsd?: number; limit?: number }): Promise<PairInfo[]> {
+  async discoverPairs(_options?: {
+    minLiquidityUsd?: number;
+    limit?: number;
+  }): Promise<PairInfo[]> {
     throw new UnsupportedCapabilityError('EVM adapter not yet implemented — planned in next phase');
   }
 

@@ -13,84 +13,54 @@
       ],
       "effects": [],
       "range": "*",
-      "nodes": [
-        "node_modules/@metaplex-foundation/umi-bundle-defaults"
-      ],
+      "nodes": ["node_modules/@metaplex-foundation/umi-bundle-defaults"],
       "fixAvailable": false
     },
     "@metaplex-foundation/umi-eddsa-web3js": {
       "name": "@metaplex-foundation/umi-eddsa-web3js",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@metaplex-foundation/umi-web3js-adapters",
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@metaplex-foundation/umi-bundle-defaults"
-      ],
+      "via": ["@metaplex-foundation/umi-web3js-adapters", "@solana/web3.js"],
+      "effects": ["@metaplex-foundation/umi-bundle-defaults"],
       "range": "*",
-      "nodes": [
-        "node_modules/@metaplex-foundation/umi-eddsa-web3js"
-      ],
+      "nodes": ["node_modules/@metaplex-foundation/umi-eddsa-web3js"],
       "fixAvailable": false
     },
     "@metaplex-foundation/umi-rpc-web3js": {
       "name": "@metaplex-foundation/umi-rpc-web3js",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@metaplex-foundation/umi-web3js-adapters",
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@metaplex-foundation/umi-bundle-defaults"
-      ],
+      "via": ["@metaplex-foundation/umi-web3js-adapters", "@solana/web3.js"],
+      "effects": ["@metaplex-foundation/umi-bundle-defaults"],
       "range": "*",
-      "nodes": [
-        "node_modules/@metaplex-foundation/umi-rpc-web3js"
-      ],
+      "nodes": ["node_modules/@metaplex-foundation/umi-rpc-web3js"],
       "fixAvailable": false
     },
     "@metaplex-foundation/umi-signer-wallet-adapters": {
       "name": "@metaplex-foundation/umi-signer-wallet-adapters",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "@metaplex-foundation/umi-web3js-adapters",
-        "@solana/web3.js"
-      ],
+      "via": ["@metaplex-foundation/umi-web3js-adapters", "@solana/web3.js"],
       "effects": [],
       "range": "*",
-      "nodes": [
-        "node_modules/@metaplex-foundation/umi-signer-wallet-adapters"
-      ],
+      "nodes": ["node_modules/@metaplex-foundation/umi-signer-wallet-adapters"],
       "fixAvailable": false
     },
     "@metaplex-foundation/umi-transaction-factory-web3js": {
       "name": "@metaplex-foundation/umi-transaction-factory-web3js",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@metaplex-foundation/umi-web3js-adapters",
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@metaplex-foundation/umi-bundle-defaults"
-      ],
+      "via": ["@metaplex-foundation/umi-web3js-adapters", "@solana/web3.js"],
+      "effects": ["@metaplex-foundation/umi-bundle-defaults"],
       "range": "*",
-      "nodes": [
-        "node_modules/@metaplex-foundation/umi-transaction-factory-web3js"
-      ],
+      "nodes": ["node_modules/@metaplex-foundation/umi-transaction-factory-web3js"],
       "fixAvailable": false
     },
     "@metaplex-foundation/umi-web3js-adapters": {
       "name": "@metaplex-foundation/umi-web3js-adapters",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "@solana/web3.js"
-      ],
+      "via": ["@solana/web3.js"],
       "effects": [
         "@metaplex-foundation/umi-eddsa-web3js",
         "@metaplex-foundation/umi-rpc-web3js",
@@ -98,24 +68,17 @@
         "@metaplex-foundation/umi-transaction-factory-web3js"
       ],
       "range": "*",
-      "nodes": [
-        "node_modules/@metaplex-foundation/umi-web3js-adapters"
-      ],
+      "nodes": ["node_modules/@metaplex-foundation/umi-web3js-adapters"],
       "fixAvailable": false
     },
     "@raydium-io/raydium-sdk-v2": {
       "name": "@raydium-io/raydium-sdk-v2",
       "severity": "high",
       "isDirect": true,
-      "via": [
-        "@solana/spl-token",
-        "@solana/web3.js"
-      ],
+      "via": ["@solana/spl-token", "@solana/web3.js"],
       "effects": [],
       "range": "*",
-      "nodes": [
-        "node_modules/@raydium-io/raydium-sdk-v2"
-      ],
+      "nodes": ["node_modules/@raydium-io/raydium-sdk-v2"],
       "fixAvailable": {
         "isSemVerMajor": true
       }
@@ -124,16 +87,10 @@
       "name": "@solana-mobile/mobile-wallet-adapter-protocol-web3js",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@solana-mobile/wallet-adapter-mobile"
-      ],
+      "via": ["@solana/web3.js"],
+      "effects": ["@solana-mobile/wallet-adapter-mobile"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana-mobile/mobile-wallet-adapter-protocol-web3js"
-      ],
+      "nodes": ["node_modules/@solana-mobile/mobile-wallet-adapter-protocol-web3js"],
       "fixAvailable": false
     },
     "@solana-mobile/wallet-adapter-mobile": {
@@ -145,30 +102,19 @@
         "@solana/wallet-adapter-base",
         "@solana/web3.js"
       ],
-      "effects": [
-        "@solana/wallet-adapter-react"
-      ],
+      "effects": ["@solana/wallet-adapter-react"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana-mobile/wallet-adapter-mobile"
-      ],
+      "nodes": ["node_modules/@solana-mobile/wallet-adapter-mobile"],
       "fixAvailable": false
     },
     "@solana/buffer-layout-utils": {
       "name": "@solana/buffer-layout-utils",
       "severity": "high",
       "isDirect": false,
-      "via": [
-        "@solana/web3.js",
-        "bigint-buffer"
-      ],
-      "effects": [
-        "@solana/spl-token"
-      ],
+      "via": ["@solana/web3.js", "bigint-buffer"],
+      "effects": ["@solana/spl-token"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/buffer-layout-utils"
-      ],
+      "nodes": ["node_modules/@solana/buffer-layout-utils"],
       "fixAvailable": {
         "name": "@solana/spl-token",
         "version": "0.1.8",
@@ -185,13 +131,9 @@
         "@solana/spl-token-metadata",
         "@solana/web3.js"
       ],
-      "effects": [
-        "@raydium-io/raydium-sdk-v2"
-      ],
+      "effects": ["@raydium-io/raydium-sdk-v2"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/spl-token"
-      ],
+      "nodes": ["node_modules/@solana/spl-token"],
       "fixAvailable": {
         "name": "@solana/spl-token",
         "version": "0.1.8",
@@ -202,16 +144,10 @@
       "name": "@solana/spl-token-group",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@solana/spl-token"
-      ],
+      "via": ["@solana/web3.js"],
+      "effects": ["@solana/spl-token"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/spl-token-group"
-      ],
+      "nodes": ["node_modules/@solana/spl-token-group"],
       "fixAvailable": {
         "name": "@solana/spl-token",
         "version": "0.1.8",
@@ -222,16 +158,10 @@
       "name": "@solana/spl-token-metadata",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@solana/spl-token"
-      ],
+      "via": ["@solana/web3.js"],
+      "effects": ["@solana/spl-token"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/spl-token-metadata"
-      ],
+      "nodes": ["node_modules/@solana/spl-token-metadata"],
       "fixAvailable": {
         "name": "@solana/spl-token",
         "version": "0.1.8",
@@ -242,9 +172,7 @@
       "name": "@solana/wallet-adapter-base",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "@solana/web3.js"
-      ],
+      "via": ["@solana/web3.js"],
       "effects": [
         "@solana-mobile/wallet-adapter-mobile",
         "@solana/wallet-adapter-phantom",
@@ -255,41 +183,27 @@
         "@solana/wallet-standard-wallet-adapter-react"
       ],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/wallet-adapter-base"
-      ],
+      "nodes": ["node_modules/@solana/wallet-adapter-base"],
       "fixAvailable": false
     },
     "@solana/wallet-adapter-base-ui": {
       "name": "@solana/wallet-adapter-base-ui",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@solana/wallet-adapter-react",
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@solana/wallet-adapter-react-ui"
-      ],
+      "via": ["@solana/wallet-adapter-react", "@solana/web3.js"],
+      "effects": ["@solana/wallet-adapter-react-ui"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/wallet-adapter-base-ui"
-      ],
+      "nodes": ["node_modules/@solana/wallet-adapter-base-ui"],
       "fixAvailable": false
     },
     "@solana/wallet-adapter-phantom": {
       "name": "@solana/wallet-adapter-phantom",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "@solana/wallet-adapter-base",
-        "@solana/web3.js"
-      ],
+      "via": ["@solana/wallet-adapter-base", "@solana/web3.js"],
       "effects": [],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/wallet-adapter-phantom"
-      ],
+      "nodes": ["node_modules/@solana/wallet-adapter-phantom"],
       "fixAvailable": false
     },
     "@solana/wallet-adapter-react": {
@@ -302,14 +216,9 @@
         "@solana/wallet-standard-wallet-adapter-react",
         "@solana/web3.js"
       ],
-      "effects": [
-        "@solana/wallet-adapter-base-ui",
-        "@solana/wallet-adapter-react-ui"
-      ],
+      "effects": ["@solana/wallet-adapter-base-ui", "@solana/wallet-adapter-react-ui"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/wallet-adapter-react"
-      ],
+      "nodes": ["node_modules/@solana/wallet-adapter-react"],
       "fixAvailable": false
     },
     "@solana/wallet-adapter-react-ui": {
@@ -324,25 +233,17 @@
       ],
       "effects": [],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/wallet-adapter-react-ui"
-      ],
+      "nodes": ["node_modules/@solana/wallet-adapter-react-ui"],
       "fixAvailable": false
     },
     "@solana/wallet-adapter-solflare": {
       "name": "@solana/wallet-adapter-solflare",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "@solana/wallet-adapter-base",
-        "@solana/web3.js",
-        "@solflare-wallet/sdk"
-      ],
+      "via": ["@solana/wallet-adapter-base", "@solana/web3.js", "@solflare-wallet/sdk"],
       "effects": [],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/wallet-adapter-solflare"
-      ],
+      "nodes": ["node_modules/@solana/wallet-adapter-solflare"],
       "fixAvailable": {
         "name": "@solana/wallet-adapter-solflare",
         "version": "0.6.3",
@@ -353,13 +254,8 @@
       "name": "@solana/wallet-standard-wallet-adapter-base",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@solana/wallet-adapter-base",
-        "@solana/web3.js"
-      ],
-      "effects": [
-        "@solana/wallet-standard-wallet-adapter-react"
-      ],
+      "via": ["@solana/wallet-adapter-base", "@solana/web3.js"],
+      "effects": ["@solana/wallet-standard-wallet-adapter-react"],
       "range": "*",
       "nodes": [
         "node_modules/@solana/wallet-standard-wallet-adapter-react/node_modules/@solana/wallet-standard-wallet-adapter-base"
@@ -370,26 +266,17 @@
       "name": "@solana/wallet-standard-wallet-adapter-react",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "@solana/wallet-adapter-base",
-        "@solana/wallet-standard-wallet-adapter-base"
-      ],
-      "effects": [
-        "@solana/wallet-adapter-react"
-      ],
+      "via": ["@solana/wallet-adapter-base", "@solana/wallet-standard-wallet-adapter-base"],
+      "effects": ["@solana/wallet-adapter-react"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solana/wallet-standard-wallet-adapter-react"
-      ],
+      "nodes": ["node_modules/@solana/wallet-standard-wallet-adapter-react"],
       "fixAvailable": false
     },
     "@solana/web3.js": {
       "name": "@solana/web3.js",
       "severity": "moderate",
       "isDirect": true,
-      "via": [
-        "jayson"
-      ],
+      "via": ["jayson"],
       "effects": [
         "@metaplex-foundation/umi-bundle-defaults",
         "@metaplex-foundation/umi-eddsa-web3js",
@@ -413,25 +300,17 @@
         "@solana/wallet-standard-wallet-adapter-base"
       ],
       "range": "<=0.0.0-pr-29130 || 0.0.4 - 1.99.0",
-      "nodes": [
-        "node_modules/@solana/web3.js"
-      ],
+      "nodes": ["node_modules/@solana/web3.js"],
       "fixAvailable": false
     },
     "@solflare-wallet/sdk": {
       "name": "@solflare-wallet/sdk",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "uuid"
-      ],
-      "effects": [
-        "@solana/wallet-adapter-solflare"
-      ],
+      "via": ["uuid"],
+      "effects": ["@solana/wallet-adapter-solflare"],
       "range": "*",
-      "nodes": [
-        "node_modules/@solflare-wallet/sdk"
-      ],
+      "nodes": ["node_modules/@solflare-wallet/sdk"],
       "fixAvailable": {
         "name": "@solana/wallet-adapter-solflare",
         "version": "0.6.3",
@@ -450,9 +329,7 @@
           "title": "bigint-buffer Vulnerable to Buffer Overflow via toBigIntLE() Function",
           "url": "https://github.com/advisories/GHSA-3gc7-fjrx-p6mg",
           "severity": "high",
-          "cwe": [
-            "CWE-120"
-          ],
+          "cwe": ["CWE-120"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -460,13 +337,9 @@
           "range": "<=1.1.5"
         }
       ],
-      "effects": [
-        "@solana/buffer-layout-utils"
-      ],
+      "effects": ["@solana/buffer-layout-utils"],
       "range": "*",
-      "nodes": [
-        "node_modules/bigint-buffer"
-      ],
+      "nodes": ["node_modules/bigint-buffer"],
       "fixAvailable": {
         "name": "@solana/spl-token",
         "version": "0.1.8",
@@ -477,17 +350,10 @@
       "name": "jayson",
       "severity": "moderate",
       "isDirect": false,
-      "via": [
-        "stream-json",
-        "uuid"
-      ],
-      "effects": [
-        "@solana/web3.js"
-      ],
+      "via": ["stream-json", "uuid"],
+      "effects": ["@solana/web3.js"],
       "range": "2.0.6 - 4.3.0",
-      "nodes": [
-        "node_modules/jayson"
-      ],
+      "nodes": ["node_modules/jayson"],
       "fixAvailable": false
     },
     "next": {
@@ -502,10 +368,7 @@
           "title": "Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration",
           "url": "https://github.com/advisories/GHSA-9g9p-9gw9-jx7f",
           "severity": "moderate",
-          "cwe": [
-            "CWE-400",
-            "CWE-770"
-          ],
+          "cwe": ["CWE-400", "CWE-770"],
           "cvss": {
             "score": 5.9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -519,10 +382,7 @@
           "title": "Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components",
           "url": "https://github.com/advisories/GHSA-h25m-26qc-wcjf",
           "severity": "high",
-          "cwe": [
-            "CWE-400",
-            "CWE-502"
-          ],
+          "cwe": ["CWE-400", "CWE-502"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -536,9 +396,7 @@
           "title": "Next.js: HTTP request smuggling in rewrites",
           "url": "https://github.com/advisories/GHSA-ggv3-7p47-pfv8",
           "severity": "moderate",
-          "cwe": [
-            "CWE-444"
-          ],
+          "cwe": ["CWE-444"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -552,9 +410,7 @@
           "title": "Next.js: Unbounded next/image disk cache growth can exhaust storage",
           "url": "https://github.com/advisories/GHSA-3x4c-7xq6-9pq8",
           "severity": "moderate",
-          "cwe": [
-            "CWE-400"
-          ],
+          "cwe": ["CWE-400"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -568,9 +424,7 @@
           "title": "Next.js has a Denial of Service with Server Components",
           "url": "https://github.com/advisories/GHSA-q4gf-8mx6-v5v3",
           "severity": "high",
-          "cwe": [
-            "CWE-770"
-          ],
+          "cwe": ["CWE-770"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -584,9 +438,7 @@
           "title": "Next.js Vulnerable to Denial of Service with Server Components",
           "url": "https://github.com/advisories/GHSA-8h8q-6873-q5fj",
           "severity": "high",
-          "cwe": [
-            "CWE-770"
-          ],
+          "cwe": ["CWE-770"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -600,9 +452,7 @@
           "title": "Next.js's Middleware / Proxy redirects can be cache-poisoned",
           "url": "https://github.com/advisories/GHSA-3g8h-86w9-wvmq",
           "severity": "low",
-          "cwe": [
-            "CWE-349"
-          ],
+          "cwe": ["CWE-349"],
           "cvss": {
             "score": 3.7,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
@@ -616,9 +466,7 @@
           "title": "Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces",
           "url": "https://github.com/advisories/GHSA-ffhc-5mcf-pf4q",
           "severity": "moderate",
-          "cwe": [
-            "CWE-79"
-          ],
+          "cwe": ["CWE-79"],
           "cvss": {
             "score": 4.7,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N"
@@ -632,9 +480,7 @@
           "title": "Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting",
           "url": "https://github.com/advisories/GHSA-vfv6-92ff-j949",
           "severity": "low",
-          "cwe": [
-            "CWE-328"
-          ],
+          "cwe": ["CWE-328"],
           "cvss": {
             "score": 3.7,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
@@ -648,9 +494,7 @@
           "title": "Next.js has cross-site scripting in beforeInteractive scripts with untrusted input",
           "url": "https://github.com/advisories/GHSA-gx5p-jg67-6x7h",
           "severity": "moderate",
-          "cwe": [
-            "CWE-79"
-          ],
+          "cwe": ["CWE-79"],
           "cvss": {
             "score": 6.1,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
@@ -664,9 +508,7 @@
           "title": "Next.js has a Denial of Service in the Image Optimization API",
           "url": "https://github.com/advisories/GHSA-h64f-5h5j-jqjh",
           "severity": "moderate",
-          "cwe": [
-            "CWE-770"
-          ],
+          "cwe": ["CWE-770"],
           "cvss": {
             "score": 5.9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -680,9 +522,7 @@
           "title": "Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades",
           "url": "https://github.com/advisories/GHSA-c4j6-fc7j-m34r",
           "severity": "high",
-          "cwe": [
-            "CWE-918"
-          ],
+          "cwe": ["CWE-918"],
           "cvss": {
             "score": 8.6,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:N/A:N"
@@ -696,9 +536,7 @@
           "title": "Next.js vulnerable to cache poisoning in React Server Component responses",
           "url": "https://github.com/advisories/GHSA-wfc6-r584-vfw7",
           "severity": "moderate",
-          "cwe": [
-            "CWE-436"
-          ],
+          "cwe": ["CWE-436"],
           "cvss": {
             "score": 5.4,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:N/I:L/A:L"
@@ -712,9 +550,7 @@
           "title": "Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n",
           "url": "https://github.com/advisories/GHSA-36qx-fr4f-26g5",
           "severity": "high",
-          "cwe": [
-            "CWE-863"
-          ],
+          "cwe": ["CWE-863"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
@@ -728,9 +564,7 @@
           "title": "Next.js: Denial of Service in App Router using Server Actions",
           "url": "https://github.com/advisories/GHSA-m99w-x7hq-7vfj",
           "severity": "high",
-          "cwe": [
-            "CWE-834"
-          ],
+          "cwe": ["CWE-834"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -744,9 +578,7 @@
           "title": "Next.js: Server-Side Request Forgery in Server Actions on custom servers",
           "url": "https://github.com/advisories/GHSA-89xv-2m56-2m9x",
           "severity": "high",
-          "cwe": [
-            "CWE-918"
-          ],
+          "cwe": ["CWE-918"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -760,9 +592,7 @@
           "title": "Next.js: Cache confusion of response bodies for requests with bodies",
           "url": "https://github.com/advisories/GHSA-68g3-v927-f742",
           "severity": "moderate",
-          "cwe": [
-            "CWE-524"
-          ],
+          "cwe": ["CWE-524"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -776,9 +606,7 @@
           "title": "Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences",
           "url": "https://github.com/advisories/GHSA-4633-3j49-mh5q",
           "severity": "moderate",
-          "cwe": [
-            "CWE-116"
-          ],
+          "cwe": ["CWE-116"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -792,9 +620,7 @@
           "title": "Next.js: Unbounded Server Action payload in Edge runtime",
           "url": "https://github.com/advisories/GHSA-4c39-4ccg-62r3",
           "severity": "moderate",
-          "cwe": [
-            "CWE-770"
-          ],
+          "cwe": ["CWE-770"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -808,9 +634,7 @@
           "title": "Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname",
           "url": "https://github.com/advisories/GHSA-p9j2-gv94-2wf4",
           "severity": "high",
-          "cwe": [
-            "CWE-918"
-          ],
+          "cwe": ["CWE-918"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -824,9 +648,7 @@
           "title": "Next.js: Unauthenticated disclosure of internal Server Function endpoints",
           "url": "https://github.com/advisories/GHSA-955p-x3mx-jcvp",
           "severity": "moderate",
-          "cwe": [
-            "CWE-201"
-          ],
+          "cwe": ["CWE-201"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -840,9 +662,7 @@
           "title": "Next.js: Unauthenticated Remote Code Execution on windows-hosted servers",
           "url": "https://github.com/advisories/GHSA-p293-qw3h-jr36",
           "severity": "critical",
-          "cwe": [
-            "CWE-22"
-          ],
+          "cwe": ["CWE-22"],
           "cvss": {
             "score": 9,
             "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H"
@@ -856,9 +676,7 @@
           "title": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used",
           "url": "https://github.com/advisories/GHSA-2xp9-vwfh-vxw4",
           "severity": "critical",
-          "cwe": [
-            "CWE-1395"
-          ],
+          "cwe": ["CWE-1395"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -872,9 +690,7 @@
           "title": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used",
           "url": "https://github.com/advisories/GHSA-2464-fhr4-w9xw",
           "severity": "critical",
-          "cwe": [
-            "CWE-1395"
-          ],
+          "cwe": ["CWE-1395"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -888,9 +704,7 @@
           "title": "Next.js: Denial of Service in App Router using Server Actions",
           "url": "https://github.com/advisories/GHSA-p3m5-59mp-jv5r",
           "severity": "high",
-          "cwe": [
-            "CWE-770"
-          ],
+          "cwe": ["CWE-770"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -904,9 +718,7 @@
           "title": "Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses",
           "url": "https://github.com/advisories/GHSA-pc58-hwjq-p385",
           "severity": "moderate",
-          "cwe": [
-            "CWE-444"
-          ],
+          "cwe": ["CWE-444"],
           "cvss": {
             "score": 0,
             "vectorString": null
@@ -916,9 +728,7 @@
       ],
       "effects": [],
       "range": "<=15.5.28",
-      "nodes": [
-        "node_modules/next"
-      ],
+      "nodes": ["node_modules/next"],
       "fixAvailable": {
         "name": "next",
         "version": "16.5.1",
@@ -937,9 +747,7 @@
           "title": "stream-json: pick/ignore/filter/replace filters are O(depth²) on nested input — small crafted JSON blocks the event loop for seconds→minutes (DoS)",
           "url": "https://github.com/advisories/GHSA-528h-pc64-c93x",
           "severity": "moderate",
-          "cwe": [
-            "CWE-407"
-          ],
+          "cwe": ["CWE-407"],
           "cvss": {
             "score": 6.2,
             "vectorString": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -953,9 +761,7 @@
           "title": "stream-json: JSONC parser and verifier re-scan the whole accumulated comment on every input chunk",
           "url": "https://github.com/advisories/GHSA-hqr4-qq8f-hg3x",
           "severity": "moderate",
-          "cwe": [
-            "CWE-407"
-          ],
+          "cwe": ["CWE-407"],
           "cvss": {
             "score": 6.2,
             "vectorString": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
@@ -969,9 +775,7 @@
           "title": "stream-json has a prototype pollution issue: Assembler writes this.current[this.key] on plain objects",
           "url": "https://github.com/advisories/GHSA-mjw6-4jj6-33hc",
           "severity": "moderate",
-          "cwe": [
-            "CWE-1321"
-          ],
+          "cwe": ["CWE-1321"],
           "cvss": {
             "score": 5.1,
             "vectorString": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L"
@@ -979,13 +783,9 @@
           "range": "<3.6.0"
         }
       ],
-      "effects": [
-        "jayson"
-      ],
+      "effects": ["jayson"],
       "range": "<=3.5.0",
-      "nodes": [
-        "node_modules/stream-json"
-      ],
+      "nodes": ["node_modules/stream-json"],
       "fixAvailable": false
     },
     "uuid": {
@@ -1000,10 +800,7 @@
           "title": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
           "url": "https://github.com/advisories/GHSA-w5hq-g745-h8pq",
           "severity": "moderate",
-          "cwe": [
-            "CWE-787",
-            "CWE-1285"
-          ],
+          "cwe": ["CWE-787", "CWE-1285"],
           "cvss": {
             "score": 7.5,
             "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
@@ -1011,15 +808,9 @@
           "range": "<11.1.1"
         }
       ],
-      "effects": [
-        "@solflare-wallet/sdk",
-        "jayson"
-      ],
+      "effects": ["@solflare-wallet/sdk", "jayson"],
       "range": "<11.1.1",
-      "nodes": [
-        "node_modules/@solflare-wallet/sdk/node_modules/uuid",
-        "node_modules/uuid"
-      ],
+      "nodes": ["node_modules/@solflare-wallet/sdk/node_modules/uuid", "node_modules/uuid"],
       "fixAvailable": false
     }
   },

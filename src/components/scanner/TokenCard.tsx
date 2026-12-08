@@ -27,11 +27,17 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
   };
 
   const getNarrativeBadge = (): { label: string; color: string } => {
-    const name   = token.nama?.toLowerCase() || '';
+    const name = token.nama?.toLowerCase() || '';
     const symbol = token.simbol?.toLowerCase() || '';
     if (name.includes('ai') || name.includes('agent') || symbol.includes('ai'))
       return { label: 'AI', color: '#9b59b6' };
-    if (name.includes('cat') || name.includes('dog') || name.includes('pepe') || name.includes('meme') || name.includes('frog'))
+    if (
+      name.includes('cat') ||
+      name.includes('dog') ||
+      name.includes('pepe') ||
+      name.includes('meme') ||
+      name.includes('frog')
+    )
       return { label: 'Meme', color: '#f39c12' };
     if (name.includes('depin') || name.includes('network') || name.includes('node'))
       return { label: 'DePIN', color: '#3498db' };
@@ -56,15 +62,14 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
 
   // Risk badge variant
   const riskVariant: 'danger' | 'warning' | 'success' =
-    token.risk?.score === 'HIGH' ? 'danger'
-    : token.risk?.score === 'MEDIUM' ? 'warning'
-    : 'success';
+    token.risk?.score === 'HIGH'
+      ? 'danger'
+      : token.risk?.score === 'MEDIUM'
+        ? 'warning'
+        : 'success';
 
   // Border top color based on score
-  const borderTopColor =
-    token.skor >= 70 ? '#f5a623'
-    : token.skor >= 50 ? '#5b9bd5'
-    : '#555';
+  const borderTopColor = token.skor >= 70 ? '#f5a623' : token.skor >= 50 ? '#5b9bd5' : '#555';
 
   return (
     <div
@@ -80,7 +85,9 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
               alt={token.nama}
               className="border border-gem-border"
               style={{ width: 28, height: 28 }}
-              onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+              }}
             />
           )}
           <div>
@@ -108,7 +115,9 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
           </span>
         </div>
         <div className="token-card-right">
-          <Badge variant={scoreVariant} size="sm">SCORE {token.skor}</Badge>
+          <Badge variant={scoreVariant} size="sm">
+            SCORE {token.skor}
+          </Badge>
           <button
             onClick={() => onSwap(token)}
             className="btn-classic btn-accent"
@@ -124,18 +133,28 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
         <div
           onClick={() => setShowRisk(!showRisk)}
           className={`px-3 py-1 border-b border-gem-border-subtle flex justify-between items-center cursor-pointer
-            ${token.risk.score === 'HIGH'   ? 'bg-gem-red/10'
-            : token.risk.score === 'MEDIUM' ? 'bg-gem-amber/10'
-            : 'bg-gem-green/10'}`}
+            ${
+              token.risk.score === 'HIGH'
+                ? 'bg-gem-red/10'
+                : token.risk.score === 'MEDIUM'
+                  ? 'bg-gem-amber/10'
+                  : 'bg-gem-green/10'
+            }`}
         >
           <div className="flex items-center gap-1.5">
             <span
               className={`w-2 h-2 rounded-full
-                ${token.risk.score === 'HIGH'   ? 'bg-red-500'
-                : token.risk.score === 'MEDIUM' ? 'bg-yellow-400'
-                : 'bg-green-400'}`}
+                ${
+                  token.risk.score === 'HIGH'
+                    ? 'bg-red-500'
+                    : token.risk.score === 'MEDIUM'
+                      ? 'bg-yellow-400'
+                      : 'bg-green-400'
+                }`}
             />
-            <Badge variant={riskVariant} size="sm">{token.risk.score} RISK</Badge>
+            <Badge variant={riskVariant} size="sm">
+              {token.risk.score} RISK
+            </Badge>
           </div>
           <span className="text-[10px] text-gem-subtle">{showRisk ? '▲ Hide' : '▼ Details'}</span>
         </div>
@@ -161,18 +180,21 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
         style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 0 }}
       >
         {[
-          { label: 'Price',     value: `$${formatHarga(token.harga)}` },
-          { label: '1h Change', value: `${token.priceChange1h >= 0 ? '▲' : '▼'} ${Math.abs(token.priceChange1h).toFixed(2)}%`, color: token.priceChange1h >= 0 ? '#5cb85c' : '#d9534f' },
+          { label: 'Price', value: `$${formatHarga(token.harga)}` },
+          {
+            label: '1h Change',
+            value: `${token.priceChange1h >= 0 ? '▲' : '▼'} ${Math.abs(token.priceChange1h).toFixed(2)}%`,
+            color: token.priceChange1h >= 0 ? '#5cb85c' : '#d9534f',
+          },
           { label: 'Liquidity', value: `$${formatAngka(token.liquidity)}` },
           { label: 'Volume 24h', value: `$${formatAngka(token.volume24h)}` },
-          { label: 'Age',       value: formatUmur(token.ageHours) },
-          { label: 'Buy/Sell',  value: `${fmtNum(token.buys24h)}/${fmtNum(token.sells24h)}` },
+          { label: 'Age', value: formatUmur(token.ageHours) },
+          { label: 'Buy/Sell', value: `${fmtNum(token.buys24h)}/${fmtNum(token.sells24h)}` },
         ].map(({ label, value, color }) => (
-          <div
-            key={label}
-            className="px-2.5 py-1.5 border-r border-gem-border-subtle"
-          >
-            <div className="text-gem-subtle text-[10px] uppercase tracking-wider mb-0.5">{label}</div>
+          <div key={label} className="px-2.5 py-1.5 border-r border-gem-border-subtle">
+            <div className="text-gem-subtle text-[10px] uppercase tracking-wider mb-0.5">
+              {label}
+            </div>
             <div
               className="font-mono text-[12px] font-bold tabular-nums"
               style={{ color: color || '#e8e8e8' }}
@@ -201,16 +223,49 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
               border: '1px solid #f5a623',
               color: '#f5a623',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#f5a623'; e.currentTarget.style.color = '#1a1a1a'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#2a1a0a'; e.currentTarget.style.color = '#f5a623'; }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = '#f5a623';
+              e.currentTarget.style.color = '#1a1a1a';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = '#2a1a0a';
+              e.currentTarget.style.color = '#f5a623';
+            }}
           >
             Pump.fun
           </button>
         </div>
         <div className="flex gap-1.5">
-          {token.website  && <a href={token.website}  target="_blank" rel="noopener noreferrer" className="text-gem-subtle text-[10px] hover:text-gem-amber">WEB</a>}
-          {token.twitter  && <a href={token.twitter}  target="_blank" rel="noopener noreferrer" className="text-gem-subtle text-[10px] hover:text-gem-amber">TWT</a>}
-          {token.telegram && <a href={token.telegram} target="_blank" rel="noopener noreferrer" className="text-gem-subtle text-[10px] hover:text-gem-amber">TG</a>}
+          {token.website && (
+            <a
+              href={token.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gem-subtle text-[10px] hover:text-gem-amber"
+            >
+              WEB
+            </a>
+          )}
+          {token.twitter && (
+            <a
+              href={token.twitter}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gem-subtle text-[10px] hover:text-gem-amber"
+            >
+              TWT
+            </a>
+          )}
+          {token.telegram && (
+            <a
+              href={token.telegram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gem-subtle text-[10px] hover:text-gem-amber"
+            >
+              TG
+            </a>
+          )}
         </div>
       </div>
 

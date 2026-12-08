@@ -4,12 +4,12 @@ Wallet-based subscription system. **Current status: MOCK** — the on-chain subs
 
 ## Plans
 
-| Plan | Price | Period | Notes |
-|---|---|---|---|
-| Free | $0 | perpetual | Default for every wallet |
-| Starter | $4.99 USDC | 7 days | **One-time 7-day access pass.** Non-renewing — when it expires you must purchase again to continue. This is a paid pass with a fixed 7-day window, not a trial. |
-| Pro | $19.99 USDC | 30 days | Manual renewal only |
-| Elite | $99.00 USDC | 30 days | Manual renewal only |
+| Plan    | Price       | Period    | Notes                                                                                                                                                           |
+| ------- | ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free    | $0          | perpetual | Default for every wallet                                                                                                                                        |
+| Starter | $4.99 USDC  | 7 days    | **One-time 7-day access pass.** Non-renewing — when it expires you must purchase again to continue. This is a paid pass with a fixed 7-day window, not a trial. |
+| Pro     | $19.99 USDC | 30 days   | Manual renewal only                                                                                                                                             |
+| Elite   | $99.00 USDC | 30 days   | Manual renewal only                                                                                                                                             |
 
 Quotas per plan (AI requests/day, MCP calls/day) are listed in [PRICING_AND_FEATURES.md](PRICING_AND_FEATURES.md) and enforced server-side (AI: 3/20/100/400; MCP: 10/100/1000/5000).
 

@@ -13,27 +13,31 @@ interface ModalProps {
 function getFocusableElements(el: HTMLElement): HTMLElement[] {
   return Array.from(
     el.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter(e => !e.closest('[hidden]'));
+      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((e) => !e.closest('[hidden]'));
 }
 
 export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children, className = '' }) => {
   const panelRef = useRef<HTMLDivElement>(null);
-  const titleId  = useId();
+  const titleId = useId();
 
   // Scroll lock
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    return () => {
+      document.body.style.overflow = prev;
+    };
   }, [open]);
 
   // ESC key
   useEffect(() => {
     if (!open) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [open, onClose]);
@@ -49,13 +53,22 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children, cl
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'Tab' || !panelRef.current) return;
     const focusable = getFocusableElements(panelRef.current);
-    if (focusable.length === 0) { e.preventDefault(); return; }
+    if (focusable.length === 0) {
+      e.preventDefault();
+      return;
+    }
     const first = focusable[0];
-    const last  = focusable[focusable.length - 1];
+    const last = focusable[focusable.length - 1];
     if (e.shiftKey) {
-      if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      }
     } else {
-      if (document.activeElement === last)  { e.preventDefault(); first.focus(); }
+      if (document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   };
 
@@ -73,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, children, cl
         aria-modal="true"
         aria-labelledby={titleId}
         className={`bg-gem-surface border border-gem-border w-full max-w-lg shadow-xl rounded-sm ${className}`}
-        onClick={e => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         {/* Header */}

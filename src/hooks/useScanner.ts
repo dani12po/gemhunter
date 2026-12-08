@@ -4,7 +4,13 @@ import type { TokenData, FilterData } from '../lib/types';
 import { hitungSkor, hitungGemScore, deteksiRedFlag } from '../lib/scoring';
 import { analyzeTokenRisk } from '../lib/scanner/riskAnalyzer';
 import { formatAngka } from '../lib/format';
-import { PRESETS, API_LATEST_PROFILES, API_BOOSTED_LATEST, API_TOKEN_PAIRS, API_DEXSCREENER_SEARCH } from '../lib/constants';
+import {
+  PRESETS,
+  API_LATEST_PROFILES,
+  API_BOOSTED_LATEST,
+  API_TOKEN_PAIRS,
+  API_DEXSCREENER_SEARCH,
+} from '../lib/constants';
 
 // Solana address regex — support standard (32-44) dan pump.fun format (44+pump suffix)
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,48}(pump)?$/i;
@@ -19,7 +25,9 @@ export function useScanner() {
   const [preset, setPreset] = useState<string>('gem');
   const [scanMode, setScanMode] = useState<'latest' | 'boosted' | 'both'>('both');
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const snapshotRef = useRef<Record<string, { liquidity: number; volume24h: number; harga: number }>>({});
+  const snapshotRef = useRef<
+    Record<string, { liquidity: number; volume24h: number; harga: number }>
+  >({});
   const tokensRef = useRef<TokenData[]>([]);
   // CA search state — token yang di-fetch langsung dari CA input
   const [caToken, setCaToken] = useState<TokenData | null>(null);
@@ -88,7 +96,7 @@ export function useScanner() {
     if (tokens.length > 0) {
       localStorage.setItem(
         'scanner_persisted_tokens',
-        JSON.stringify({ v: 1, data: tokens.slice(0, 200) })
+        JSON.stringify({ v: 1, data: tokens.slice(0, 200) }),
       );
     }
   }, [tokens]);
@@ -99,16 +107,16 @@ export function useScanner() {
     try {
       const separator = url.includes('?') ? '&' : '?';
       const cacheBuster = `${separator}t=${Date.now()}`;
-      
-      const res = await fetch(url + cacheBuster, { 
+
+      const res = await fetch(url + cacheBuster, {
         signal: controller.signal,
         headers: {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-          'Expires': '0'
-        }
+          Pragma: 'no-cache',
+          Expires: '0',
+        },
       });
-      
+
       clearTimeout(timeout);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -118,13 +126,26 @@ export function useScanner() {
     }
   };
 
-  const fetchDataToken = async (profil: { tokenAddress: string; name?: string; symbol?: string; holders?: number | null; links?: Array<{ type: string; url: string }>; top10HolderPercent?: number | null; icon?: string; amount?: number; totalAmount?: number }) => {
+  const fetchDataToken = async (profil: {
+    tokenAddress: string;
+    name?: string;
+    symbol?: string;
+    holders?: number | null;
+    links?: Array<{ type: string; url: string }>;
+    top10HolderPercent?: number | null;
+    icon?: string;
+    amount?: number;
+    totalAmount?: number;
+  }) => {
     try {
       const data = await fetchJSON(API_TOKEN_PAIRS + profil.tokenAddress);
       const pairs = (data.pairs || []).filter((p: { chainId: string }) => p.chainId === 'solana');
       if (pairs.length === 0) return null;
 
-      pairs.sort((a: { volume?: { h24?: number } }, b: { volume?: { h24?: number } }) => (b.volume?.h24 || 0) - (a.volume?.h24 || 0));
+      pairs.sort(
+        (a: { volume?: { h24?: number } }, b: { volume?: { h24?: number } }) =>
+          (b.volume?.h24 || 0) - (a.volume?.h24 || 0),
+      );
       const pair = pairs[0];
       const now = Date.now();
       const umurJam = (now - (pair.pairCreatedAt || now)) / 3600000;
@@ -156,13 +177,13 @@ export function useScanner() {
         telegram: profil.links?.find((l: { type: string }) => l.type === 'telegram')?.url || '',
         discord: profil.links?.find((l: { type: string }) => l.type === 'discord')?.url || '',
         top10HolderPercent: profil.top10HolderPercent || null,
-        imageUrl: (profil.icon && profil.icon.startsWith('http')) ? profil.icon : '',
+        imageUrl: profil.icon && profil.icon.startsWith('http') ? profil.icon : '',
         boostAmount: profil.amount || profil.totalAmount || 0,
       } as TokenData;
 
       token.skor = hitungSkor(token);
       token.gemScore = hitungGemScore(token);
-      
+
       const snap = snapshotRef.current[token.address] || null;
       token.redFlags = deteksiRedFlag(token, snap);
 
@@ -201,7 +222,9 @@ export function useScanner() {
           setCaLoading(false);
           return;
         }
-      } catch { /* try next */ }
+      } catch {
+        /* try next */
+      }
     }
 
     // Fallback: try Dexscreener search API
@@ -218,7 +241,9 @@ export function useScanner() {
           return;
         }
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
 
     setCaToken(null);
     setCaLoading(false);
@@ -229,14 +254,19 @@ export function useScanner() {
   useEffect(() => {
     clearTimeout(caTimerRef.current);
     const q = searchQuery.trim();
-    if (!q) { setCaToken(null); setCaLoading(false); return; }
+    if (!q) {
+      setCaToken(null);
+      setCaLoading(false);
+      return;
+    }
 
     if (SOLANA_ADDRESS_RE.test(q)) {
       // Check if already in list (with or without pump suffix)
       const qLower = q.toLowerCase();
-      const existing = tokensRef.current.find(t =>
-        t.address.toLowerCase() === qLower ||
-        t.address.toLowerCase() === qLower.replace(/pump$/i, '')
+      const existing = tokensRef.current.find(
+        (t) =>
+          t.address.toLowerCase() === qLower ||
+          t.address.toLowerCase() === qLower.replace(/pump$/i, ''),
       );
       if (existing) {
         setCaToken(existing);
@@ -251,102 +281,116 @@ export function useScanner() {
     }
   }, [searchQuery, fetchTokenByCA]);
 
-  const scanToken = useCallback(async (isBackground = false) => {
-    if (!isBackground) setLoading(true);
-    setError(null);
+  const scanToken = useCallback(
+    async (isBackground = false) => {
+      if (!isBackground) setLoading(true);
+      setError(null);
 
-    try {
-      // Fetch latest profiles, boosted, dan pump.fun graduated secara paralel
-      const [profilRes, boostedRes, pumpRes] = await Promise.allSettled([
-        scanMode === 'latest' || scanMode === 'both' ? fetchJSON(API_LATEST_PROFILES) : Promise.resolve([]),
-        scanMode === 'boosted' || scanMode === 'both' ? fetchJSON(API_BOOSTED_LATEST) : Promise.resolve([]),
-        // Pump.fun graduated: cari token Solana terbaru dengan volume tinggi
-        fetchJSON('https://api.dexscreener.com/token-profiles/latest/v1').catch(() => []),
-      ]);
+      try {
+        // Fetch latest profiles, boosted, dan pump.fun graduated secara paralel
+        const [profilRes, boostedRes, pumpRes] = await Promise.allSettled([
+          scanMode === 'latest' || scanMode === 'both'
+            ? fetchJSON(API_LATEST_PROFILES)
+            : Promise.resolve([]),
+          scanMode === 'boosted' || scanMode === 'both'
+            ? fetchJSON(API_BOOSTED_LATEST)
+            : Promise.resolve([]),
+          // Pump.fun graduated: cari token Solana terbaru dengan volume tinggi
+          fetchJSON('https://api.dexscreener.com/token-profiles/latest/v1').catch(() => []),
+        ]);
 
-      const profilMap = new Map<string, TokenData>();
+        const profilMap = new Map<string, TokenData>();
 
-      const latestArr = (profilRes.status === 'fulfilled' ? profilRes.value : [])
-        .filter((p: { chainId: string }) => p.chainId === 'solana');
-      const boostedArr = (boostedRes.status === 'fulfilled' ? boostedRes.value : [])
-        .filter((p: { chainId: string }) => p.chainId === 'solana');
-      // Pump.fun graduated — ambil yang belum ada di latestArr
-      const pumpArr = (pumpRes.status === 'fulfilled' ? pumpRes.value : [])
-        .filter((p: { chainId: string; tokenAddress: string }) =>
-          p.chainId === 'solana' &&
-          !latestArr.find((l: { tokenAddress: string }) => l.tokenAddress === p.tokenAddress)
+        const latestArr = (profilRes.status === 'fulfilled' ? profilRes.value : []).filter(
+          (p: { chainId: string }) => p.chainId === 'solana',
+        );
+        const boostedArr = (boostedRes.status === 'fulfilled' ? boostedRes.value : []).filter(
+          (p: { chainId: string }) => p.chainId === 'solana',
+        );
+        // Pump.fun graduated — ambil yang belum ada di latestArr
+        const pumpArr = (pumpRes.status === 'fulfilled' ? pumpRes.value : []).filter(
+          (p: { chainId: string; tokenAddress: string }) =>
+            p.chainId === 'solana' &&
+            !latestArr.find((l: { tokenAddress: string }) => l.tokenAddress === p.tokenAddress),
         );
 
-      // Fetch semua token secara paralel dengan batching
-      const allProfiles = [...latestArr, ...pumpArr];
-      const BATCH = 10; // fetch 10 sekaligus untuk hindari rate limit
+        // Fetch semua token secara paralel dengan batching
+        const allProfiles = [...latestArr, ...pumpArr];
+        const BATCH = 10; // fetch 10 sekaligus untuk hindari rate limit
 
-      const fetchBatch = async (arr: any[], isBoosted: boolean) => {
-        for (let i = 0; i < arr.length; i += BATCH) {
-          const batch = arr.slice(i, i + BATCH);
-          const results = await Promise.allSettled(batch.map((p: any) => fetchDataToken(p)));
-          results.forEach((r, j) => {
-            if (r.status === 'fulfilled' && r.value) {
-              const token = r.value;
-              token.isBoosted = isBoosted;
-              profilMap.set(batch[j].tokenAddress, token);
+        const fetchBatch = async (arr: any[], isBoosted: boolean) => {
+          for (let i = 0; i < arr.length; i += BATCH) {
+            const batch = arr.slice(i, i + BATCH);
+            const results = await Promise.allSettled(batch.map((p: any) => fetchDataToken(p)));
+            results.forEach((r, j) => {
+              if (r.status === 'fulfilled' && r.value) {
+                const token = r.value;
+                token.isBoosted = isBoosted;
+                profilMap.set(batch[j].tokenAddress, token);
+              }
+            });
+          }
+        };
+
+        await fetchBatch(allProfiles, false);
+        await fetchBatch(boostedArr, true);
+
+        const tokensList = Array.from(profilMap.values());
+
+        if (
+          tokensRef.current.length > 0 &&
+          typeof window !== 'undefined' &&
+          Notification.permission === 'granted'
+        ) {
+          tokensList.forEach((newToken) => {
+            const exists = tokensRef.current.find((t) => t.address === newToken.address);
+            if (!exists && newToken.skor >= 80) {
+              new Notification(`Gem Baru: ${newToken.nama}`, {
+                body: `Score: ${newToken.skor} | Liq: ${formatAngka(newToken.liquidity)}`,
+                icon: newToken.imageUrl || '/favicon.ico',
+              });
             }
           });
         }
-      };
 
-      await fetchBatch(allProfiles, false);
-      await fetchBatch(boostedArr, true);
-
-      const tokensList = Array.from(profilMap.values());
-
-      if (tokensRef.current.length > 0 && typeof window !== 'undefined' && Notification.permission === 'granted') {
-        tokensList.forEach(newToken => {
-          const exists = tokensRef.current.find(t => t.address === newToken.address);
-          if (!exists && newToken.skor >= 80) {
-            new Notification(`Gem Baru: ${newToken.nama}`, {
-              body: `Score: ${newToken.skor} | Liq: ${formatAngka(newToken.liquidity)}`,
-              icon: newToken.imageUrl || '/favicon.ico'
-            });
-          }
+        const newSnapshot: Record<string, { liquidity: number; volume24h: number; harga: number }> =
+          {};
+        tokensList.forEach((t) => {
+          newSnapshot[t.address] = {
+            liquidity: t.liquidity,
+            volume24h: t.volume24h,
+            harga: t.harga,
+          };
         });
+        snapshotRef.current = newSnapshot;
+
+        setTokens((prev) => {
+          const existingMap = new Map(prev.map((t) => [t.address, t]));
+          tokensList.forEach((t) => {
+            existingMap.set(t.address, t);
+          });
+
+          const merged = Array.from(existingMap.values())
+            // Sort: boosted dulu, lalu by score desc, lalu by age asc
+            .sort((a, b) => {
+              if (a.isBoosted !== b.isBoosted) return a.isBoosted ? -1 : 1;
+              if (b.skor !== a.skor) return b.skor - a.skor;
+              return a.ageHours - b.ageHours;
+            })
+            .slice(0, 300); // simpan lebih banyak
+
+          tokensRef.current = merged;
+          return merged;
+        });
+      } catch (err) {
+        setError('Gagal mengambil data: ' + (err instanceof Error ? err.message : 'Unknown error'));
+      } finally {
+        setLoading(false);
       }
-
-      const newSnapshot: Record<string, { liquidity: number; volume24h: number; harga: number }> = {};
-      tokensList.forEach(t => {
-        newSnapshot[t.address] = {
-          liquidity: t.liquidity,
-          volume24h: t.volume24h,
-          harga: t.harga
-        };
-      });
-      snapshotRef.current = newSnapshot;
-
-      setTokens(prev => {
-        const existingMap = new Map(prev.map(t => [t.address, t]));
-        tokensList.forEach(t => {
-          existingMap.set(t.address, t);
-        });
-
-        const merged = Array.from(existingMap.values())
-          // Sort: boosted dulu, lalu by score desc, lalu by age asc
-          .sort((a, b) => {
-            if (a.isBoosted !== b.isBoosted) return a.isBoosted ? -1 : 1;
-            if (b.skor !== a.skor) return b.skor - a.skor;
-            return a.ageHours - b.ageHours;
-          })
-          .slice(0, 300); // simpan lebih banyak
-
-        tokensRef.current = merged;
-        return merged;
-      });
-    } catch (err) {
-      setError('Gagal mengambil data: ' + (err instanceof Error ? err.message : 'Unknown error'));
-    } finally {
-      setLoading(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchDataToken is a stable module-scope-captured helper; listing it has no effect
-  }, [scanMode]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchDataToken is a stable module-scope-captured helper; listing it has no effect
+    },
+    [scanMode],
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined' && Notification.permission === 'default') {
@@ -364,61 +408,79 @@ export function useScanner() {
     };
   }, [scanToken]);
 
-  const applyFilter = useCallback((tokenList: TokenData[]) => {
-    const cari = searchQuery.trim();
-    const cariLower = cari.toLowerCase();
-    const isCA = SOLANA_ADDRESS_RE.test(cari);
+  const applyFilter = useCallback(
+    (tokenList: TokenData[]) => {
+      const cari = searchQuery.trim();
+      const cariLower = cari.toLowerCase();
+      const isCA = SOLANA_ADDRESS_RE.test(cari);
 
-    // CA search — bypass semua filter, tampilkan token dari CA langsung
-    if (isCA) {
-      // Cek di list yang sudah ada dulu (case-insensitive)
-      const fromList = tokenList.filter(t =>
-        t.address.toLowerCase() === cariLower ||
-        t.address.toLowerCase().startsWith(cariLower.replace(/pump$/i, ''))
-      );
-      if (fromList.length > 0) return fromList;
-      // Tampilkan caToken yang di-fetch
-      if (caToken) return [caToken];
-      return [];
-    }
-
-    // Normal search — filter by name/symbol/address
-    return tokenList.filter((t) => {
-      if (cariLower && !t.nama.toLowerCase().includes(cariLower) &&
-          !t.simbol.toLowerCase().includes(cariLower) &&
-          !t.address.toLowerCase().includes(cariLower)) return false;
-
-      // Risk Filter
-      if (filter.riskLevel && filter.riskLevel !== 'ALL') {
-        if (!t.risk || t.risk.score !== filter.riskLevel) return false;
+      // CA search — bypass semua filter, tampilkan token dari CA langsung
+      if (isCA) {
+        // Cek di list yang sudah ada dulu (case-insensitive)
+        const fromList = tokenList.filter(
+          (t) =>
+            t.address.toLowerCase() === cariLower ||
+            t.address.toLowerCase().startsWith(cariLower.replace(/pump$/i, '')),
+        );
+        if (fromList.length > 0) return fromList;
+        // Tampilkan caToken yang di-fetch
+        if (caToken) return [caToken];
+        return [];
       }
 
-      if (t.liquidity < filter.liquidityMin) return false;
-      if (filter.liqMax > 0 && t.liquidity > filter.liqMax) return false;
-      if (t.volume24h < filter.volumeMin) return false;
-      if (t.ageHours > filter.ageMaxJam) return false;
-      if (t.priceChange1h < filter.delta1jMin) return false;
-      if (t.txCount24h < filter.txnMin) return false;
-      if (filter.mcapMax > 0 && t.marketCap > filter.mcapMax && t.marketCap > 0) return false;
-      return true;
-    });
-  }, [searchQuery, filter, caToken]);
+      // Normal search — filter by name/symbol/address
+      return tokenList.filter((t) => {
+        if (
+          cariLower &&
+          !t.nama.toLowerCase().includes(cariLower) &&
+          !t.simbol.toLowerCase().includes(cariLower) &&
+          !t.address.toLowerCase().includes(cariLower)
+        )
+          return false;
+
+        // Risk Filter
+        if (filter.riskLevel && filter.riskLevel !== 'ALL') {
+          if (!t.risk || t.risk.score !== filter.riskLevel) return false;
+        }
+
+        if (t.liquidity < filter.liquidityMin) return false;
+        if (filter.liqMax > 0 && t.liquidity > filter.liqMax) return false;
+        if (t.volume24h < filter.volumeMin) return false;
+        if (t.ageHours > filter.ageMaxJam) return false;
+        if (t.priceChange1h < filter.delta1jMin) return false;
+        if (t.txCount24h < filter.txnMin) return false;
+        if (filter.mcapMax > 0 && t.marketCap > filter.mcapMax && t.marketCap > 0) return false;
+        return true;
+      });
+    },
+    [searchQuery, filter, caToken],
+  );
 
   const filteredTokens = applyFilter(tokens);
 
   const stats = {
     total: tokens.length,
-    gems: tokens.filter(t => t.skor >= 80).length,
-    mid: tokens.filter(t => t.skor >= 50 && t.skor < 80).length,
-    boosted: tokens.filter(t => t.isBoosted).length,
-    new: tokens.filter(t => t.ageHours < 1).length,
+    gems: tokens.filter((t) => t.skor >= 80).length,
+    mid: tokens.filter((t) => t.skor >= 50 && t.skor < 80).length,
+    boosted: tokens.filter((t) => t.isBoosted).length,
+    new: tokens.filter((t) => t.ageHours < 1).length,
   };
 
   const exportCSV = () => {
     if (filteredTokens.length === 0) return;
-    
-    const headers = ['Nama', 'Simbol', 'Address', 'Harga', 'Liq', 'Vol24h', 'MCap', 'Age(h)', 'Score'];
-    const rows = filteredTokens.map(t => [
+
+    const headers = [
+      'Nama',
+      'Simbol',
+      'Address',
+      'Harga',
+      'Liq',
+      'Vol24h',
+      'MCap',
+      'Age(h)',
+      'Score',
+    ];
+    const rows = filteredTokens.map((t) => [
       t.nama,
       t.simbol,
       t.address,
@@ -427,13 +489,12 @@ export function useScanner() {
       t.volume24h,
       t.marketCap,
       t.ageHours.toFixed(1),
-      t.skor
+      t.skor,
     ]);
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(r => r.join(','))
-    ].join(String.fromCharCode(10));
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join(
+      String.fromCharCode(10),
+    );
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');

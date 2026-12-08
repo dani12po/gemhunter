@@ -4,25 +4,25 @@ Derived from `docs/CHAIN_SUPPORT_MATRIX.md` (Phase 04) and the current `src/lib/
 
 ## Capability Matrix
 
-| Chain | Status | Discovery | Market Data | Risk Analysis | Swap | Wallet | Notes |
-|---|---|---|---|---|---|---|---|
-| Solana (mainnet-beta) | **implemented / active** | ✅ DexScreener | ✅ | ✅ | ✅ quote only | ✅ | `buildSwap` returns Jupiter quote; `txBase64` always empty by design — the client calls `/api/jupiter/swap` itself |
-| Solana (devnet) | **implemented / active** | ✅ | ✅ | ✅ | ✅ quote only | ✅ | Default network for the whole app |
-| Ethereum | planned | ❌ | ❌ | ❌ | ❌ | ❌ | `EvmAdapter` stub — every method throws `UnsupportedCapabilityError` |
-| BNB Chain | planned | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub |
-| Base | planned | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub |
-| Arbitrum | planned | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub |
-| Polygon | planned | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub |
-| Avalanche | planned | ❌ | ❌ | ❌ | ❌ | ❌ | EvmAdapter stub |
-| Sui | planned | ❌ | ❌ | ❌ | ❌ | ❌ | Registry placeholder only, no adapter class |
-| TON | planned | ❌ | ❌ | ❌ | ❌ | ❌ | Registry placeholder only |
+| Chain                 | Status                   | Discovery      | Market Data | Risk Analysis | Swap          | Wallet | Notes                                                                                                              |
+| --------------------- | ------------------------ | -------------- | ----------- | ------------- | ------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| Solana (mainnet-beta) | **implemented / active** | ✅ DexScreener | ✅          | ✅            | ✅ quote only | ✅     | `buildSwap` returns Jupiter quote; `txBase64` always empty by design — the client calls `/api/jupiter/swap` itself |
+| Solana (devnet)       | **implemented / active** | ✅             | ✅          | ✅            | ✅ quote only | ✅     | Default network for the whole app                                                                                  |
+| Ethereum              | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | `EvmAdapter` stub — every method throws `UnsupportedCapabilityError`                                               |
+| BNB Chain             | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | EvmAdapter stub                                                                                                    |
+| Base                  | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | EvmAdapter stub                                                                                                    |
+| Arbitrum              | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | EvmAdapter stub                                                                                                    |
+| Polygon               | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | EvmAdapter stub                                                                                                    |
+| Avalanche             | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | EvmAdapter stub                                                                                                    |
+| Sui                   | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | Registry placeholder only, no adapter class                                                                        |
+| TON                   | planned                  | ❌             | ❌          | ❌            | ❌            | ❌     | Registry placeholder only                                                                                          |
 
 ## Cross-chain
 
-| Capability | Status |
-|---|---|
+| Capability                | Status                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Bridge / cross-chain swap | **unsupported** — `bridge.get_quote` and `bridge.simulate` are catalogue stubs that return `NOT_SUPPORTED` (501) |
-| EVM swap of any kind | **unsupported** — swap tools are Solana-only |
+| EVM swap of any kind      | **unsupported** — swap tools are Solana-only                                                                     |
 
 ## Limitations
 

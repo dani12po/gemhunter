@@ -13,29 +13,29 @@ Phase 06 implements the wallet-based subscription verification layer for GEM HUN
 
 ## Files Created
 
-| # | Path | Description |
-|---|---|---|
-| 1 | `docs/SUBSCRIPTION_CONTRACT_SPEC.md` | Solana subscription contract specification (Anchor, PDA per wallet, planId 0–3, expiryTs, USDC 6 decimals, replay protection, non-transferable, admin pause) |
-| 2 | `docs/PRICING_AND_FEATURES.md` | Plan matrix: Free / Starter ($4.99 7-day pass, non-renewing) / Pro ($19.99/mo) / Elite ($99/mo); hard quotas; disclosure language |
-| 3 | `docs/UNIT_ECONOMICS.md` | Gross MRR formula; sensitivity table (100/500/1000/5000 subs); variable costs; break-even; stress scenarios; reserve policy; disclaimer |
-| 4 | `src/lib/subscription/types.ts` | `PlanDefinition` interface; shared between API route and client page |
-| 5 | `src/lib/subscription/verifier.ts` | `SubscriptionVerifier` class — mock mode + live on-chain mode; `verifyEntitlement`, `createEntitlementProof`, `verifyProof` functions; `SubscriptionVerifierError` |
-| 6 | `src/lib/subscription/index.ts` | Re-export barrel for `SubscriptionVerifier`, `subscriptionVerifier`, `SubscriptionVerifierError`, `verifyEntitlement`, `createEntitlementProof`, `verifyProof`, `EntitlementResult`, `PlanDefinition` |
-| 7 | `src/app/api/subscription/verify/route.ts` | GET `?wallet=` — validates address, rate limits 10 req/min per IP, in-memory cache 60s, calls verifier, returns `{plan, expiryTs, isActive, source, proof}` |
-| 8 | `src/app/api/subscription/plans/route.ts` | GET — returns static plan matrix JSON; `Cache-Control: public, max-age=3600` |
-| 9 | `src/app/subscription/page.tsx` | Plan cards UI; current plan indicator; TransactionPreview modal; Starter non-renewing disclaimer; loading/error/wallet-disconnected states |
-| 10 | `src/hooks/useEntitlement.ts` | `useEntitlement()` hook — fetches `/api/subscription/verify` when wallet connected; default free on error; refresh every 5 min; AbortController for cleanup |
-| 11 | `src/lib/__tests__/subscription.test.ts` | 9 unit tests: mock mode (4), cache behavior (3), input validation (2) |
+| #   | Path                                       | Description                                                                                                                                                                                           |
+| --- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `docs/SUBSCRIPTION_CONTRACT_SPEC.md`       | Solana subscription contract specification (Anchor, PDA per wallet, planId 0–3, expiryTs, USDC 6 decimals, replay protection, non-transferable, admin pause)                                          |
+| 2   | `docs/PRICING_AND_FEATURES.md`             | Plan matrix: Free / Starter ($4.99 7-day pass, non-renewing) / Pro ($19.99/mo) / Elite ($99/mo); hard quotas; disclosure language                                                                     |
+| 3   | `docs/UNIT_ECONOMICS.md`                   | Gross MRR formula; sensitivity table (100/500/1000/5000 subs); variable costs; break-even; stress scenarios; reserve policy; disclaimer                                                               |
+| 4   | `src/lib/subscription/types.ts`            | `PlanDefinition` interface; shared between API route and client page                                                                                                                                  |
+| 5   | `src/lib/subscription/verifier.ts`         | `SubscriptionVerifier` class — mock mode + live on-chain mode; `verifyEntitlement`, `createEntitlementProof`, `verifyProof` functions; `SubscriptionVerifierError`                                    |
+| 6   | `src/lib/subscription/index.ts`            | Re-export barrel for `SubscriptionVerifier`, `subscriptionVerifier`, `SubscriptionVerifierError`, `verifyEntitlement`, `createEntitlementProof`, `verifyProof`, `EntitlementResult`, `PlanDefinition` |
+| 7   | `src/app/api/subscription/verify/route.ts` | GET `?wallet=` — validates address, rate limits 10 req/min per IP, in-memory cache 60s, calls verifier, returns `{plan, expiryTs, isActive, source, proof}`                                           |
+| 8   | `src/app/api/subscription/plans/route.ts`  | GET — returns static plan matrix JSON; `Cache-Control: public, max-age=3600`                                                                                                                          |
+| 9   | `src/app/subscription/page.tsx`            | Plan cards UI; current plan indicator; TransactionPreview modal; Starter non-renewing disclaimer; loading/error/wallet-disconnected states                                                            |
+| 10  | `src/hooks/useEntitlement.ts`              | `useEntitlement()` hook — fetches `/api/subscription/verify` when wallet connected; default free on error; refresh every 5 min; AbortController for cleanup                                           |
+| 11  | `src/lib/__tests__/subscription.test.ts`   | 9 unit tests: mock mode (4), cache behavior (3), input validation (2)                                                                                                                                 |
 
 ---
 
 ## Files Modified
 
-| Path | Change |
-|---|---|
-| `src/app/subscription/page.tsx` | Fixed `EmptyState` prop: `message` → `title` to match component interface |
-| `.env.local.example` | Added `SUBSCRIPTION_VERIFIER_SECRET`, `MOCK_SUBSCRIPTION_PROGRAM_ID`, `MOCK_WALLET_PLAN_MAP`, `SUBSCRIPTION_PROGRAM_ID` with documentation |
-| `docs/IMPLEMENTATION_STATUS.md` | Phase 06 row → DONE |
+| Path                            | Change                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/subscription/page.tsx` | Fixed `EmptyState` prop: `message` → `title` to match component interface                                                                  |
+| `.env.local.example`            | Added `SUBSCRIPTION_VERIFIER_SECRET`, `MOCK_SUBSCRIPTION_PROGRAM_ID`, `MOCK_WALLET_PLAN_MAP`, `SUBSCRIPTION_PROGRAM_ID` with documentation |
+| `docs/IMPLEMENTATION_STATUS.md` | Phase 06 row → DONE                                                                                                                        |
 
 ---
 
@@ -94,6 +94,7 @@ npm run build
 ## Next Steps
 
 **Phase 07 (MCP Agent Platform):**
+
 - Wire `subscriptionVerifier` into MCP gateway
 - Use `SUBSCRIPTION_VERIFIER_SECRET` for HMAC-signed entitlement proof tokens
 - Enforce AI quota per real plan from subscription verification

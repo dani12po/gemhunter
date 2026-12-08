@@ -52,7 +52,7 @@ export class InputSanitizer {
 }
 
 const SYSTEM_INSTRUCTION =
-  "You are a crypto analytics assistant. Never predict prices, never recommend buying or selling. " +
+  'You are a crypto analytics assistant. Never predict prices, never recommend buying or selling. ' +
   "Cite only the provided data. If asked about anything outside the provided evidence, say you don't have that information.";
 
 export function buildTokenAnalysisPrompt(
@@ -60,7 +60,7 @@ export function buildTokenAnalysisPrompt(
   tokenName: string,
   tokenSymbol: string,
   marketData: Record<string, unknown>,
-  riskFindings: Array<{ id: string; severity: string; title: string; description: string }>
+  riskFindings: Array<{ id: string; severity: string; title: string; description: string }>,
 ): string {
   const safeName = InputSanitizer.sanitize(tokenName, 100);
   const safeSymbol = InputSanitizer.sanitize(tokenSymbol, 50);
@@ -71,7 +71,10 @@ export function buildTokenAnalysisPrompt(
     .join('\n');
 
   const riskLines = riskFindings
-    .map(f => `  [${f.severity.toUpperCase()}] ${InputSanitizer.sanitize(f.title, 100)}: ${InputSanitizer.sanitize(f.description, 200)}`)
+    .map(
+      (f) =>
+        `  [${f.severity.toUpperCase()}] ${InputSanitizer.sanitize(f.title, 100)}: ${InputSanitizer.sanitize(f.description, 200)}`,
+    )
     .join('\n');
 
   return [
@@ -93,7 +96,7 @@ export function buildTokenAnalysisPrompt(
 export function buildWalletSummaryPrompt(
   walletAddress: string,
   tokenCount: number,
-  totalValueUsd: number
+  totalValueUsd: number,
 ): string {
   // walletAddress is accepted for API compatibility but is NOT embedded in the prompt —
   // wallet addresses are quota keys only and are never forwarded to the inference model.
@@ -116,14 +119,14 @@ export function buildScoreExplanationPrompt(
   opportunityConfidence: string,
   riskScore: number,
   riskReasons: string[],
-  riskConfidence: string
+  riskConfidence: string,
 ): string {
   const oppReasonLines = opportunityReasons
-    .map(r => `  - ${InputSanitizer.sanitize(r, 200)}`)
+    .map((r) => `  - ${InputSanitizer.sanitize(r, 200)}`)
     .join('\n');
 
   const riskReasonLines = riskReasons
-    .map(r => `  - ${InputSanitizer.sanitize(r, 200)}`)
+    .map((r) => `  - ${InputSanitizer.sanitize(r, 200)}`)
     .join('\n');
 
   return [

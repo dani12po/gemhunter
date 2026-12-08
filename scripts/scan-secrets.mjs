@@ -8,13 +8,22 @@ import { join, relative } from 'path';
 
 const ROOT = process.cwd();
 const EXCLUDED_DIRS = new Set([
-  'node_modules', '.next', '.git', 'dist', 'out', 'build', 'coverage',
+  'node_modules',
+  '.next',
+  '.git',
+  'dist',
+  'out',
+  'build',
+  'coverage',
 ]);
 
 const PATTERNS = [
   { name: 'sk-prefixed key', re: /sk-[A-Za-z0-9]{20,}/ },
   { name: 'private key PEM header', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
-  { name: '64-byte array literal', re: /\[\s*(?:0[xX][0-9a-fA-F]{1,2}\s*,\s*){63}0[xX][0-9a-fA-F]{1,2}\s*\]/ },
+  {
+    name: '64-byte array literal',
+    re: /\[\s*(?:0[xX][0-9a-fA-F]{1,2}\s*,\s*){63}0[xX][0-9a-fA-F]{1,2}\s*\]/,
+  },
   { name: 'json apiKey field', re: /apiKey"?\s*:\s*"[^"]{16,}"/ },
 ];
 
@@ -26,7 +35,11 @@ function listFiles(dir) {
     const st = statSync(full);
     if (st.isDirectory()) {
       out.push(...listFiles(full));
-    } else if (/\.(ts|tsx|js|jsx|mjs|cjs|json|yaml|yml|env|md|txt|example|toml|cfg|conf|ini|pem|key)$/i.test(entry)) {
+    } else if (
+      /\.(ts|tsx|js|jsx|mjs|cjs|json|yaml|yml|env|md|txt|example|toml|cfg|conf|ini|pem|key)$/i.test(
+        entry,
+      )
+    ) {
       out.push(full);
     }
   }
@@ -67,8 +80,7 @@ export function scanRepo(root = ROOT) {
 // CLI mode
 import { pathToFileURL } from 'url';
 const isMain =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const findings = scanRepo();
   if (findings.length > 0) {

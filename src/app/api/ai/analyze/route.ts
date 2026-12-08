@@ -4,7 +4,11 @@
 
 import { NextResponse } from 'next/server';
 import { checkQuota, consumeQuota } from '@/lib/ai/rateLimiter';
-import { buildTokenAnalysisPrompt, buildWalletSummaryPrompt, buildScoreExplanationPrompt } from '@/lib/ai/promptBuilder';
+import {
+  buildTokenAnalysisPrompt,
+  buildWalletSummaryPrompt,
+  buildScoreExplanationPrompt,
+} from '@/lib/ai/promptBuilder';
 import { callOllama, PromptTooLongError } from '@/lib/ai/ollamaServer';
 import { generateTokenSummary, generateScoreExplanation } from '@/lib/ai/offlineAnalyzer';
 import { verifyProof } from '@/lib/subscription/verifier';
@@ -41,7 +45,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (type !== 'token' && type !== 'wallet' && type !== 'score') {
     return NextResponse.json(
       { error: 'Invalid type. Must be token, wallet, or score.' },
-      { status: 400, headers }
+      { status: 400, headers },
     );
   }
 
@@ -86,7 +90,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (!quota.allowed) {
     return NextResponse.json(
       { error: 'quota_exceeded', remaining: 0, resetAt: quota.resetAt },
-      { status: 429, headers }
+      { status: 429, headers },
     );
   }
 
@@ -113,19 +117,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   // Build prompt
   let prompt: string;
   if (type === 'token') {
-    prompt = buildTokenAnalysisPrompt(
-      tokenAddress ?? 'unknown',
-      '',
-      '',
-      marketData,
-      []
-    );
+    prompt = buildTokenAnalysisPrompt(tokenAddress ?? 'unknown', '', '', marketData, []);
   } else if (type === 'wallet') {
-    prompt = buildWalletSummaryPrompt(
-      walletAddress ?? 'unknown',
-      0,
-      0
-    );
+    prompt = buildWalletSummaryPrompt(walletAddress ?? 'unknown', 0, 0);
   } else {
     // type === 'score'
     prompt = buildScoreExplanationPrompt(50, [], 'medium', 50, [], 'medium');
@@ -160,7 +154,7 @@ export async function POST(request: Request): Promise<NextResponse> {
           {},
           [],
           undefined,
-          undefined
+          undefined,
         );
       } else if (type === 'score') {
         aiResponse = generateScoreExplanation(50, [], 50, []);

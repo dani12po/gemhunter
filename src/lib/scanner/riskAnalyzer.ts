@@ -20,7 +20,7 @@ export interface RiskAnalysis {
 async function _analyzeTokenRiskLegacy(
   connection: Connection,
   mint: string,
-  tokenData: any
+  tokenData: any,
 ): Promise<RiskAnalysis> {
   const flags: string[] = [];
   const details = {
@@ -36,11 +36,11 @@ async function _analyzeTokenRiskLegacy(
     details.mintAuthorityRevoked = mintInfo.mintAuthority === null;
     details.freezeAuthorityRevoked = mintInfo.freezeAuthority === null;
 
-    if (!details.mintAuthorityRevoked) flags.push("[!] Mint authority aktif");
-    else flags.push("[OK] Mint sudah direnounce");
+    if (!details.mintAuthorityRevoked) flags.push('[!] Mint authority aktif');
+    else flags.push('[OK] Mint sudah direnounce');
 
-    if (!details.freezeAuthorityRevoked) flags.push("[!] Freeze authority aktif");
-    else flags.push("[OK] Freeze authority direnounce");
+    if (!details.freezeAuthorityRevoked) flags.push('[!] Freeze authority aktif');
+    else flags.push('[OK] Freeze authority direnounce');
 
     // If we don't have top10HolderPercent from tokenData, try to estimate from largest accounts
     if (!details.top10HolderPercent) {
@@ -58,7 +58,7 @@ async function _analyzeTokenRiskLegacy(
   } catch (e) {
     console.error('Risk analysis error (mint):', e);
     // Fallback to tokenData if RPC fails
-    flags.push("[!] Gagal verifikasi on-chain");
+    flags.push('[!] Gagal verifikasi on-chain');
   }
 
   // Holder concentration flags
@@ -72,41 +72,43 @@ async function _analyzeTokenRiskLegacy(
 
   // Liquidity flags
   if (details.liquidityUsd < 1000) {
-    flags.push("[!] Liquidity sangat rendah (< $1000)");
+    flags.push('[!] Liquidity sangat rendah (< $1000)');
   } else if (details.liquidityUsd < 5000) {
-    flags.push("[!] Liquidity rendah ($1000-$5000)");
+    flags.push('[!] Liquidity rendah ($1000-$5000)');
   } else {
-    flags.push("[OK] Liquidity > $5000");
+    flags.push('[OK] Liquidity > $5000');
   }
 
   // Age flags
   if (details.poolAgeDays < 1) {
-    flags.push("[!] Pool baru dibuat < 24 jam");
+    flags.push('[!] Pool baru dibuat < 24 jam');
   } else if (details.poolAgeDays < 7) {
-    flags.push("[!] Pool umur < 7 hari");
+    flags.push('[!] Pool umur < 7 hari');
   } else {
-    flags.push("[OK] Pool umur > 7 hari");
+    flags.push('[OK] Pool umur > 7 hari');
   }
 
   // Socials
   const hasSocials = tokenData.website || tokenData.twitter || tokenData.telegram;
   if (!hasSocials) {
-    flags.push("[!] Tidak ada social links");
+    flags.push('[!] Tidak ada social links');
   }
 
   // Score calculation
   let score: 'HIGH' | 'MEDIUM' | 'LOW' = 'LOW';
-  
-  const isHigh = !details.mintAuthorityRevoked || 
-                 !details.freezeAuthorityRevoked || 
-                 details.top10HolderPercent > 80 || 
-                 details.liquidityUsd < 1000 || 
-                 details.poolAgeDays < 1;
 
-  const isMedium = details.top10HolderPercent > 50 || 
-                   details.liquidityUsd < 5000 || 
-                   details.poolAgeDays < 7 ||
-                   !hasSocials;
+  const isHigh =
+    !details.mintAuthorityRevoked ||
+    !details.freezeAuthorityRevoked ||
+    details.top10HolderPercent > 80 ||
+    details.liquidityUsd < 1000 ||
+    details.poolAgeDays < 1;
+
+  const isMedium =
+    details.top10HolderPercent > 50 ||
+    details.liquidityUsd < 5000 ||
+    details.poolAgeDays < 7 ||
+    !hasSocials;
 
   if (isHigh) score = 'HIGH';
   else if (isMedium) score = 'MEDIUM';
@@ -123,18 +125,23 @@ export const analyzeTokenRisk = _analyzeTokenRiskLegacy;
 
 function severityRank(s: RiskSeverity): number {
   switch (s) {
-    case 'critical': return 4;
-    case 'high':     return 3;
-    case 'medium':   return 2;
-    case 'low':      return 1;
-    default:         return 0;
+    case 'critical':
+      return 4;
+    case 'high':
+      return 3;
+    case 'medium':
+      return 2;
+    case 'low':
+      return 1;
+    default:
+      return 0;
   }
 }
 
 function highestSeverity(findings: RiskFinding[]): RiskSeverity {
   if (findings.length === 0) return 'info';
-  return findings.reduce<RiskFinding>((best, f) =>
-    severityRank(f.severity) > severityRank(best.severity) ? f : best,
+  return findings.reduce<RiskFinding>(
+    (best, f) => (severityRank(f.severity) > severityRank(best.severity) ? f : best),
     findings[0],
   ).severity;
 }

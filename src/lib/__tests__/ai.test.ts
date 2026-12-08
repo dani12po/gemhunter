@@ -144,7 +144,7 @@ describe('offlineAnalyzer', () => {
       { priceUsd: 100, liquidity: 50000, volume24h: 25000 },
       [],
       75,
-      30
+      30,
     );
 
     expect(result.isModelGenerated).toBe(false);
@@ -156,7 +156,7 @@ describe('offlineAnalyzer', () => {
       'Test Token',
       'TEST',
       { priceUsd: 1.5, liquidity: 10000 },
-      [{ severity: 'high', title: 'No mint revocation' }]
+      [{ severity: 'high', title: 'No mint revocation' }],
     );
 
     expect(result.text.length).toBeGreaterThan(0);
@@ -169,7 +169,7 @@ describe('offlineAnalyzer', () => {
       72,
       ['Buy pressure 70% (+15pts)', 'Age 0.5h (+15pts)'],
       45,
-      ['No liquidity lock evidence (+20pts)']
+      ['No liquidity lock evidence (+20pts)'],
     );
 
     expect(result.isModelGenerated).toBe(false);

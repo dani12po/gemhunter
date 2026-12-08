@@ -9,7 +9,7 @@ export async function handleChains(req: McpRequest): Promise<McpResponse> {
   const requestId = randomUUID();
 
   if (req.tool === 'chains.list_supported') {
-    const chains = getSupportedChains().map(c => ({
+    const chains = getSupportedChains().map((c) => ({
       chainId: c.chainId,
       label: c.label,
       namespace: c.namespace,

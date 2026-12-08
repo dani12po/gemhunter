@@ -9,17 +9,18 @@
 
 The application is in a **release-candidate state**: all 97 unit tests pass, typecheck passes, the production build succeeds, no database, no external AI provider, no private-key handling, and the MCP gateway enforces auth/plan/quota/size guards correctly. However, the following **hard blockers** prevent a production release:
 
-| # | Blocker | Evidence |
-|---|---------|----------|
-| 1 | **SEC-23 (CRITICAL)** — `next@14.2.35` sits in a vulnerable audit range; `npm audit` currently reports 1 critical advisory against `next` | `npm audit --json` → `critical: 1` (package `next`) |
-| 2 | **SEC-24 (HIGH)** — `bigint-buffer` buffer overflow via `@raydium-io/raydium-sdk-v2 → @solana/spl-token@0.4.14 → @solana/buffer-layout-utils` | audit: `bigint-buffer :: high` |
-| 3 | **SEC-26 (HIGH)** — `@raydium-io/raydium-sdk-v2@0.2.45-alpha` alpha SDK with transitive high chains | audit: `@raydium-io/raydium-sdk-v2 :: high`, `@solana/spl-token :: high`, `@solana/buffer-layout-utils :: high` |
-| 4 | **Dependency audit regression** — `npm audit` now reports **28 vulnerabilities (1 critical, 4 high, 23 moderate)**, up from the 11 documented in Phase 08. New moderate advisories hit `@metaplex-foundation/umi-*`, `@solana-mobile/*`, `@solana/wallet-adapter-*`, `@solana/web3.js`, `jayson`, `stream-json`, `uuid` chains. `docs/KNOWN_LIMITATIONS.md` and `README.md` still claim "11 vulnerabilities" — stale. | `npm audit --json` metadata (this report, Section 9) |
-| 5 | **Subscription program is MOCK** — not deployed on-chain, not audited. In production all users resolve to the free plan; paid plans cannot be sold. | `src/lib/subscription/verifier.ts` (mock mode gated by `MOCK_SUBSCRIPTION_PROGRAM_ID` + `NODE_ENV !== 'production'`); `docs/SUBSCRIPTION.md` "Current status — MOCK" |
-| 6 | **ESLint is not configured** — `npm run lint` cannot run, so the "lint" gate of the release checklist is unmet. | Phase 01 finding, still open (KNOWN_LIMITATIONS #22) |
-| 7 | **Uncommitted working-tree changes** — `src/app/burn-liquidity/page.tsx`, `src/app/liquidity/page.tsx`, `src/app/globals.css` have 244 insertions / 299 deletions that belong to no phase commit. The release artifact cannot be reproduced from `git` alone. | `git status --short`, `git diff --stat` |
+| #   | Blocker                                                                                                                                                                                                                                                                                                                                                                                                               | Evidence                                                                                                                                                             |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **SEC-23 (CRITICAL)** — `next@14.2.35` sits in a vulnerable audit range; `npm audit` currently reports 1 critical advisory against `next`                                                                                                                                                                                                                                                                             | `npm audit --json` → `critical: 1` (package `next`)                                                                                                                  |
+| 2   | **SEC-24 (HIGH)** — `bigint-buffer` buffer overflow via `@raydium-io/raydium-sdk-v2 → @solana/spl-token@0.4.14 → @solana/buffer-layout-utils`                                                                                                                                                                                                                                                                         | audit: `bigint-buffer :: high`                                                                                                                                       |
+| 3   | **SEC-26 (HIGH)** — `@raydium-io/raydium-sdk-v2@0.2.45-alpha` alpha SDK with transitive high chains                                                                                                                                                                                                                                                                                                                   | audit: `@raydium-io/raydium-sdk-v2 :: high`, `@solana/spl-token :: high`, `@solana/buffer-layout-utils :: high`                                                      |
+| 4   | **Dependency audit regression** — `npm audit` now reports **28 vulnerabilities (1 critical, 4 high, 23 moderate)**, up from the 11 documented in Phase 08. New moderate advisories hit `@metaplex-foundation/umi-*`, `@solana-mobile/*`, `@solana/wallet-adapter-*`, `@solana/web3.js`, `jayson`, `stream-json`, `uuid` chains. `docs/KNOWN_LIMITATIONS.md` and `README.md` still claim "11 vulnerabilities" — stale. | `npm audit --json` metadata (this report, Section 9)                                                                                                                 |
+| 5   | **Subscription program is MOCK** — not deployed on-chain, not audited. In production all users resolve to the free plan; paid plans cannot be sold.                                                                                                                                                                                                                                                                   | `src/lib/subscription/verifier.ts` (mock mode gated by `MOCK_SUBSCRIPTION_PROGRAM_ID` + `NODE_ENV !== 'production'`); `docs/SUBSCRIPTION.md` "Current status — MOCK" |
+| 6   | **ESLint is not configured** — `npm run lint` cannot run, so the "lint" gate of the release checklist is unmet.                                                                                                                                                                                                                                                                                                       | Phase 01 finding, still open (KNOWN_LIMITATIONS #22)                                                                                                                 |
+| 7   | **Uncommitted working-tree changes** — `src/app/burn-liquidity/page.tsx`, `src/app/liquidity/page.tsx`, `src/app/globals.css` have 244 insertions / 299 deletions that belong to no phase commit. The release artifact cannot be reproduced from `git` alone.                                                                                                                                                         | `git status --short`, `git diff --stat`                                                                                                                              |
 
 **Required before production:**
+
 1. Resolve SEC-23 (Next.js 16 migration or a signed, documented risk acceptance by the product owner).
 2. Resolve or formally accept SEC-24 and SEC-26 (spl-token chain, raydium-sdk-v2 stable).
 3. Re-run the dependency prune so audit returns to ≤ the Phase 08 baseline or better, and update KNOWN_LIMITATIONS/README with the real number.
@@ -31,14 +32,14 @@ The application is in a **release-candidate state**: all 97 unit tests pass, typ
 
 ## 2. Commands executed — actual results
 
-| Command | Result |
-|---|---|
-| `npx vitest run` | **PASS** — 7 test files, **97/97 tests passed**, 3.72 s |
-| `node node_modules/typescript/bin/tsc --noEmit` | **PASS** — exit 0, 0 errors |
-| `npm run build` | **PASS** — exit 0; static routes: `/`, `/burn-liquidity`, `/create-token`, `/dashboard/scanner`, `/developer`, `/liquidity`, `/settings`, `/subscription`, `/api/subscription/plans`; dynamic: `/api/ai/*`, `/api/jupiter/*`, `/api/mcp/*`, `/api/subscription/verify`, `/api/upload` |
-| `npm audit --json` | **28 vulnerabilities: 1 critical, 4 high, 23 moderate** (see §9) |
-| `npm run lint` | **NOT RUNNABLE** — ESLint not configured (open finding) |
-| dev server | **NOT started** (gate rule: verification only) |
+| Command                                         | Result                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx vitest run`                                | **PASS** — 7 test files, **97/97 tests passed**, 3.72 s                                                                                                                                                                                                                               |
+| `node node_modules/typescript/bin/tsc --noEmit` | **PASS** — exit 0, 0 errors                                                                                                                                                                                                                                                           |
+| `npm run build`                                 | **PASS** — exit 0; static routes: `/`, `/burn-liquidity`, `/create-token`, `/dashboard/scanner`, `/developer`, `/liquidity`, `/settings`, `/subscription`, `/api/subscription/plans`; dynamic: `/api/ai/*`, `/api/jupiter/*`, `/api/mcp/*`, `/api/subscription/verify`, `/api/upload` |
+| `npm audit --json`                              | **28 vulnerabilities: 1 critical, 4 high, 23 moderate** (see §9)                                                                                                                                                                                                                      |
+| `npm run lint`                                  | **NOT RUNNABLE** — ESLint not configured (open finding)                                                                                                                                                                                                                               |
+| dev server                                      | **NOT started** (gate rule: verification only)                                                                                                                                                                                                                                        |
 
 ---
 
@@ -60,24 +61,24 @@ The application is in a **release-candidate state**: all 97 unit tests pass, typ
 
 ## 5. Chain & feature matrix
 
-| Chain | Status | Evidence |
-|---|---|---|
-| Solana mainnet-beta | **active** (all 9 capabilities incl. buildSwap) | `registry.ts` entry: `supported: true, status: 'active'` |
-| Solana devnet | **active** | same |
-| Ethereum, BNB, Base, Arbitrum, Polygon, Avalanche | **planned** — `EvmAdapter` throws `UnsupportedCapabilityError` on every method | `src/lib/chain/evm/index.ts` |
-| Sui, TON | **planned** — registry entries only, no adapter | `registry.ts` |
-| Cross-chain bridge | **unsupported** — `bridge.*` MCP tools return `NOT_SUPPORTED` | catalogue (6 stubs) |
+| Chain                                             | Status                                                                         | Evidence                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Solana mainnet-beta                               | **active** (all 9 capabilities incl. buildSwap)                                | `registry.ts` entry: `supported: true, status: 'active'` |
+| Solana devnet                                     | **active**                                                                     | same                                                     |
+| Ethereum, BNB, Base, Arbitrum, Polygon, Avalanche | **planned** — `EvmAdapter` throws `UnsupportedCapabilityError` on every method | `src/lib/chain/evm/index.ts`                             |
+| Sui, TON                                          | **planned** — registry entries only, no adapter                                | `registry.ts`                                            |
+| Cross-chain bridge                                | **unsupported** — `bridge.*` MCP tools return `NOT_SUPPORTED`                  | catalogue (6 stubs)                                      |
 
 `docs/CHAIN_SUPPORT_MATRIX.md` is consistent with the registry (verified line-by-line against `REGISTRY` statuses).
 
 ## 6. Subscription plan matrix (status: **MOCK**)
 
-| Plan | Price | Period | AI req/day | MCP calls/day |
-|---|---|---|---|---|
-| Free | $0 | perpetual | 3 | 10 (code) |
-| Starter | $4.99 | 7-day one-time pass, non-renewing | 20 | 100 |
-| Pro | $19.99 | 30 days, manual renewal | 100 | 1,000 |
-| Elite | $99.00 | 30 days, manual renewal | 400 | 5,000 |
+| Plan    | Price  | Period                            | AI req/day | MCP calls/day |
+| ------- | ------ | --------------------------------- | ---------- | ------------- |
+| Free    | $0     | perpetual                         | 3          | 10 (code)     |
+| Starter | $4.99  | 7-day one-time pass, non-renewing | 20         | 100           |
+| Pro     | $19.99 | 30 days, manual renewal           | 100        | 1,000         |
+| Elite   | $99.00 | 30 days, manual renewal           | 400        | 5,000         |
 
 - Disclosed in `docs/SUBSCRIPTION.md` and `docs/PRICING_AND_FEATURES.md`: 7-day $4.99 pass is explicitly labeled a paid pass, not a trial; no auto-renewal; every renewal requires a fresh signed transaction; "this service does not auto-charge your wallet."
 - **No recurring payment path exists in code** — payment is a single user-signed USDC transfer; there is no scheduler, no token approval reuse, no server-initiated charge.

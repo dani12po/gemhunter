@@ -74,7 +74,7 @@ function parseServerEnv() {
     const network = process.env.NEXT_PUBLIC_SOLANA_NETWORK ?? 'devnet';
     env.SOLANA_RPC_URL =
       network === 'mainnet-beta'
-        ? process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com'
+        ? (process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com')
         : 'https://api.devnet.solana.com';
   }
 

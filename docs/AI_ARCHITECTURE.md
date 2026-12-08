@@ -10,10 +10,10 @@ GEM HUNTER's AI module runs entirely on infrastructure the operator controls. Th
 
 ## 2. Inference Modes
 
-| Mode | Trigger | Latency (est.) | RAM/VRAM needed |
-|---|---|---|---|
-| **Server (Ollama)** | `OLLAMA_BASE_URL` reachable, `/api/tags` returns 200 | 2–15 s (depends on hardware) | 8 GB RAM (CPU), or 4–8 GB VRAM (GPU) |
-| **Offline (deterministic)** | Ollama unreachable or health check fails | < 5 ms | None — pure JS |
+| Mode                        | Trigger                                              | Latency (est.)               | RAM/VRAM needed                      |
+| --------------------------- | ---------------------------------------------------- | ---------------------------- | ------------------------------------ |
+| **Server (Ollama)**         | `OLLAMA_BASE_URL` reachable, `/api/tags` returns 200 | 2–15 s (depends on hardware) | 8 GB RAM (CPU), or 4–8 GB VRAM (GPU) |
+| **Offline (deterministic)** | Ollama unreachable or health check fails             | < 5 ms                       | None — pure JS                       |
 
 The browser never contacts Ollama directly. The Next.js server acts as the only proxy.
 
@@ -51,12 +51,12 @@ User request (POST /api/ai/analyze)
 
 ## 4. Rate Limits and Quotas
 
-| Plan | Requests/day | Reset |
-|---|---|---|
-| free | 3 | UTC midnight |
-| starter | 20 | UTC midnight |
-| pro | 100 | UTC midnight |
-| elite | 400 | UTC midnight |
+| Plan    | Requests/day | Reset        |
+| ------- | ------------ | ------------ |
+| free    | 3            | UTC midnight |
+| starter | 20           | UTC midnight |
+| pro     | 100          | UTC midnight |
+| elite   | 400          | UTC midnight |
 
 Enforcement is server-side in the Route Handler, using an in-memory `Map`. Quota state is reset on server restart and is not shared across serverless instances — a persistent quota store (via MCP gateway) is planned for Phase 07.
 
@@ -95,12 +95,12 @@ Every AI response cites the data sources and timestamps used to build the prompt
 
 ## 7. Model Licensing
 
-| Model | License | Notes |
-|---|---|---|
-| Llama 3.2 3B | [Meta Llama License](https://llama.meta.com/llama3_2/license/) | Review for commercial use — per-user threshold applies |
-| Mistral 7B Instruct v0.3 | Apache 2.0 | Permissive; suitable for commercial use |
-| Phi-3 Mini 4K (future, browser) | MIT (Microsoft) | Deferred — WebLLM not yet implemented |
-| Qwen2 0.5B (future, browser) | Apache 2.0 | Deferred — WebLLM not yet implemented |
+| Model                           | License                                                        | Notes                                                  |
+| ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------ |
+| Llama 3.2 3B                    | [Meta Llama License](https://llama.meta.com/llama3_2/license/) | Review for commercial use — per-user threshold applies |
+| Mistral 7B Instruct v0.3        | Apache 2.0                                                     | Permissive; suitable for commercial use                |
+| Phi-3 Mini 4K (future, browser) | MIT (Microsoft)                                                | Deferred — WebLLM not yet implemented                  |
+| Qwen2 0.5B (future, browser)    | Apache 2.0                                                     | Deferred — WebLLM not yet implemented                  |
 
 The operator is responsible for verifying that the chosen model's license permits their specific use case before production deployment.
 
@@ -110,18 +110,18 @@ The operator is responsible for verifying that the chosen model's license permit
 
 ### Environment variables (server-side only, never in client bundle)
 
-| Variable | Default | Description |
-|---|---|---|
+| Variable          | Default                  | Description                        |
+| ----------------- | ------------------------ | ---------------------------------- |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Base URL of the Ollama HTTP server |
-| `OLLAMA_MODEL` | `llama3.2:3b` | Model to use for generation |
+| `OLLAMA_MODEL`    | `llama3.2:3b`            | Model to use for generation        |
 
 ### Recommended hardware
 
-| Configuration | Minimum spec |
-|---|---|
-| CPU-only (llama3.2:3b) | 16 GB RAM, modern x86-64 |
-| GPU-accelerated (llama3.2:3b) | 4 GB VRAM |
-| GPU-accelerated (llama3 8B) | 8 GB VRAM |
+| Configuration                 | Minimum spec             |
+| ----------------------------- | ------------------------ |
+| CPU-only (llama3.2:3b)        | 16 GB RAM, modern x86-64 |
+| GPU-accelerated (llama3.2:3b) | 4 GB VRAM                |
+| GPU-accelerated (llama3 8B)   | 8 GB VRAM                |
 
 ### Startup steps
 

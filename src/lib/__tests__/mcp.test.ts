@@ -108,13 +108,16 @@ describe('verifyMcpAuth', () => {
   });
 
   it('returns EntitlementResult for valid proof', () => {
-    const proof = createEntitlementProof({
-      plan: 'pro',
-      expiryTs: 0,
-      isActive: true,
-      source: 'onchain',
-      verifiedAt: Math.floor(Date.now() / 1000),
-    }, 'So11111111111111111111111111111111111111112');
+    const proof = createEntitlementProof(
+      {
+        plan: 'pro',
+        expiryTs: 0,
+        isActive: true,
+        source: 'onchain',
+        verifiedAt: Math.floor(Date.now() / 1000),
+      },
+      'So11111111111111111111111111111111111111112',
+    );
     const result = verifyMcpAuth(proof);
     expect(result).not.toBeNull();
     expect(result?.plan).toBe('pro');
@@ -195,14 +198,14 @@ describe('MCP catalogue', () => {
   });
 
   it('all supported tools have sideEffects: false', () => {
-    const supportedTools = MCP_CATALOGUE.filter(t => t.supported);
+    const supportedTools = MCP_CATALOGUE.filter((t) => t.supported);
     expect(supportedTools.length).toBeGreaterThan(0);
-    expect(supportedTools.every(t => !t.sideEffects)).toBe(true);
+    expect(supportedTools.every((t) => !t.sideEffects)).toBe(true);
   });
 
   it('swap tools require at least pro plan', () => {
     const planOrder: AiPlan[] = ['free', 'starter', 'pro', 'elite'];
-    const swapTools = MCP_CATALOGUE.filter(t => t.name.startsWith('swap.'));
+    const swapTools = MCP_CATALOGUE.filter((t) => t.name.startsWith('swap.'));
     expect(swapTools.length).toBeGreaterThan(0);
     for (const t of swapTools) {
       expect(planOrder.indexOf(t.minPlan)).toBeGreaterThanOrEqual(planOrder.indexOf('pro'));
@@ -264,13 +267,16 @@ describe('Plan enforcement (isPlanSufficient)', () => {
     // A valid Solana-looking base58 address for the walletAddress field
     const fakeWallet = '11111111111111111111111111111112';
 
-    const freeProof = createEntitlementProof({
-      plan: 'free',
-      expiryTs: 0,
-      isActive: true,
-      source: 'onchain',
-      verifiedAt: Math.floor(Date.now() / 1000),
-    }, fakeWallet);
+    const freeProof = createEntitlementProof(
+      {
+        plan: 'free',
+        expiryTs: 0,
+        isActive: true,
+        source: 'onchain',
+        verifiedAt: Math.floor(Date.now() / 1000),
+      },
+      fakeWallet,
+    );
 
     const reqBody = JSON.stringify({
       tool: 'swap.get_quote',
@@ -286,7 +292,7 @@ describe('Plan enforcement (isPlanSufficient)', () => {
     });
 
     const response = await POST(request);
-    const data = await response.json() as Record<string, unknown>;
+    const data = (await response.json()) as Record<string, unknown>;
 
     expect(response.status).toBe(403);
     expect((data.error as Record<string, unknown>)?.code).toBe('PLAN_REQUIRED');

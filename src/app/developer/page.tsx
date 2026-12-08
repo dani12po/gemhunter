@@ -24,29 +24,29 @@ interface ToolEntry {
 // ─── Plan badge colors ────────────────────────────────────────────────────────
 
 const PLAN_COLORS: Record<string, string> = {
-  free:    'bg-gray-700 text-gray-200',
+  free: 'bg-gray-700 text-gray-200',
   starter: 'bg-blue-700 text-blue-100',
-  pro:     'bg-amber-700 text-amber-100',
-  elite:   'bg-purple-700 text-purple-100',
+  pro: 'bg-amber-700 text-amber-100',
+  elite: 'bg-purple-700 text-purple-100',
 };
 
 const PLAN_LIMITS = [
-  { plan: 'Free',    mcpPerDay: 10,    aiPerDay: 3 },
-  { plan: 'Starter', mcpPerDay: 100,   aiPerDay: 20 },
-  { plan: 'Pro',     mcpPerDay: 1000,  aiPerDay: 100 },
-  { plan: 'Elite',   mcpPerDay: 5000,  aiPerDay: 400 },
+  { plan: 'Free', mcpPerDay: 10, aiPerDay: 3 },
+  { plan: 'Starter', mcpPerDay: 100, aiPerDay: 20 },
+  { plan: 'Pro', mcpPerDay: 1000, aiPerDay: 100 },
+  { plan: 'Elite', mcpPerDay: 5000, aiPerDay: 400 },
 ];
 
 const ERROR_CODES = [
-  { code: 'AUTH_REQUIRED',  http: 401, meaning: 'No token provided' },
-  { code: 'AUTH_INVALID',   http: 401, meaning: 'Token invalid or expired' },
-  { code: 'PLAN_REQUIRED',  http: 403, meaning: 'Tool requires a higher subscription plan' },
+  { code: 'AUTH_REQUIRED', http: 401, meaning: 'No token provided' },
+  { code: 'AUTH_INVALID', http: 401, meaning: 'Token invalid or expired' },
+  { code: 'PLAN_REQUIRED', http: 403, meaning: 'Tool requires a higher subscription plan' },
   { code: 'QUOTA_EXCEEDED', http: 429, meaning: 'Daily MCP quota exhausted' },
   { code: 'TOOL_NOT_FOUND', http: 404, meaning: 'Tool name not in catalogue' },
-  { code: 'NOT_SUPPORTED',  http: 501, meaning: 'Tool defined but not yet implemented' },
+  { code: 'NOT_SUPPORTED', http: 501, meaning: 'Tool defined but not yet implemented' },
   { code: 'INVALID_PARAMS', http: 400, meaning: 'Input parameter validation failed' },
   { code: 'UPSTREAM_ERROR', http: 502, meaning: 'External data source failed or timed out' },
-  { code: 'RATE_LIMITED',   http: 429, meaning: 'Per-IP or per-wallet rate limit exceeded' },
+  { code: 'RATE_LIMITED', http: 429, meaning: 'Per-IP or per-wallet rate limit exceeded' },
   { code: 'INTERNAL_ERROR', http: 500, meaning: 'Unexpected server error' },
 ];
 
@@ -141,7 +141,7 @@ export default function DeveloperPage() {
   useEffect(() => {
     setToolsLoading(true);
     fetch('/api/mcp/tools')
-      .then(r => r.json())
+      .then((r) => r.json())
       .then((d: { tools: ToolEntry[] }) => setTools(d.tools ?? []))
       .catch(() => setTools([]))
       .finally(() => setToolsLoading(false));
@@ -154,7 +154,7 @@ export default function DeveloperPage() {
       // Challenge → (sign) → session flow — wallet signMessage not available here without adapter
       // Show guidance instead of the old verify call
       const res = await fetch(`/api/subscription/verify?wallet=${publicKey.toBase58()}`);
-      const data = await res.json() as { plan?: string; isActive?: boolean };
+      const data = (await res.json()) as { plan?: string; isActive?: boolean };
       // proof is no longer returned from /api/subscription/verify (GH-S02 fix)
       // The developer page shows plan info only; a full sign-in requires signMessage from wallet adapter
       setProof(`plan:${data.plan ?? 'free'} (connect via wallet adapter to get full proof)`);
@@ -175,13 +175,13 @@ export default function DeveloperPage() {
   return (
     <main className="min-h-screen bg-gem-bg text-gem-text px-4 py-10">
       <div className="max-w-5xl mx-auto space-y-10">
-
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <section>
           <h1 className="text-3xl font-bold text-gem-amber mb-2">Developer &amp; MCP API</h1>
           <p className="text-gem-muted max-w-2xl">
-            Connect your AI agents to GEM HUNTER data via a plain HTTP/JSON protocol.
-            No SDK required — a standard <code className="text-gem-amber">fetch()</code> call is all you need.
+            Connect your AI agents to GEM HUNTER data via a plain HTTP/JSON protocol. No SDK
+            required — a standard <code className="text-gem-amber">fetch()</code> call is all you
+            need.
           </p>
         </section>
 
@@ -191,8 +191,8 @@ export default function DeveloperPage() {
           <ol className="list-decimal list-inside space-y-3 text-sm text-gem-muted mb-6">
             <li>
               <span className="text-gem-text font-medium">Get a challenge</span> — call{' '}
-              <code className="text-gem-amber">GET /api/auth/challenge?wallet=YOUR_WALLET</code>
-              {' '}to receive a 120-second sign-in challenge.
+              <code className="text-gem-amber">GET /api/auth/challenge?wallet=YOUR_WALLET</code> to
+              receive a 120-second sign-in challenge.
             </li>
             <li>
               <span className="text-gem-text font-medium">Sign the message</span> — sign the{' '}
@@ -200,12 +200,12 @@ export default function DeveloperPage() {
             </li>
             <li>
               <span className="text-gem-text font-medium">Get a proof token</span> — submit{' '}
-              <code className="text-gem-amber">POST /api/auth/session</code>{' '}
-              with your wallet, signature, and challenge token to receive a 5-minute proof.
+              <code className="text-gem-amber">POST /api/auth/session</code> with your wallet,
+              signature, and challenge token to receive a 5-minute proof.
             </li>
             <li>
-              <span className="text-gem-text font-medium">Call tools</span> — include the proof
-              as the <code className="text-gem-amber">token</code> field in every{' '}
+              <span className="text-gem-text font-medium">Call tools</span> — include the proof as
+              the <code className="text-gem-amber">token</code> field in every{' '}
               <code className="text-gem-amber">POST /api/mcp/call</code> request.
             </li>
           </ol>
@@ -259,12 +259,19 @@ export default function DeveloperPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {tools.map(t => (
-                    <tr key={t.name} className="border-b border-gem-border/40 hover:bg-gem-card-alt/30">
-                      <td className="py-2 pr-4 font-mono text-xs text-gem-amber whitespace-nowrap">{t.name}</td>
+                  {tools.map((t) => (
+                    <tr
+                      key={t.name}
+                      className="border-b border-gem-border/40 hover:bg-gem-card-alt/30"
+                    >
+                      <td className="py-2 pr-4 font-mono text-xs text-gem-amber whitespace-nowrap">
+                        {t.name}
+                      </td>
                       <td className="py-2 pr-4 text-gem-muted max-w-xs">{t.description}</td>
                       <td className="py-2 pr-4">
-                        <span className={`text-xs px-2 py-0.5 rounded font-medium ${PLAN_COLORS[t.minPlan] ?? ''}`}>
+                        <span
+                          className={`text-xs px-2 py-0.5 rounded font-medium ${PLAN_COLORS[t.minPlan] ?? ''}`}
+                        >
                           {t.minPlan}
                         </span>
                       </td>
@@ -296,7 +303,7 @@ export default function DeveloperPage() {
                 </tr>
               </thead>
               <tbody>
-                {PLAN_LIMITS.map(row => (
+                {PLAN_LIMITS.map((row) => (
                   <tr key={row.plan} className="border-b border-gem-border/40">
                     <td className="py-2 pr-6 font-medium">{row.plan}</td>
                     <td className="py-2 pr-6">{row.mcpPerDay.toLocaleString()}</td>
@@ -307,7 +314,10 @@ export default function DeveloperPage() {
             </table>
           </div>
           <p className="mt-3 text-xs text-gem-muted">
-            Quota resets at UTC midnight. <a href="/subscription" className="text-gem-amber hover:underline">Upgrade plan →</a>
+            Quota resets at UTC midnight.{' '}
+            <a href="/subscription" className="text-gem-amber hover:underline">
+              Upgrade plan →
+            </a>
           </p>
         </Card>
 
@@ -343,19 +353,30 @@ export default function DeveloperPage() {
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <span className="text-red-400 mt-0.5">⚠</span>
-              <span><strong>Never share your auth token.</strong> Treat it like a password — it grants access to your quota.</span>
+              <span>
+                <strong>Never share your auth token.</strong> Treat it like a password — it grants
+                access to your quota.
+              </span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-red-400 mt-0.5">⚠</span>
-              <span><strong>Tools cannot sign transactions autonomously.</strong> Swap tools prepare unsigned transactions only. You must sign using your wallet.</span>
+              <span>
+                <strong>Tools cannot sign transactions autonomously.</strong> Swap tools prepare
+                unsigned transactions only. You must sign using your wallet.
+              </span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-red-400 mt-0.5">⚠</span>
-              <span><strong>Auth tokens expire in 5 minutes.</strong> Request a new one before each session.</span>
+              <span>
+                <strong>Auth tokens expire in 5 minutes.</strong> Request a new one before each
+                session.
+              </span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-red-400 mt-0.5">⚠</span>
-              <span><strong>EVM swap is not supported.</strong> Swap tools work on Solana only.</span>
+              <span>
+                <strong>EVM swap is not supported.</strong> Swap tools work on Solana only.
+              </span>
             </li>
           </ul>
         </Card>
@@ -373,7 +394,7 @@ export default function DeveloperPage() {
                 </tr>
               </thead>
               <tbody>
-                {ERROR_CODES.map(e => (
+                {ERROR_CODES.map((e) => (
                   <tr key={e.code} className="border-b border-gem-border/40">
                     <td className="py-2 pr-6 font-mono text-xs text-gem-amber">{e.code}</td>
                     <td className="py-2 pr-6">{e.http}</td>
@@ -389,7 +410,6 @@ export default function DeveloperPage() {
         <p className="text-sm text-gem-muted">
           Full API reference: <code className="text-gem-amber">docs/MCP_API.md</code>
         </p>
-
       </div>
     </main>
   );

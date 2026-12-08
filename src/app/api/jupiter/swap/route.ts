@@ -68,31 +68,60 @@ interface SwapRequestBody {
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const ip = getClientIp(req);
   if (!checkRateLimit(ip)) {
-    return NextResponse.json({ error: 'rate_limit_exceeded' }, { status: 429, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'rate_limit_exceeded' },
+      { status: 429, headers: BASE_HEADERS },
+    );
   }
 
   let body: SwapRequestBody;
   try {
     const raw = await req.text();
     if (raw.length > MAX_BODY_BYTES) {
-      return NextResponse.json({ error: 'Request body too large' }, { status: 400, headers: BASE_HEADERS });
+      return NextResponse.json(
+        { error: 'Request body too large' },
+        { status: 400, headers: BASE_HEADERS },
+      );
     }
     body = JSON.parse(raw) as SwapRequestBody;
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'Invalid JSON body' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
 
   if (body.quoteResponse === null || typeof body.quoteResponse !== 'object') {
-    return NextResponse.json({ error: 'quoteResponse is required' }, { status: 400, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'quoteResponse is required' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
   if (typeof body.userPublicKey !== 'string' || !BASE58_RE.test(body.userPublicKey)) {
-    return NextResponse.json({ error: 'Invalid userPublicKey' }, { status: 400, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'Invalid userPublicKey' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
-  if (body.feeAccount !== undefined && (typeof body.feeAccount !== 'string' || !BASE58_RE.test(body.feeAccount))) {
-    return NextResponse.json({ error: 'Invalid feeAccount' }, { status: 400, headers: BASE_HEADERS });
+  if (
+    body.feeAccount !== undefined &&
+    (typeof body.feeAccount !== 'string' || !BASE58_RE.test(body.feeAccount))
+  ) {
+    return NextResponse.json(
+      { error: 'Invalid feeAccount' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
-  if (body.platformFeeBps !== undefined && (typeof body.platformFeeBps !== 'number' || body.platformFeeBps < 0 || body.platformFeeBps > 1000)) {
-    return NextResponse.json({ error: 'Invalid platformFeeBps' }, { status: 400, headers: BASE_HEADERS });
+  if (
+    body.platformFeeBps !== undefined &&
+    (typeof body.platformFeeBps !== 'number' ||
+      body.platformFeeBps < 0 ||
+      body.platformFeeBps > 1000)
+  ) {
+    return NextResponse.json(
+      { error: 'Invalid platformFeeBps' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
 
   // Forward an allowlisted subset only — never echo unknown fields upstream
@@ -130,13 +159,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       return NextResponse.json(
-        { error: data && typeof data === 'object' && 'error' in data ? (data as { error: unknown }).error : `Upstream error ${res.status}` },
+        {
+          error:
+            data && typeof data === 'object' && 'error' in data
+              ? (data as { error: unknown }).error
+              : `Upstream error ${res.status}`,
+        },
         { status: res.status, headers: BASE_HEADERS },
       );
     }
     return NextResponse.json(data, { headers: BASE_HEADERS });
   } catch {
     clearTimeout(timeoutId);
-    return NextResponse.json({ error: 'Jupiter swap unavailable' }, { status: 502, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'Jupiter swap unavailable' },
+      { status: 502, headers: BASE_HEADERS },
+    );
   }
 }

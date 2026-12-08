@@ -11,7 +11,12 @@ import { ed25519 } from '@noble/curves/ed25519';
 import bs58 from 'bs58';
 
 import { createEntitlementProof, verifyProof } from '../subscription/verifier';
-import { createChallenge, verifyChallengeToken, verifyWalletSignature, CHALLENGE_TTL_SECONDS } from '../security/challenge';
+import {
+  createChallenge,
+  verifyChallengeToken,
+  verifyWalletSignature,
+  CHALLENGE_TTL_SECONDS,
+} from '../security/challenge';
 import { _resetMcpQuota } from '../mcp/quota';
 
 const TEST_SECRET = 'test-secret-32chars-xxxxxxxxxxxxxxxxx';
@@ -24,7 +29,9 @@ function makeWallet(): { address: string; priv: Uint8Array } {
 }
 
 function signMessage(wallet: { priv: Uint8Array }, message: string): string {
-  return Buffer.from(ed25519.sign(new TextEncoder().encode(message), wallet.priv)).toString('base64');
+  return Buffer.from(ed25519.sign(new TextEncoder().encode(message), wallet.priv)).toString(
+    'base64',
+  );
 }
 
 async function mcpCall(tool: string, params: unknown, token: string, bodyWallet?: string) {
@@ -32,7 +39,12 @@ async function mcpCall(tool: string, params: unknown, token: string, bodyWallet?
   const { NextRequest } = await import('next/server');
   const req = new NextRequest('http://localhost/api/mcp/call', {
     method: 'POST',
-    body: JSON.stringify({ tool, params, token, ...(bodyWallet ? { walletAddress: bodyWallet } : {}) }),
+    body: JSON.stringify({
+      tool,
+      params,
+      token,
+      ...(bodyWallet ? { walletAddress: bodyWallet } : {}),
+    }),
     headers: { 'Content-Type': 'application/json' },
   });
   const res = await POST(req);
@@ -114,7 +126,12 @@ describe('GH-S02: wallet-bound proofs', () => {
     const dot = proof.lastIndexOf('.');
     const head = proof.slice(0, dot);
     const forgedSig = Buffer.from('forgedsignatureforgedsignature').toString('base64url');
-    const { res, data } = await mcpCall('chains.list_supported', {}, `${head}.${forgedSig}`, WALLET_A);
+    const { res, data } = await mcpCall(
+      'chains.list_supported',
+      {},
+      `${head}.${forgedSig}`,
+      WALLET_A,
+    );
     expect(res.status).toBe(401);
     expect((data.error as Record<string, unknown>)?.code).toBe('AUTH_INVALID');
   });
@@ -126,8 +143,7 @@ describe('GH-S02: wallet-bound proofs', () => {
     const dot = challengeToken.lastIndexOf('.');
     const payloadB64 = challengeToken.slice(0, dot);
     const sig = challengeToken.slice(dot + 1);
-    const tamperedPayload =
-      payloadB64.slice(0, -2) + (payloadB64.endsWith('aa') ? 'bb' : 'aa');
+    const tamperedPayload = payloadB64.slice(0, -2) + (payloadB64.endsWith('aa') ? 'bb' : 'aa');
     const result = verifyChallengeToken(wallet.address, `${tamperedPayload}.${sig}`);
     expect(result.valid).toBe(false);
   });

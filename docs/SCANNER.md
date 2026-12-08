@@ -14,13 +14,13 @@ Real-time discovery of newly launched Solana tokens.
 
 ## Freshness
 
-| Mechanism | Value |
-|---|---|
-| Scan interval | **15 seconds** (`useScanner` polling) |
-| Pairs cache TTL (adapter) | 60 s (`PAIRS_CACHE_TTL`, `src/lib/chain/solana/index.ts`) |
-| Metadata cache TTL (adapter) | 300 s |
-| Fetch timeout | 15 s per request |
-| Token accumulation | tokens persist in client state across scans (snapshot diffing for liquidity/volume/price deltas) |
+| Mechanism                    | Value                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| Scan interval                | **15 seconds** (`useScanner` polling)                                                            |
+| Pairs cache TTL (adapter)    | 60 s (`PAIRS_CACHE_TTL`, `src/lib/chain/solana/index.ts`)                                        |
+| Metadata cache TTL (adapter) | 300 s                                                                                            |
+| Fetch timeout                | 15 s per request                                                                                 |
+| Token accumulation           | tokens persist in client state across scans (snapshot diffing for liquidity/volume/price deltas) |
 
 Data can therefore be up to ~60 s stale for pair discovery, and DexScreener's own indexing lag (typically tens of seconds for brand-new pools) applies on top.
 
@@ -30,23 +30,23 @@ Two independent scores, both 0-100 (`src/lib/scoring.ts`, Phase 04).
 
 ### Opportunity score (`calculateOpportunityScore`) — higher = more attractive
 
-| Factor | Weight | Scoring rule |
-|---|---|---|
-| Volume quality | 25 pts | volume24h / liquidity ratio: ≥5 → 25, ≥2 → 18, ≥1 → 12, ≥0.5 → 6 |
-| Price momentum | 25 pts | composite of 5m×0.3 + 1h×0.4 + 6h×0.2 + 24h×0.1; 50% composite → full 25 pts, clamped |
-| Liquidity depth | 20 pts | ≥$100k → 20, ≥$50k → 16, ≥$20k → 12, ≥$5k → 7, ≥$1k → 3 |
-| Age factor | 15 pts | <1h → 15, <3h → 12, <6h → 9, <12h → 6, <24h → 3 |
-| Buy pressure | 15 pts | buy% ≥70% → 15, ≥60% → 10, ≥50% → 5 |
+| Factor          | Weight | Scoring rule                                                                          |
+| --------------- | ------ | ------------------------------------------------------------------------------------- |
+| Volume quality  | 25 pts | volume24h / liquidity ratio: ≥5 → 25, ≥2 → 18, ≥1 → 12, ≥0.5 → 6                      |
+| Price momentum  | 25 pts | composite of 5m×0.3 + 1h×0.4 + 6h×0.2 + 24h×0.1; 50% composite → full 25 pts, clamped |
+| Liquidity depth | 20 pts | ≥$100k → 20, ≥$50k → 16, ≥$20k → 12, ≥$5k → 7, ≥$1k → 3                               |
+| Age factor      | 15 pts | <1h → 15, <3h → 12, <6h → 9, <12h → 6, <24h → 3                                       |
+| Buy pressure    | 15 pts | buy% ≥70% → 15, ≥60% → 10, ≥50% → 5                                                   |
 
 ### Risk score (`calculateRiskScore`) — higher = riskier
 
-| Factor | Weight | Rule |
-|---|---|---|
-| Mint authority active | 25 pts | from on-chain `getMint` check |
-| Freeze authority active | 15 pts | from on-chain `getMint` check |
-| Top-10 holder concentration | 25 pts | >80% → 25, >60% → 18, >40% → 10, >20% → 4 |
-| Liquidity lock evidence | 20 pts | **no lock data is available from market feeds — always missing and always adds a conservative 20 pts** |
-| Red flags count | 15 pts | ≥4 flags → 15, ≥2 → 8, ≥1 → 3 (flags from `deteksiRedFlag`: liquidity drops, sell pressure, low liquidity, no socials, volume spikes, price drops, top-10 concentration) |
+| Factor                      | Weight | Rule                                                                                                                                                                     |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Mint authority active       | 25 pts | from on-chain `getMint` check                                                                                                                                            |
+| Freeze authority active     | 15 pts | from on-chain `getMint` check                                                                                                                                            |
+| Top-10 holder concentration | 25 pts | >80% → 25, >60% → 18, >40% → 10, >20% → 4                                                                                                                                |
+| Liquidity lock evidence     | 20 pts | **no lock data is available from market feeds — always missing and always adds a conservative 20 pts**                                                                   |
+| Red flags count             | 15 pts | ≥4 flags → 15, ≥2 → 8, ≥1 → 3 (flags from `deteksiRedFlag`: liquidity drops, sell pressure, low liquidity, no socials, volume spikes, price drops, top-10 concentration) |
 
 Both results return `reasons` (human-readable, points-attributed), `confidence` (high/medium/low based on how many inputs were missing), and `missingData` (which factors could not be computed).
 

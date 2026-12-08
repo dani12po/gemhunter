@@ -11,8 +11,8 @@ npm audit run before and after Next.js upgrade (see `docs/reports/npm-audit-befo
 
 ## Resolved in Prompt 02
 
-| Package | Advisory | Action |
-|---------|----------|--------|
+| Package                   | Advisory                                        | Action                                                       |
+| ------------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
 | `next@14.2.35` (critical) | GHSA-9g9p-9gw9-jx7f and 24 related Next.js CVEs | Upgraded to `next@15.5.29` — all Next.js advisories resolved |
 
 **Before:** 28 vulnerabilities (1 critical, 4 high, 23 moderate)
@@ -56,14 +56,14 @@ npm audit run before and after Next.js upgrade (see `docs/reports/npm-audit-befo
 
 The following `package.json` overrides are kept because they patch transitive vulnerabilities without breaking API contracts:
 
-| Override | Reason |
-|----------|--------|
+| Override                   | Reason                                                              |
+| -------------------------- | ------------------------------------------------------------------- |
 | `follow-redirects@^1.16.3` | Patches SSRF vulnerability in older follow-redirects transitive dep |
-| `form-data@^4.0.6` | Patches moderate vulnerability in older form-data |
-| `lodash@^4.18.1` | Patches prototype pollution in older lodash |
-| `ws@^8.23.1` | Patches DoS vulnerability in older ws |
-| `browserslist@^4.29.6` | Patches moderate vulnerability |
-| `postcss@^8.5.34` | Patches moderate vulnerability |
-| `axios@^1.19.1` | Patches SSRF/CSRF in older axios |
+| `form-data@^4.0.6`         | Patches moderate vulnerability in older form-data                   |
+| `lodash@^4.18.1`           | Patches prototype pollution in older lodash                         |
+| `ws@^8.23.1`               | Patches DoS vulnerability in older ws                               |
+| `browserslist@^4.29.6`     | Patches moderate vulnerability                                      |
+| `postcss@^8.5.34`          | Patches moderate vulnerability                                      |
+| `axios@^1.19.1`            | Patches SSRF/CSRF in older axios                                    |
 
 No overrides were removed in this phase (all remain necessary).

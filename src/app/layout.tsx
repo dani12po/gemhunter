@@ -15,12 +15,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="theme-color" content="#1a1a1a" />
         <meta name="color-scheme" content="dark" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body style={{ background: '#1a1a1a', overflowX: 'hidden' }}>
-        <SolanaProvider>
-          {children}
-        </SolanaProvider>
+        <SolanaProvider>{children}</SolanaProvider>
       </body>
     </html>
   );

@@ -10,14 +10,41 @@ function formatTimestamp(ts: number): string {
 
 function ConfidenceBadge({ confidence }: { confidence: AiResponse['confidence'] }) {
   const styles: Record<string, React.CSSProperties> = {
-    high:   { background: 'var(--gem-green)',  color: '#fff', padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 },
-    medium: { background: 'var(--gem-amber)',  color: '#000', padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 },
-    low:    { background: 'var(--gem-red)',    color: '#fff', padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 },
+    high: {
+      background: 'var(--gem-green)',
+      color: '#fff',
+      padding: '2px 8px',
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 700,
+    },
+    medium: {
+      background: 'var(--gem-amber)',
+      color: '#000',
+      padding: '2px 8px',
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 700,
+    },
+    low: {
+      background: 'var(--gem-red)',
+      color: '#fff',
+      padding: '2px 8px',
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 700,
+    },
   };
   return <span style={styles[confidence]}>{confidence.toUpperCase()}</span>;
 }
 
-function ModelBadge({ isModelGenerated, modelId }: { isModelGenerated: boolean; modelId?: string }) {
+function ModelBadge({
+  isModelGenerated,
+  modelId,
+}: {
+  isModelGenerated: boolean;
+  modelId?: string;
+}) {
   const style: React.CSSProperties = {
     background: isModelGenerated ? 'var(--gem-blue)' : 'var(--gem-card-hover)',
     color: '#e8e8e8',
@@ -26,14 +53,39 @@ function ModelBadge({ isModelGenerated, modelId }: { isModelGenerated: boolean; 
     fontSize: 11,
     fontWeight: 700,
   };
-  return <span style={style}>{isModelGenerated ? `AI Model${modelId ? ` · ${modelId}` : ''}` : 'Deterministic Analysis'}</span>;
+  return (
+    <span style={style}>
+      {isModelGenerated ? `AI Model${modelId ? ` · ${modelId}` : ''}` : 'Deterministic Analysis'}
+    </span>
+  );
 }
 
 function ModeBadge({ mode }: { mode: 'server' | 'local' | 'offline' }) {
   const styles: Record<string, React.CSSProperties> = {
-    server:  { background: 'var(--gem-green-dim)', color: '#fff', padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 },
-    local:   { background: 'var(--gem-blue)',      color: '#fff', padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 },
-    offline: { background: 'var(--gem-amber-dim)', color: '#fff', padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 700 },
+    server: {
+      background: 'var(--gem-green-dim)',
+      color: '#fff',
+      padding: '2px 8px',
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 700,
+    },
+    local: {
+      background: 'var(--gem-blue)',
+      color: '#fff',
+      padding: '2px 8px',
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 700,
+    },
+    offline: {
+      background: 'var(--gem-amber-dim)',
+      color: '#fff',
+      padding: '2px 8px',
+      borderRadius: 4,
+      fontSize: 11,
+      fontWeight: 700,
+    },
   };
   return <span style={styles[mode]}>{mode.toUpperCase()}</span>;
 }
@@ -41,18 +93,18 @@ function ModeBadge({ mode }: { mode: 'server' | 'local' | 'offline' }) {
 type AnalysisType = 'token' | 'wallet' | 'score';
 
 export default function AiResearchPage() {
-  const [tokenAddress, setTokenAddress]   = useState('');
-  const [analysisType, setAnalysisType]   = useState<AnalysisType>('token');
-  const [loading, setLoading]             = useState(false);
-  const [error, setError]                 = useState<string | null>(null);
-  const [response, setResponse]           = useState<AiResponse | null>(null);
-  const [capabilities, setCapabilities]   = useState<AiCapabilities | null>(null);
-  const [remaining, setRemaining]         = useState<number | null>(null);
+  const [tokenAddress, setTokenAddress] = useState('');
+  const [analysisType, setAnalysisType] = useState<AnalysisType>('token');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [response, setResponse] = useState<AiResponse | null>(null);
+  const [capabilities, setCapabilities] = useState<AiCapabilities | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   // Load inference mode on mount
   useEffect(() => {
     fetch('/api/ai/inference')
-      .then(r => r.json())
+      .then((r) => r.json())
       .then((data: { available?: boolean; modelId?: string }) => {
         setCapabilities({
           mode: data.available ? 'server' : 'offline',
@@ -87,7 +139,9 @@ export default function AiResearchPage() {
 
       if (res.status === 429) {
         const data = (await res.json()) as { resetAt?: number };
-        const resetDate = data.resetAt ? new Date(data.resetAt).toLocaleTimeString() : 'midnight UTC';
+        const resetDate = data.resetAt
+          ? new Date(data.resetAt).toLocaleTimeString()
+          : 'midnight UTC';
         setError(`Daily quota exceeded. Quota resets at ${resetDate}.`);
         setRemaining(0);
         return;
@@ -102,7 +156,7 @@ export default function AiResearchPage() {
       const aiResponse = (await res.json()) as AiResponse;
       setResponse(aiResponse);
       // Remaining quota may come from a future response header; approximate locally
-      setRemaining(r => (r !== null && r > 0 ? r - 1 : null));
+      setRemaining((r) => (r !== null && r > 0 ? r - 1 : null));
     } catch {
       setError('Network error — could not reach the analysis API.');
     } finally {
@@ -148,12 +202,22 @@ export default function AiResearchPage() {
           }}
         >
           <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', marginBottom: 6, color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+            <label
+              style={{
+                display: 'block',
+                marginBottom: 6,
+                color: 'var(--gem-muted)',
+                fontSize: 11,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: 1,
+              }}
+            >
               Analysis Type
             </label>
             <select
               value={analysisType}
-              onChange={e => setAnalysisType(e.target.value as AnalysisType)}
+              onChange={(e) => setAnalysisType(e.target.value as AnalysisType)}
               style={{
                 background: 'var(--gem-bg)',
                 color: 'var(--gem-text)',
@@ -173,14 +237,28 @@ export default function AiResearchPage() {
 
           {(analysisType === 'token' || analysisType === 'wallet') && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', marginBottom: 6, color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+              <label
+                style={{
+                  display: 'block',
+                  marginBottom: 6,
+                  color: 'var(--gem-muted)',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: 1,
+                }}
+              >
                 {analysisType === 'token' ? 'Token Address' : 'Wallet Address'}
               </label>
               <input
                 type="text"
                 value={tokenAddress}
-                onChange={e => setTokenAddress(e.target.value)}
-                placeholder={analysisType === 'token' ? 'e.g. So11111111111111111111111111111111111111112' : 'e.g. 7xK...abc'}
+                onChange={(e) => setTokenAddress(e.target.value)}
+                placeholder={
+                  analysisType === 'token'
+                    ? 'e.g. So11111111111111111111111111111111111111112'
+                    : 'e.g. 7xK...abc'
+                }
                 style={{
                   background: 'var(--gem-bg)',
                   color: 'var(--gem-text)',
@@ -196,11 +274,7 @@ export default function AiResearchPage() {
           )}
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <GemButton
-              variant="accent"
-              disabled={isAnalyzeDisabled}
-              onClick={analyze}
-            >
+            <GemButton variant="accent" disabled={isAnalyzeDisabled} onClick={analyze}>
               {loading ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <span
@@ -230,13 +304,7 @@ export default function AiResearchPage() {
         </div>
 
         {/* Error state */}
-        {error && (
-          <ErrorState
-            message={error}
-            onRetry={analyze}
-            className="mb-4"
-          />
-        )}
+        {error && <ErrorState message={error} onRetry={analyze} className="mb-4" />}
 
         {/* Loading skeleton */}
         {loading && !response && (
@@ -290,7 +358,16 @@ export default function AiResearchPage() {
             {/* Evidence list */}
             {response.evidences.length > 0 && (
               <div style={{ marginBottom: 12 }}>
-                <div style={{ color: 'var(--gem-muted)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
+                <div
+                  style={{
+                    color: 'var(--gem-muted)',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: 1,
+                    marginBottom: 6,
+                  }}
+                >
                   Evidence Sources
                 </div>
                 {response.evidences.map((ev, i) => (
@@ -302,7 +379,10 @@ export default function AiResearchPage() {
                       fontSize: 11,
                       color: 'var(--gem-muted)',
                       padding: '4px 0',
-                      borderBottom: i < response.evidences.length - 1 ? '1px solid var(--gem-border-subtle)' : 'none',
+                      borderBottom:
+                        i < response.evidences.length - 1
+                          ? '1px solid var(--gem-border-subtle)'
+                          : 'none',
                     }}
                   >
                     <span>{ev.source}</span>
@@ -316,7 +396,9 @@ export default function AiResearchPage() {
             {response.warnings.length > 0 && (
               <div style={{ marginBottom: 12 }}>
                 {response.warnings.map((w, i) => (
-                  <div key={i} style={{ fontSize: 11, color: 'var(--gem-amber)' }}>⚠ {w}</div>
+                  <div key={i} style={{ fontSize: 11, color: 'var(--gem-amber)' }}>
+                    ⚠ {w}
+                  </div>
                 ))}
               </div>
             )}

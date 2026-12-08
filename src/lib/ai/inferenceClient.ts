@@ -71,7 +71,7 @@ export async function getCapabilities(): Promise<AiCapabilities> {
 export async function runInference(
   prompt: string,
   maxTokens: number,
-  signal: AbortSignal
+  signal: AbortSignal,
 ): Promise<string | null> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30000);

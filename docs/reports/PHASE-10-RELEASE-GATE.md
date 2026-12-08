@@ -5,12 +5,12 @@ All outputs below are real command output captured during this gate.
 
 ## 1. Existing Solana features regression
 
-| Check | Command | Actual result |
-|---|---|---|
-| Unit tests | `npx vitest run` | **PASS** — 7 files, 97/97 tests, 3.72 s |
-| Typecheck | `node node_modules/typescript/bin/tsc --noEmit` | **PASS** — exit 0 |
-| Build | `npm run build` | **PASS** — exit 0, all 9 pages + all API routes compiled |
-| Lint | `npm run lint` | **NOT RUNNABLE** — ESLint not configured (open finding) |
+| Check      | Command                                         | Actual result                                            |
+| ---------- | ----------------------------------------------- | -------------------------------------------------------- |
+| Unit tests | `npx vitest run`                                | **PASS** — 7 files, 97/97 tests, 3.72 s                  |
+| Typecheck  | `node node_modules/typescript/bin/tsc --noEmit` | **PASS** — exit 0                                        |
+| Build      | `npm run build`                                 | **PASS** — exit 0, all 9 pages + all API routes compiled |
+| Lint       | `npm run lint`                                  | **NOT RUNNABLE** — ESLint not configured (open finding)  |
 
 ## 2. Chain adapters
 
@@ -48,6 +48,7 @@ All outputs below are real command output captured during this gate.
 ## 6. MCP gateway
 
 `src/app/api/mcp/call/route.ts` read in full:
+
 - Auth: `verifyMcpAuth(token)` HMAC proof required before anything else (401 `AUTH_REQUIRED`/`AUTH_INVALID`). ✅
 - Plan enforcement: `isPlanSufficient` → 403 `PLAN_REQUIRED` with upgrade URL. ✅
 - Quota: `mcpQuotaManager.check` → 429 `QUOTA_EXCEEDED` with `retryAfter` + reset metadata. ✅
@@ -112,17 +113,17 @@ All outputs below are real command output captured during this gate.
 
 ## Gate verdict
 
-| Area | Status |
-|---|---|
-| Tests / types / build | ✅ |
-| Chain matrix (Solana active, EVM stub) | ✅ |
-| No external AI, no DB, no private keys | ✅ |
-| Subscription disclosure (no silent recurring) | ✅ (mock program = blocker) |
-| MCP guards (auth/plan/quota/size/sanitize, txBase64='') | ✅ |
-| Security blockers resolved | ❌ SEC-23/24/26 open; audit 28 vulns (regression) |
-| Lint gate | ❌ ESLint not configured |
-| Docs accuracy | ⚠️ 3 stale/mismatched items |
-| Release artifact clean | ❌ uncommitted changes |
+| Area                                                    | Status                                            |
+| ------------------------------------------------------- | ------------------------------------------------- |
+| Tests / types / build                                   | ✅                                                |
+| Chain matrix (Solana active, EVM stub)                  | ✅                                                |
+| No external AI, no DB, no private keys                  | ✅                                                |
+| Subscription disclosure (no silent recurring)           | ✅ (mock program = blocker)                       |
+| MCP guards (auth/plan/quota/size/sanitize, txBase64='') | ✅                                                |
+| Security blockers resolved                              | ❌ SEC-23/24/26 open; audit 28 vulns (regression) |
+| Lint gate                                               | ❌ ESLint not configured                          |
+| Docs accuracy                                           | ⚠️ 3 stale/mismatched items                       |
+| Release artifact clean                                  | ❌ uncommitted changes                            |
 
 # **RELEASE DECISION: NOT READY**
 

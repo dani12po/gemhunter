@@ -18,10 +18,10 @@ T5 membersihkan semua `console.log` di `src/` (kecuali `__tests__`) — 0 tersis
 
 ## 2. Temuan audit yang ditangani
 
-| ID | Status | Bukti singkat |
-|---|---|---|
-| GH-S04 | FIXED | `src/lib/ai/ollamaServer.ts` + inference route POST→405 |
-| GH-S05 | FIXED | `src/app/api/upload/route.ts` magic-bytes + zod + auth |
+| ID     | Status           | Bukti singkat                                                 |
+| ------ | ---------------- | ------------------------------------------------------------- |
+| GH-S04 | FIXED            | `src/lib/ai/ollamaServer.ts` + inference route POST→405       |
+| GH-S05 | FIXED            | `src/app/api/upload/route.ts` magic-bytes + zod + auth        |
 | GH-S11 | FIXED (sebagian) | 0 `console.log` di src/ non-test; useScanner versioned schema |
 
 ---
@@ -29,11 +29,13 @@ T5 membersihkan semua `console.log` di `src/` (kecuali `__tests__`) — 0 tersis
 ## 3. Perubahan
 
 **File ditambah:**
+
 - `src/lib/log.ts` — server-only logger: debug(no-op prod), info(string only), error(msg+Error name)
 - `src/lib/ai/ollamaServer.ts` — Ollama HTTP client: callOllama(prompt,maxTokens,signal), checkOllamaHealth()
 - `src/lib/__tests__/aiSecurity.test.ts` — 6 tes baru untuk T3 (inference POST, GET, callOllama validation)
 
 **File diubah:**
+
 - `src/app/api/ai/inference/route.ts` — POST→405; GET→{available} + rate-limit; semua console.log dihapus
 - `src/app/api/ai/analyze/route.ts` — import callOllama dari ollamaServer; quota dari proof.sub; PromptTooLongError → 400
 - `src/app/api/upload/route.ts` — rewrite: auth, magic-bytes, zod, rate-limit per sub+IP, generik error
@@ -50,18 +52,18 @@ T5 membersihkan semua `console.log` di `src/` (kecuali `__tests__`) — 0 tersis
 
 ## 4. Acceptance Criteria
 
-| # | Kriteria | Status | Bukti |
-|---|---|---|---|
-| (a) | proof wallet A + walletAddress=B → 401/403 | MET (T2) | walletAuth.test.ts REPRO test |
-| (b) | expired proof → 401 | MET (T2) | walletAuth.test.ts AUTH-EXPIRED |
-| (c) | signature salah → 401 | MET (T2) | walletAuth.test.ts SIG-INVALID |
-| (d) | challengeToken dimodifikasi → 401 | MET (T2) | walletAuth.test.ts CHALLENGE-TAMPER |
-| (e) | challenge reuse expired → 401 | MET (T2) | walletAuth.test.ts CHALLENGE-REUSE |
-| (f) | GET /api/subscription/verify tidak ada field proof | MET (T2) | security.test.ts AUTH-05 |
-| (g) | POST /api/ai/inference → 405 | MET (T3) | aiSecurity.test.ts AI-SEC-01 |
-| (h) | upload file bukan gambar (magic bytes teks) → 400 | MET (T4) | security.test.ts UPL-00b |
-| (i) | upload tanpa Authorization → 401 | MET (T4) | security.test.ts UPL-00 |
-| (j) | prompt > 8000 char ke callOllama → throw/400 | MET (T3) | aiSecurity.test.ts AI-SEC-03 |
+| #   | Kriteria                                           | Status   | Bukti                               |
+| --- | -------------------------------------------------- | -------- | ----------------------------------- |
+| (a) | proof wallet A + walletAddress=B → 401/403         | MET (T2) | walletAuth.test.ts REPRO test       |
+| (b) | expired proof → 401                                | MET (T2) | walletAuth.test.ts AUTH-EXPIRED     |
+| (c) | signature salah → 401                              | MET (T2) | walletAuth.test.ts SIG-INVALID      |
+| (d) | challengeToken dimodifikasi → 401                  | MET (T2) | walletAuth.test.ts CHALLENGE-TAMPER |
+| (e) | challenge reuse expired → 401                      | MET (T2) | walletAuth.test.ts CHALLENGE-REUSE  |
+| (f) | GET /api/subscription/verify tidak ada field proof | MET (T2) | security.test.ts AUTH-05            |
+| (g) | POST /api/ai/inference → 405                       | MET (T3) | aiSecurity.test.ts AI-SEC-01        |
+| (h) | upload file bukan gambar (magic bytes teks) → 400  | MET (T4) | security.test.ts UPL-00b            |
+| (i) | upload tanpa Authorization → 401                   | MET (T4) | security.test.ts UPL-00             |
+| (j) | prompt > 8000 char ke callOllama → throw/400       | MET (T3) | aiSecurity.test.ts AI-SEC-03        |
 
 ---
 

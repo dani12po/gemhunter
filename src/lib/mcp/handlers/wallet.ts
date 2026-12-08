@@ -19,7 +19,10 @@ export async function handleWallet(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'INVALID_PARAMS', message: 'params.address must be a valid Solana base58 address' },
+        error: {
+          code: 'INVALID_PARAMS',
+          message: 'params.address must be a valid Solana base58 address',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }
@@ -44,7 +47,10 @@ export async function handleWallet(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'UPSTREAM_ERROR', message: e instanceof Error ? e.message : 'getTokenBalances failed' },
+        error: {
+          code: 'UPSTREAM_ERROR',
+          message: e instanceof Error ? e.message : 'getTokenBalances failed',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }
@@ -57,7 +63,10 @@ export async function handleWallet(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'INVALID_PARAMS', message: 'params.address must be a valid Solana base58 address' },
+        error: {
+          code: 'INVALID_PARAMS',
+          message: 'params.address must be a valid Solana base58 address',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }

@@ -36,7 +36,10 @@ export async function handleScanner(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'UPSTREAM_ERROR', message: e instanceof Error ? e.message : 'discoverPairs failed' },
+        error: {
+          code: 'UPSTREAM_ERROR',
+          message: e instanceof Error ? e.message : 'discoverPairs failed',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }
@@ -76,12 +79,8 @@ export async function handleScanner(req: McpRequest): Promise<McpResponse> {
       }
     }
 
-    const minLiquidityUsd =
-      typeof f.minLiquidityUsd === 'number' ? f.minLiquidityUsd : undefined;
-    const limit =
-      typeof f.limit === 'number'
-        ? Math.min(Math.max(Math.floor(f.limit), 1), 50)
-        : 20;
+    const minLiquidityUsd = typeof f.minLiquidityUsd === 'number' ? f.minLiquidityUsd : undefined;
+    const limit = typeof f.limit === 'number' ? Math.min(Math.max(Math.floor(f.limit), 1), 50) : 20;
 
     try {
       const pairs = await adapter.discoverPairs({ minLiquidityUsd, limit });
@@ -100,7 +99,10 @@ export async function handleScanner(req: McpRequest): Promise<McpResponse> {
       return {
         tool: req.tool,
         success: false,
-        error: { code: 'UPSTREAM_ERROR', message: e instanceof Error ? e.message : 'discoverPairs failed' },
+        error: {
+          code: 'UPSTREAM_ERROR',
+          message: e instanceof Error ? e.message : 'discoverPairs failed',
+        },
         metadata: { requestId, timestamp: Date.now() },
       };
     }

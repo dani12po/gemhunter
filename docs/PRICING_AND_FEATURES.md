@@ -6,12 +6,12 @@
 
 ## 1. Pricing Tiers
 
-| Plan | Price | Period | Notes |
-|---|---|---|---|
-| **Free** | $0 | Perpetual | No payment required |
-| **Starter** | $4.99 | 7-day access pass | One-time purchase. No auto-renewal. Access expires in 7 days. Must repurchase to continue access. |
-| **Pro** | $19.99 | 30-day period | Manual renewal only. Exact expiry timestamp shown at purchase. |
-| **Elite** | $99.00 | 30-day period | Manual renewal only. Exact expiry timestamp shown at purchase. |
+| Plan        | Price  | Period            | Notes                                                                                             |
+| ----------- | ------ | ----------------- | ------------------------------------------------------------------------------------------------- |
+| **Free**    | $0     | Perpetual         | No payment required                                                                               |
+| **Starter** | $4.99  | 7-day access pass | One-time purchase. No auto-renewal. Access expires in 7 days. Must repurchase to continue access. |
+| **Pro**     | $19.99 | 30-day period     | Manual renewal only. Exact expiry timestamp shown at purchase.                                    |
+| **Elite**   | $99.00 | 30-day period     | Manual renewal only. Exact expiry timestamp shown at purchase.                                    |
 
 **Important — Starter plan:** The Starter plan is a 7-day access pass for $4.99. It is not a subscription and does not auto-renew. After 7 days your access expires and you must repurchase to continue. The word "trial" is not used for this plan — it is a paid pass with a fixed 7-day window.
 
@@ -21,18 +21,18 @@
 
 ## 2. Feature Matrix
 
-| Capability | Free | Starter | Pro | Elite |
-|---|---|---|---|---|
-| AI requests/day | **3** | **20** | **100** | **400** |
-| Watchlist assets | **10** | **50** | **250** | **1,000** |
-| Token detail history | 24h | 7d | 30d | 90d |
-| Wallet watchlists | **2** | **10** | **50** | **200** |
-| Scanner refresh | Slow | Standard | Fast | Priority (capped) |
-| Security reports | Basic | Expanded | Advanced | Advanced + batch |
-| MCP calls/day | **0** | **100** (read-only) | **1,000** (read/prepare) | **5,000** (capped) |
-| Transaction preparation | No | No | Yes (no signing) | Yes (no signing) |
-| Batch analysis | No | Limited | Yes | Larger capped batches |
-| Support | Community | Standard | Priority queue | Priority queue |
+| Capability              | Free      | Starter             | Pro                      | Elite                 |
+| ----------------------- | --------- | ------------------- | ------------------------ | --------------------- |
+| AI requests/day         | **3**     | **20**              | **100**                  | **400**               |
+| Watchlist assets        | **10**    | **50**              | **250**                  | **1,000**             |
+| Token detail history    | 24h       | 7d                  | 30d                      | 90d                   |
+| Wallet watchlists       | **2**     | **10**              | **50**                   | **200**               |
+| Scanner refresh         | Slow      | Standard            | Fast                     | Priority (capped)     |
+| Security reports        | Basic     | Expanded            | Advanced                 | Advanced + batch      |
+| MCP calls/day           | **0**     | **100** (read-only) | **1,000** (read/prepare) | **5,000** (capped)    |
+| Transaction preparation | No        | No                  | Yes (no signing)         | Yes (no signing)      |
+| Batch analysis          | No        | Limited             | Yes                      | Larger capped batches |
+| Support                 | Community | Standard            | Priority queue           | Priority queue        |
 
 All values in bold are **hard quota caps**. The word "unlimited" is never used — every plan has a defined upper limit.
 

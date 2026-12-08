@@ -1,6 +1,14 @@
 import type {
-  ChainId, AssetId, TokenMetadata, PairInfo, MarketSnapshot,
-  WalletActivity, RiskReport, SwapQuote, TransactionPreview, CapabilityMap,
+  ChainId,
+  AssetId,
+  TokenMetadata,
+  PairInfo,
+  MarketSnapshot,
+  WalletActivity,
+  RiskReport,
+  SwapQuote,
+  TransactionPreview,
+  CapabilityMap,
 } from './types';
 
 /**
@@ -22,7 +30,9 @@ export interface IChainAdapter {
   getNativeBalance(wallet: string): Promise<string>;
 
   /** All token balances for a wallet. Returns array of [assetId, rawAmount, decimals]. */
-  getTokenBalances(wallet: string): Promise<Array<{ asset: AssetId; amountRaw: string; decimals: number }>>;
+  getTokenBalances(
+    wallet: string,
+  ): Promise<Array<{ asset: AssetId; amountRaw: string; decimals: number }>>;
 
   /** Token metadata. Throws if not found. */
   getTokenMetadata(asset: AssetId): Promise<TokenMetadata>;

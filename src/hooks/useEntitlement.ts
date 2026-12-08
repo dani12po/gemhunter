@@ -5,21 +5,21 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import type { AiPlan } from '@/lib/ai/types';
 
 export interface EntitlementState {
-  plan:     AiPlan;
+  plan: AiPlan;
   isActive: boolean;
   expiryTs: number;
-  loading:  boolean;
-  error:    string | null;
+  loading: boolean;
+  error: string | null;
 }
 
 const REFETCH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
 const FREE_STATE: EntitlementState = {
-  plan:     'free',
+  plan: 'free',
   isActive: true,
   expiryTs: 0,
-  loading:  false,
-  error:    null,
+  loading: false,
+  error: null,
 };
 
 export function useEntitlement(): EntitlementState {
@@ -34,7 +34,7 @@ export function useEntitlement(): EntitlementState {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    setState(prev => ({ ...prev, loading: true, error: null }));
+    setState((prev) => ({ ...prev, loading: true, error: null }));
 
     try {
       const res = await fetch(
@@ -46,11 +46,11 @@ export function useEntitlement(): EntitlementState {
 
       const data = (await res.json()) as { plan: AiPlan; isActive: boolean; expiryTs: number };
       setState({
-        plan:     data.plan,
+        plan: data.plan,
         isActive: data.isActive,
         expiryTs: data.expiryTs,
-        loading:  false,
-        error:    null,
+        loading: false,
+        error: null,
       });
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
@@ -58,11 +58,11 @@ export function useEntitlement(): EntitlementState {
         return;
       }
       setState({
-        plan:     'free',
+        plan: 'free',
         isActive: true,
         expiryTs: 0,
-        loading:  false,
-        error:    err instanceof Error ? err.message : 'Verification failed',
+        loading: false,
+        error: err instanceof Error ? err.message : 'Verification failed',
       });
     }
   }, []);

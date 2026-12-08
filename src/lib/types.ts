@@ -40,7 +40,7 @@ export interface TokenData {
       top10HolderPercent: number;
       liquidityUsd: number;
       poolAgeDays: number;
-    }
+    };
   };
 }
 

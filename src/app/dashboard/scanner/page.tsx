@@ -12,7 +12,7 @@ import type { TokenData } from '../../../lib/types';
 
 const WalletMultiButtonDynamic = dynamic(
   async () => (await import('@solana/wallet-adapter-react-ui')).WalletMultiButton,
-  { ssr: false }
+  { ssr: false },
 );
 
 export default function ScannerPage() {

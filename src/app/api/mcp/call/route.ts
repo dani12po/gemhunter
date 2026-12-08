@@ -55,7 +55,12 @@ function errorResponse(
   code: McpResponse['error'] extends undefined ? never : NonNullable<McpResponse['error']>['code'],
   message: string,
   status: number,
-  extra?: { retryAfter?: number; upgradeUrl?: string; quotaRemaining?: number; quotaResetAt?: number },
+  extra?: {
+    retryAfter?: number;
+    upgradeUrl?: string;
+    quotaRemaining?: number;
+    quotaResetAt?: number;
+  },
 ): NextResponse {
   const requestId = randomUUID();
   const body: McpResponse = {
@@ -106,7 +111,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
     if (serialized !== undefined && serialized.length > MAX_PARAMS_BYTES) {
       return errorResponse(
-        tool, 'INVALID_PARAMS',
+        tool,
+        'INVALID_PARAMS',
         `params payload exceeds ${MAX_PARAMS_BYTES} bytes limit`,
         400,
       );
@@ -119,8 +125,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
     ? authHeader.slice(7).trim()
     : '';
-  const token =
-    typeof body.token === 'string' && body.token ? body.token : bearerToken;
+  const token = typeof body.token === 'string' && body.token ? body.token : bearerToken;
   if (!token) {
     return errorResponse(tool, 'AUTH_REQUIRED', 'Missing auth token', 401);
   }
@@ -139,7 +144,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const bodyWallet = typeof body.walletAddress === 'string' ? body.walletAddress : '';
   if (bodyWallet && bodyWallet !== walletAddress) {
     return errorResponse(
-      tool, 'AUTH_INVALID',
+      tool,
+      'AUTH_INVALID',
       'walletAddress does not match the authenticated wallet',
       401,
     );
@@ -150,7 +156,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // ── 5. Plan check ──────────────────────────────────────────────────────────
   if (!isPlanSufficient(plan, toolDef.minPlan)) {
     return errorResponse(
-      tool, 'PLAN_REQUIRED',
+      tool,
+      'PLAN_REQUIRED',
       `Tool '${tool}' requires plan '${toolDef.minPlan}' or higher`,
       403,
       { upgradeUrl: '/subscription' },
@@ -166,12 +173,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const quota = mcpQuotaManager.check(walletAddress, plan, toolDef.quotaCost);
   if (!quota.allowed) {
     const retryAfter = Math.ceil((quota.resetAt - Date.now()) / 1000);
-    return errorResponse(
-      tool, 'QUOTA_EXCEEDED',
-      'Daily MCP quota exceeded',
-      429,
-      { retryAfter, upgradeUrl: '/subscription', quotaRemaining: 0, quotaResetAt: quota.resetAt },
-    );
+    return errorResponse(tool, 'QUOTA_EXCEEDED', 'Daily MCP quota exceeded', 429, {
+      retryAfter,
+      upgradeUrl: '/subscription',
+      quotaRemaining: 0,
+      quotaResetAt: quota.resetAt,
+    });
   }
 
   // ── 8. IP rate limit ───────────────────────────────────────────────────────
@@ -183,7 +190,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // ── 9. Wallet rate limit ───────────────────────────────────────────────────
-  const walletCheck = checkRateLimit('mcp-call-wallet', walletAddress, WALLET_RATE_MAX, RATE_WINDOW_MS);
+  const walletCheck = checkRateLimit(
+    'mcp-call-wallet',
+    walletAddress,
+    WALLET_RATE_MAX,
+    RATE_WINDOW_MS,
+  );
   if (!walletCheck.allowed) {
     const retryAfter = Math.ceil((walletCheck.resetAt - Date.now()) / 1000);
     return errorResponse(tool, 'RATE_LIMITED', 'Wallet rate limit exceeded', 429, { retryAfter });
@@ -212,17 +224,26 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const namespace = tool.split('.')[0];
     const dispatchPromise = (async () => {
       switch (namespace) {
-        case 'chains':       return handleChains(mcpReq);
-        case 'tokens':       return handleTokens(mcpReq);
-        case 'wallet':       return handleWallet(mcpReq);
-        case 'scanner':      return handleScanner(mcpReq);
-        case 'swap':         return handleSwap(mcpReq);
-        case 'subscription': return handleSubscription(mcpReq);
+        case 'chains':
+          return handleChains(mcpReq);
+        case 'tokens':
+          return handleTokens(mcpReq);
+        case 'wallet':
+          return handleWallet(mcpReq);
+        case 'scanner':
+          return handleScanner(mcpReq);
+        case 'swap':
+          return handleSwap(mcpReq);
+        case 'subscription':
+          return handleSubscription(mcpReq);
         default:
           return {
             tool: mcpReq.tool,
             success: false,
-            error: { code: 'TOOL_NOT_FOUND' as const, message: `No handler for namespace: ${namespace}` },
+            error: {
+              code: 'TOOL_NOT_FOUND' as const,
+              message: `No handler for namespace: ${namespace}`,
+            },
             metadata: { requestId: randomUUID(), timestamp: Date.now() },
           } satisfies McpResponse;
       }
@@ -267,16 +288,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 function httpStatusForCode(code: string | undefined): number {
   switch (code) {
     case 'AUTH_REQUIRED':
-    case 'AUTH_INVALID':   return 401;
-    case 'PLAN_REQUIRED':  return 403;
-    case 'TOOL_NOT_FOUND': return 404;
-    case 'NOT_SUPPORTED':  return 501;
+    case 'AUTH_INVALID':
+      return 401;
+    case 'PLAN_REQUIRED':
+      return 403;
+    case 'TOOL_NOT_FOUND':
+      return 404;
+    case 'NOT_SUPPORTED':
+      return 501;
     case 'QUOTA_EXCEEDED':
-    case 'RATE_LIMITED':   return 429;
-    case 'INVALID_PARAMS': return 400;
-    case 'UPSTREAM_ERROR': return 502;
-    case 'INTERNAL_ERROR': return 500;
-    default:               return 500;
+    case 'RATE_LIMITED':
+      return 429;
+    case 'INVALID_PARAMS':
+      return 400;
+    case 'UPSTREAM_ERROR':
+      return 502;
+    case 'INTERNAL_ERROR':
+      return 500;
+    default:
+      return 500;
   }
 }
 
@@ -290,7 +320,7 @@ export async function OPTIONS(_req: NextRequest): Promise<NextResponse> {
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
-      'Vary': 'Origin',
+      Vary: 'Origin',
     },
   });
 }

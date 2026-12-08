@@ -41,9 +41,9 @@ Before signing, the UI shows input/output amounts, minimum output after slippage
 
 ## Unsupported routes
 
-| Route | Status |
-|---|---|
-| Cross-chain / bridge swaps | **unsupported** (MCP `bridge.*` tools are stubs) |
-| EVM swaps | **unsupported** (EVM adapter is a stub) |
-| Sui / TON / other chains | **unsupported** |
+| Route                              | Status                                                    |
+| ---------------------------------- | --------------------------------------------------------- |
+| Cross-chain / bridge swaps         | **unsupported** (MCP `bridge.*` tools are stubs)          |
+| EVM swaps                          | **unsupported** (EVM adapter is a stub)                   |
+| Sui / TON / other chains           | **unsupported**                                           |
 | Server-side signing / auto-trading | **never supported** — the design forbids server-held keys |

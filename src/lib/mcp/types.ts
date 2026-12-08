@@ -94,11 +94,11 @@ export interface McpResponse {
   };
   metadata: {
     requestId: string;
-    timestamp: number;      // Unix ms
+    timestamp: number; // Unix ms
     chain?: string;
-    provenance?: string;    // data source name
-    staleness?: number;     // age of data in ms
+    provenance?: string; // data source name
+    staleness?: number; // age of data in ms
     quotaRemaining?: number;
-    quotaResetAt?: number;  // Unix ms
+    quotaResetAt?: number; // Unix ms
   };
 }

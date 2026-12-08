@@ -31,20 +31,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const removeToast = useCallback((id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const addToast = useCallback(
     (message: string, variant: ToastItem['variant'] = 'info', duration = 4000) => {
       const id = String(++counter);
-      setToasts(prev => [...prev, { id, message, variant, duration }]);
+      setToasts((prev) => [...prev, { id, message, variant, duration }]);
     },
-    []
+    [],
   );
 
   return React.createElement(
     ToastContext.Provider,
     { value: { toasts, addToast, removeToast } },
-    children
+    children,
   );
 }

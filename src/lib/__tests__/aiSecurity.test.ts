@@ -23,7 +23,11 @@ describe('AI Security: inference endpoint', () => {
 
   it('AI-SEC-02: GET /api/ai/inference returns { available } without model info', async () => {
     // Mock fetch so Ollama health check returns ok
-    const mockFetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })) as unknown as typeof fetch;
+    const mockFetch = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({}),
+    })) as unknown as typeof fetch;
     vi.stubGlobal('fetch', mockFetch);
     try {
       const { GET } = await import('../../app/api/ai/inference/route');
@@ -46,7 +50,9 @@ describe('AI Security: callOllama validation', () => {
   it('AI-SEC-03: prompt > 8000 chars throws PromptTooLongError (criterion j)', async () => {
     const longPrompt = 'A'.repeat(8001);
     const controller = new AbortController();
-    await expect(callOllama(longPrompt, 512, controller.signal)).rejects.toThrow(PromptTooLongError);
+    await expect(callOllama(longPrompt, 512, controller.signal)).rejects.toThrow(
+      PromptTooLongError,
+    );
   });
 
   it('AI-SEC-04: maxTokens 2000 is clamped to 1024', async () => {
@@ -90,7 +96,9 @@ describe('AI Security: callOllama validation', () => {
   it('AI-SEC-06: prompt exactly 8000 chars is accepted (boundary)', async () => {
     const exactPrompt = 'B'.repeat(8000);
     const mockFetch = vi.fn(async () => ({
-      ok: true, status: 200, json: async () => ({ response: 'ok' }),
+      ok: true,
+      status: 200,
+      json: async () => ({ response: 'ok' }),
     })) as unknown as typeof fetch;
     vi.stubGlobal('fetch', mockFetch);
     try {

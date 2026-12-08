@@ -4,12 +4,12 @@ Procedure for security and availability incidents affecting the GEM HUNTER deplo
 
 ## Severity classification
 
-| Severity | Definition | Response target |
-|---|---|---|
-| **SEV1 — Critical** | Confirmed fund loss, private-key exposure, exploited swap/billing path, RCE, secrets leaked publicly | Acknowledge ≤ 15 min, mitigation ≤ 1 h |
-| **SEV2 — High** | Auth bypass, quota bypass at scale, subscription spoofing, injected-content exposure, upstream API key compromise | Acknowledge ≤ 1 h, mitigation ≤ 24 h |
-| **SEV3 — Medium** | Rate-limit failure, data-integrity bugs, partial outage of a module (scanner/AI/MCP) | Next business day |
-| **SEV4 — Low** | Cosmetic, docs, non-exploitable findings | Scheduled fix |
+| Severity            | Definition                                                                                                        | Response target                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **SEV1 — Critical** | Confirmed fund loss, private-key exposure, exploited swap/billing path, RCE, secrets leaked publicly              | Acknowledge ≤ 15 min, mitigation ≤ 1 h |
+| **SEV2 — High**     | Auth bypass, quota bypass at scale, subscription spoofing, injected-content exposure, upstream API key compromise | Acknowledge ≤ 1 h, mitigation ≤ 24 h   |
+| **SEV3 — Medium**   | Rate-limit failure, data-integrity bugs, partial outage of a module (scanner/AI/MCP)                              | Next business day                      |
+| **SEV4 — Low**      | Cosmetic, docs, non-exploitable findings                                                                          | Scheduled fix                          |
 
 ## Response steps
 
@@ -24,6 +24,7 @@ Procedure for security and availability incidents affecting the GEM HUNTER deplo
 **Application (Vercel):** Vercel Dashboard → Deployments → previous healthy deployment → **Promote to Production** (or `vercel rollback <deployment-url>`). Rollback is configuration-only; no data migration is involved (no DB by design).
 
 **Environment rotation (do in this order):**
+
 1. `JUPITER_API_KEY` — regenerate at https://portal.jup.ag
 2. `PINATA_API_KEY` / `PINATA_SECRET_KEY` — regenerate at https://app.pinata.cloud
 3. `SUBSCRIPTION_VERIFIER_SECRET` — generate a new 32-byte hex secret; this invalidates all outstanding MCP entitlement proofs immediately (tokens are HMAC-signed with it)
@@ -36,12 +37,12 @@ Procedure for security and availability incidents affecting the GEM HUNTER deplo
 
 ## Contacts (placeholder — fill before production)
 
-| Role | Contact |
-|---|---|
-| Primary on-call | _TBD_ |
-| Secondary | _TBD_ |
-| Security escalation | _TBD_ |
-| Vercel account owner | _TBD_ |
+| Role                 | Contact |
+| -------------------- | ------- |
+| Primary on-call      | _TBD_   |
+| Secondary            | _TBD_   |
+| Security escalation  | _TBD_   |
+| Vercel account owner | _TBD_   |
 
 ## Disclosure policy
 

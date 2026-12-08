@@ -27,33 +27,41 @@ interface TokenScannerProps {
 }
 
 const labelMap: Partial<Record<keyof FilterData, string>> = {
-  'liquidityMin': 'Liq min ($)',
-  'volumeMin':    'Vol min ($)',
-  'ageMaxJam':    'Umur maks (j)',
-  'delta1jMin':   'Δ1j min (%)',
-  'txnMin':       'Txn min',
-  'mcapMax':      'MCap maks ($)',
-  'liqMax':       'Liq maks ($)',
+  liquidityMin: 'Liq min ($)',
+  volumeMin: 'Vol min ($)',
+  ageMaxJam: 'Umur maks (j)',
+  delta1jMin: 'Δ1j min (%)',
+  txnMin: 'Txn min',
+  mcapMax: 'MCap maks ($)',
+  liqMax: 'Liq maks ($)',
 };
 
 function detectNarrative(token: TokenData): string {
   const name = token.nama?.toLowerCase() || '';
   const symbol = token.simbol?.toLowerCase() || '';
   if (name.includes('ai') || name.includes('agent') || symbol.includes('ai')) return 'AI Agent';
-  if (name.includes('cat') || name.includes('dog') || name.includes('pepe') || name.includes('meme') || name.includes('frog')) return 'Meme Coin';
+  if (
+    name.includes('cat') ||
+    name.includes('dog') ||
+    name.includes('pepe') ||
+    name.includes('meme') ||
+    name.includes('frog')
+  )
+    return 'Meme Coin';
   if (name.includes('depin') || name.includes('network') || name.includes('node')) return 'DePIN';
   if (name.includes('real') || name.includes('asset') || symbol.includes('rwa')) return 'RWA';
   if (name.includes('game') || name.includes('play') || name.includes('p2e')) return 'Gaming';
   if (name.includes('defi') || name.includes('swap') || name.includes('yield')) return 'DeFi';
   if (name.includes('social') || name.includes('friend')) return 'Social';
   if (name.includes('layer') || name.includes('l2') || name.includes('rollup')) return 'Layer 2';
-  if (name.includes('launch') || name.includes('presale') || name.includes('seed')) return 'Launchpad';
+  if (name.includes('launch') || name.includes('presale') || name.includes('seed'))
+    return 'Launchpad';
   return 'New Token';
 }
 
 function getTrendingNarrative(tokenList: TokenData[]): string {
   const counts: Record<string, number> = {};
-  tokenList.forEach(t => {
+  tokenList.forEach((t) => {
     const n = detectNarrative(t);
     counts[n] = (counts[n] || 0) + 1;
   });
@@ -62,7 +70,7 @@ function getTrendingNarrative(tokenList: TokenData[]): string {
 
 function getUniqueNarratives(tokenList: TokenData[]): { narrative: string; count: number }[] {
   const counts: Record<string, number> = {};
-  tokenList.forEach(t => {
+  tokenList.forEach((t) => {
     const n = detectNarrative(t);
     counts[n] = (counts[n] || 0) + 1;
   });
@@ -75,15 +83,27 @@ function getUniqueNarratives(tokenList: TokenData[]): { narrative: string; count
 const HEADER_HEIGHT = 96;
 
 export const TokenScanner: React.FC<TokenScannerProps> = ({
-  tokens, loading, error, searchQuery, onSearchChange,
-  filter, onFilterChange, onSwapOpen, swapToken, onSwapClose,
-  stats, onExport, onRefresh, preset, caLoading,
+  tokens,
+  loading,
+  error,
+  searchQuery,
+  onSearchChange,
+  filter,
+  onFilterChange,
+  onSwapOpen,
+  swapToken,
+  onSwapClose,
+  stats,
+  onExport,
+  onRefresh,
+  preset,
+  caLoading,
 }) => {
   const [currentPage, setCurrentPage] = React.useState(1);
   const [selectedNarrative, setSelectedNarrative] = React.useState<string>('all');
   const [lastUpdated, setLastUpdated] = React.useState<string>('');
   const tokensPerPage = 21;
-  const totalPages    = Math.ceil(tokens.length / tokensPerPage);
+  const totalPages = Math.ceil(tokens.length / tokensPerPage);
 
   React.useEffect(() => {
     setCurrentPage(1);
@@ -101,11 +121,11 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
   };
 
   const statItems = [
-    { label: 'Total',    value: stats.total,   accentColor: '#555' },
-    { label: 'Gems',     value: stats.gems,    accentColor: '#f5a623' },
-    { label: 'Mid',      value: stats.mid,     accentColor: '#555' },
-    { label: 'Boosted',  value: stats.boosted, accentColor: '#5cb85c' },
-    { label: 'New (1h)', value: stats.new,     accentColor: '#5b9bd5' },
+    { label: 'Total', value: stats.total, accentColor: '#555' },
+    { label: 'Gems', value: stats.gems, accentColor: '#f5a623' },
+    { label: 'Mid', value: stats.mid, accentColor: '#555' },
+    { label: 'Boosted', value: stats.boosted, accentColor: '#5cb85c' },
+    { label: 'New (1h)', value: stats.new, accentColor: '#5b9bd5' },
   ];
 
   const handleResetFilters = () => {
@@ -125,16 +145,10 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
         fontSize: 13,
       }}
     >
-
       {/* ── Stats Bar ── */}
       <div className="stats-bar" style={{ marginBottom: 20 }}>
-        {statItems.map(s => (
-          <StatCard
-            key={s.label}
-            label={s.label}
-            value={s.value}
-            accentColor={s.accentColor}
-          />
+        {statItems.map((s) => (
+          <StatCard key={s.label} label={s.label} value={s.value} accentColor={s.accentColor} />
         ))}
       </div>
 
@@ -149,7 +163,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               type="text"
               placeholder="Cari nama, simbol, address, atau paste CA..."
               value={searchQuery}
-              onChange={e => onSearchChange(e.target.value)}
+              onChange={(e) => onSearchChange(e.target.value)}
               className="w-full bg-gem-surface text-gem-text text-[12px] py-1.5 pl-9 pr-3"
               style={{
                 border: `1px solid ${caLoading ? '#f5a623' : '#444'}`,
@@ -170,8 +184,12 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               </span>
             )}
           </div>
-          <GemButton onClick={onExport} variant="default">Export</GemButton>
-          <GemButton onClick={onRefresh} variant="default" title="Refresh">↻</GemButton>
+          <GemButton onClick={onExport} variant="default">
+            Export
+          </GemButton>
+          <GemButton onClick={onRefresh} variant="default" title="Refresh">
+            ↻
+          </GemButton>
         </div>
       </div>
 
@@ -200,9 +218,16 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
                 style={{
                   background: filter.riskLevel === level ? '#333' : '#1a1a1a',
                   border: `1px solid ${filter.riskLevel === level ? '#555' : '#333'}`,
-                  color: filter.riskLevel === level
-                    ? (level === 'HIGH' ? '#ef4444' : level === 'MEDIUM' ? '#f59e0b' : level === 'LOW' ? '#22c55e' : '#fff')
-                    : '#777',
+                  color:
+                    filter.riskLevel === level
+                      ? level === 'HIGH'
+                        ? '#ef4444'
+                        : level === 'MEDIUM'
+                          ? '#f59e0b'
+                          : level === 'LOW'
+                            ? '#22c55e'
+                            : '#fff'
+                      : '#777',
                   borderRadius: 2,
                 }}
               >
@@ -224,7 +249,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               <input
                 type="number"
                 value={filter[key] as number}
-                onChange={e => updateFilter(key, parseFloat(e.target.value) || 0)}
+                onChange={(e) => updateFilter(key, parseFloat(e.target.value) || 0)}
                 className="w-full text-gem-text text-[12px] px-1.5 py-1"
                 style={{
                   background: '#111',
@@ -257,7 +282,8 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               {getTrendingNarrative(tokens)}
             </span>
             <span className="text-gem-subtle text-[10px]">
-              {tokens.filter(t => detectNarrative(t) === getTrendingNarrative(tokens)).length} tokens
+              {tokens.filter((t) => detectNarrative(t) === getTrendingNarrative(tokens)).length}{' '}
+              tokens
             </span>
           </div>
 
@@ -267,7 +293,10 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               {getUniqueNarratives(tokens).map(({ narrative, count }) => (
                 <button
                   key={narrative}
-                  onClick={() => { setSelectedNarrative(narrative); setCurrentPage(1); }}
+                  onClick={() => {
+                    setSelectedNarrative(narrative);
+                    setCurrentPage(1);
+                  }}
                   className="text-[11px] font-bold px-3 py-1 rounded-full cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                   style={{
                     background: selectedNarrative === narrative ? '#f5a623' : '#2a2a2a',
@@ -282,7 +311,9 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
                       background: selectedNarrative === narrative ? '#1a1a1a' : '#444',
                       color: selectedNarrative === narrative ? '#f5a623' : '#aaa',
                     }}
-                  >{count}</span>
+                  >
+                    {count}
+                  </span>
                 </button>
               ))}
             </div>
@@ -296,7 +327,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
             <div>
               <span className="text-green-400 text-[11px] font-bold">NEW BORN DETECTED!</span>
               <span className="text-gem-subtle text-[10px] ml-2">
-                {tokens.filter(t => t.ageHours < 1).length} tokens launched in last hour
+                {tokens.filter((t) => t.ageHours < 1).length} tokens launched in last hour
               </span>
             </div>
           </div>
@@ -312,9 +343,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
             &nbsp;token potensial
           </span>
           {lastUpdated && (
-            <span className="text-gem-subtle text-[10px]">
-              · Last updated: {lastUpdated}
-            </span>
+            <span className="text-gem-subtle text-[10px]">· Last updated: {lastUpdated}</span>
           )}
           <div className="flex-1 h-px bg-gem-card-hover" />
         </div>
@@ -325,7 +354,9 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
         <>
           <div className="text-gem-muted text-xs text-center mb-3">Scanning Solana for gems...</div>
           <div className="token-grid">
-            {[...Array(6)].map((_, i) => <TokenSkeleton key={i} />)}
+            {[...Array(6)].map((_, i) => (
+              <TokenSkeleton key={i} />
+            ))}
           </div>
         </>
       )}
@@ -349,11 +380,11 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
         <>
           <div className="token-grid">
             {(preset === 'narrative' && selectedNarrative !== 'all'
-              ? tokens.filter(t => detectNarrative(t) === selectedNarrative)
+              ? tokens.filter((t) => detectNarrative(t) === selectedNarrative)
               : tokens
             )
               .slice((currentPage - 1) * tokensPerPage, currentPage * tokensPerPage)
-              .map(token => (
+              .map((token) => (
                 <TokenCard key={token.address} token={token} onSwap={() => onSwapOpen(token)} />
               ))}
           </div>
@@ -362,7 +393,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2">
               <GemButton
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
                 variant="default"
               >
@@ -372,7 +403,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
                 {currentPage} / {totalPages}
               </span>
               <GemButton
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
                 variant="default"
               >
@@ -385,11 +416,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
 
       {/* ── Swap Modal ── */}
       {swapToken !== undefined && (
-        <SwapModal
-          key={swapToken?.address || 'general'}
-          token={swapToken}
-          onClose={onSwapClose}
-        />
+        <SwapModal key={swapToken?.address || 'general'} token={swapToken} onClose={onSwapClose} />
       )}
     </div>
   );

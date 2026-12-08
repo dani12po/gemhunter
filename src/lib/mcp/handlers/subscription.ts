@@ -33,10 +33,7 @@ export async function handleSubscription(req: McpRequest): Promise<McpResponse> 
   // ── subscription.get_quota ─────────────────────────────────────────────────
   if (req.tool === 'subscription.get_quota') {
     const mcpStatus = mcpQuotaManager.getStatus(req.walletAddress, req.plan);
-    const aiStatus = checkQuota(
-      { plan: req.plan, requestId },
-      req.walletAddress,
-    );
+    const aiStatus = checkQuota({ plan: req.plan, requestId }, req.walletAddress);
 
     return {
       tool: req.tool,

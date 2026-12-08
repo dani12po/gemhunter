@@ -41,9 +41,7 @@ describe('client env validation', () => {
   it('throws a clear error for mainnet-beta without an RPC URL', async () => {
     process.env.NEXT_PUBLIC_SOLANA_NETWORK = 'mainnet-beta';
     delete process.env.NEXT_PUBLIC_SOLANA_RPC_URL;
-    await expect(importClientEnv()).rejects.toThrow(
-      /NEXT_PUBLIC_SOLANA_RPC_URL is required/,
-    );
+    await expect(importClientEnv()).rejects.toThrow(/NEXT_PUBLIC_SOLANA_RPC_URL is required/);
   });
 
   it('accepts mainnet-beta with a valid RPC URL', async () => {

@@ -13,39 +13,39 @@ This phase delivered two categories of work: security fixes for the six fund-los
 
 ### Task 1 — Security Fixes (6 fixes applied to production code)
 
-| Fix | File | Description |
-|-----|------|-------------|
-| Fix 1 | `src/app/burn-liquidity/page.tsx` | Real LP token check, lpDecimals from getMint, removed createMockLPToken, removed unused imports |
-| Fix 2 | `src/lib/dex/raydium.ts` | lockLpTokens replaced with guard that throws informative error |
-| Fix 3 | `src/app/api/upload/route.ts` | MIME validation, rate limit (10 req/60s), 500KB size limit, 10s AbortController timeout |
-| Fix 4 | `src/components/swap/SwapUI.tsx` | useEffect resolves real decimals via getMint for initialToToken |
+| Fix   | File                                         | Description                                                                                           |
+| ----- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Fix 1 | `src/app/burn-liquidity/page.tsx`            | Real LP token check, lpDecimals from getMint, removed createMockLPToken, removed unused imports       |
+| Fix 2 | `src/lib/dex/raydium.ts`                     | lockLpTokens replaced with guard that throws informative error                                        |
+| Fix 3 | `src/app/api/upload/route.ts`                | MIME validation, rate limit (10 req/60s), 500KB size limit, 10s AbortController timeout               |
+| Fix 4 | `src/components/swap/SwapUI.tsx`             | useEffect resolves real decimals via getMint for initialToToken                                       |
 | Fix 5 | `src/components/swap/TokenSelectorModal.tsx` | DexScreener and last-resort fallbacks fetch real decimals via Solana RPC; default changed from 6 to 9 |
-| Fix 6 | `src/lib/network/defaults.ts` | Created — network defaults to devnet, mainnet requires validated env opt-in |
+| Fix 6 | `src/lib/network/defaults.ts`                | Created — network defaults to devnet, mainnet requires validated env opt-in                           |
 
 ### Task 2 — Skeleton Code Files (6 new files)
 
-| File | Purpose |
-|------|---------|
-| `src/lib/chain/types.ts` | Normalized domain types (ChainId, AssetId, TokenMetadata, MarketSnapshot, PairInfo, SwapQuote, RiskReport, SubscriptionEntitlement, CapabilityMap) |
-| `src/lib/chain/adapter.ts` | IChainAdapter interface + CapabilityNotSupportedError |
-| `src/lib/chain/solana/index.ts` | SolanaAdapter stub — all methods throw "not yet implemented" |
-| `src/lib/chain/registry.ts` | ChainRegistry with all 10 planned chains, getChain/getSupportedChains/chainHasCapability helpers |
-| `src/lib/risk/types.ts` | Re-exports RiskFinding/RiskReport/RiskSeverity; adds aggregateSeverity and scoreFromFindings |
-| `src/lib/subscription/verifier.ts` | SubscriptionVerifier stub with TTL cache; always returns free tier pending Phase 06 |
+| File                               | Purpose                                                                                                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/chain/types.ts`           | Normalized domain types (ChainId, AssetId, TokenMetadata, MarketSnapshot, PairInfo, SwapQuote, RiskReport, SubscriptionEntitlement, CapabilityMap) |
+| `src/lib/chain/adapter.ts`         | IChainAdapter interface + CapabilityNotSupportedError                                                                                              |
+| `src/lib/chain/solana/index.ts`    | SolanaAdapter stub — all methods throw "not yet implemented"                                                                                       |
+| `src/lib/chain/registry.ts`        | ChainRegistry with all 10 planned chains, getChain/getSupportedChains/chainHasCapability helpers                                                   |
+| `src/lib/risk/types.ts`            | Re-exports RiskFinding/RiskReport/RiskSeverity; adds aggregateSeverity and scoreFromFindings                                                       |
+| `src/lib/subscription/verifier.ts` | SubscriptionVerifier stub with TTL cache; always returns free tier pending Phase 06                                                                |
 
 ### Task 3 — Documentation (9 new files)
 
-| File | Description |
-|------|-------------|
-| `docs/ADRs/ADR-001-no-database.md` | No persistent user database — sources of truth, forbidden patterns, mitigations |
-| `docs/ADRs/ADR-002-chain-adapters.md` | IChainAdapter interface, ChainId format, SDK choices, rollout gating |
-| `docs/ADRs/ADR-003-market-data-providers.md` | DexScreener primary, Jupiter secondary, staleness policy, rate limit mitigations |
-| `docs/ADRs/ADR-004-ai-inference.md` | Local inference only, evidence-grounded outputs, quota by plan |
-| `docs/ADRs/ADR-005-subscription-contract.md` | On-chain Solana program, plans/pricing, no auto-renewal, verification flow |
-| `docs/ADRs/ADR-006-mcp-auth-quota.md` | Signed JWT + on-chain subscription, quota per plan, stateless design |
-| `docs/ADRs/ADR-007-security-boundaries.md` | Core invariants, all Phase 01 findings with fix status, open tasks |
-| `docs/ARCHITECTURE.md` | Full architecture document with Mermaid diagrams, module table, layer descriptions, roadmap |
-| `docs/reports/PHASE-02-ARCHITECTURE.md` | This file |
+| File                                         | Description                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `docs/ADRs/ADR-001-no-database.md`           | No persistent user database — sources of truth, forbidden patterns, mitigations             |
+| `docs/ADRs/ADR-002-chain-adapters.md`        | IChainAdapter interface, ChainId format, SDK choices, rollout gating                        |
+| `docs/ADRs/ADR-003-market-data-providers.md` | DexScreener primary, Jupiter secondary, staleness policy, rate limit mitigations            |
+| `docs/ADRs/ADR-004-ai-inference.md`          | Local inference only, evidence-grounded outputs, quota by plan                              |
+| `docs/ADRs/ADR-005-subscription-contract.md` | On-chain Solana program, plans/pricing, no auto-renewal, verification flow                  |
+| `docs/ADRs/ADR-006-mcp-auth-quota.md`        | Signed JWT + on-chain subscription, quota per plan, stateless design                        |
+| `docs/ADRs/ADR-007-security-boundaries.md`   | Core invariants, all Phase 01 findings with fix status, open tasks                          |
+| `docs/ARCHITECTURE.md`                       | Full architecture document with Mermaid diagrams, module table, layer descriptions, roadmap |
+| `docs/reports/PHASE-02-ARCHITECTURE.md`      | This file                                                                                   |
 
 ---
 
@@ -54,6 +54,7 @@ This phase delivered two categories of work: security fixes for the six fund-los
 ### Fix 1: isLPToken (burn-liquidity/page.tsx)
 
 **Before:**
+
 ```typescript
 const isLPToken = async (_mint: PublicKey, _decimals: number): Promise<boolean> => {
   return true; // ALL tokens treated as LP tokens
@@ -61,10 +62,11 @@ const isLPToken = async (_mint: PublicKey, _decimals: number): Promise<boolean> 
 ```
 
 **After:**
+
 ```typescript
 const isLPToken = async (
   _mint: PublicKey,
-  mintInfo: Awaited<ReturnType<typeof getMint>>
+  mintInfo: Awaited<ReturnType<typeof getMint>>,
 ): Promise<boolean> => {
   const authority = mintInfo.mintAuthority?.toString();
   if (!authority) return false;
@@ -79,6 +81,7 @@ Also: `burnRawAmount` now uses `selectedPosition.lpDecimals` (from `getMint`) in
 **Before:** Sent LP tokens to a PDA derived from `SystemProgram.programId`. No program exists at that address to accept or return the tokens — permanent lock with no recovery path.
 
 **After:** Method throws immediately:
+
 ```
 lockLpTokens is not available: the escrow program has not been deployed.
 LP tokens would be permanently unrecoverable with the current implementation.
@@ -90,6 +93,7 @@ This feature is blocked until a verified lock program is integrated.
 **Before:** No MIME check, no rate limit, no timeout, no size limit, `error: any`.
 
 **After:**
+
 - Rate limiter: 10 requests per 60-second window per IP (from `x-forwarded-for`, `x-real-ip`, or fallback `'unknown'`)
 - MIME allowlist: `image/jpeg`, `image/png`, `image/gif`, `image/webp`
 - Size limit: 500 KB (512,000 bytes)
@@ -107,6 +111,7 @@ This feature is blocked until a verified lock program is integrated.
 **Before:** DexScreener path returned `decimals: 6`. Last-resort fallback returned `decimals: 6`. Jupiter path used `data.decimals ?? 6`.
 
 **After:**
+
 - Jupiter path: `data.decimals ?? 9`
 - DexScreener path: attempts `getAccountInfo (jsonParsed)` Solana RPC call; on success uses `parsedDecimals`, on failure defaults to `9`
 - Last-resort: same RPC attempt before `decimals: 9` default
@@ -123,6 +128,7 @@ This feature is blocked until a verified lock program is integrated.
 ## 3. Architecture Decisions Made
 
 Decisions recorded as ADRs:
+
 - **ADR-001:** No persistent user database. Blockchain for subscription, RPC for chain data, localStorage for preferences only.
 - **ADR-002:** IChainAdapter interface + CapabilityMap + ChainId branding for multi-chain support.
 - **ADR-003:** DexScreener primary, Jupiter secondary, Solana RPC tertiary for market data. Staleness policy via `maxStaleMs`.
@@ -136,6 +142,7 @@ Decisions recorded as ADRs:
 ## 4. Files Created or Modified
 
 ### Modified (security fixes)
+
 - `src/app/burn-liquidity/page.tsx`
 - `src/lib/dex/raydium.ts`
 - `src/app/api/upload/route.ts`
@@ -143,6 +150,7 @@ Decisions recorded as ADRs:
 - `src/components/swap/TokenSelectorModal.tsx`
 
 ### Created (new files)
+
 - `src/lib/network/defaults.ts`
 - `src/lib/chain/types.ts`
 - `src/lib/chain/adapter.ts`
@@ -217,6 +225,7 @@ Exit code: 0
 ## 6. Known Limitations and Next Steps
 
 ### Limitations
+
 - `SolanaAdapter` is a stub — all methods throw "not yet implemented". Full implementation is Phase 04.
 - `SubscriptionVerifier` always returns `plan: 'free'` — full implementation is Phase 06.
 - `network/defaults.ts` is created but existing code that reads `NEXT_PUBLIC_NETWORK` directly has not been migrated. Migration is a Phase 03/04 task.
@@ -225,6 +234,7 @@ Exit code: 0
 - 134 npm vulnerabilities from Phase 01 audit are not addressed yet (Phase 03 task).
 
 ### Next Steps (Phase 03: UI_UX_REDESIGN)
+
 1. Design system (color tokens, typography, component library)
 2. CSP headers in `next.config.js`
 3. npm vulnerability overrides for critical CVEs

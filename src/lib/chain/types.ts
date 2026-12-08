@@ -17,15 +17,15 @@ export function chainId(namespace: string, id: string | number): ChainId {
 
 export const CHAIN_IDS = {
   SOLANA_MAINNET: chainId('solana', 'mainnet-beta'),
-  SOLANA_DEVNET:  chainId('solana', 'devnet'),
-  EVM_ETHEREUM:   chainId('evm', 1),
-  EVM_BNB:        chainId('evm', 56),
-  EVM_BASE:       chainId('evm', 8453),
-  EVM_ARBITRUM:   chainId('evm', 42161),
-  EVM_POLYGON:    chainId('evm', 137),
-  SUI_MAINNET:    chainId('sui', 'mainnet'),
-  TON_MAINNET:    chainId('ton', 'mainnet'),
-  AVALANCHE:      chainId('evm', 43114),
+  SOLANA_DEVNET: chainId('solana', 'devnet'),
+  EVM_ETHEREUM: chainId('evm', 1),
+  EVM_BNB: chainId('evm', 56),
+  EVM_BASE: chainId('evm', 8453),
+  EVM_ARBITRUM: chainId('evm', 42161),
+  EVM_POLYGON: chainId('evm', 137),
+  SUI_MAINNET: chainId('sui', 'mainnet'),
+  TON_MAINNET: chainId('ton', 'mainnet'),
+  AVALANCHE: chainId('evm', 43114),
 } as const;
 
 /**

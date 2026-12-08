@@ -17,17 +17,17 @@ Cakupan: seluruh repo `d:\gemhunter` kecuali `node_modules`, `.next`, prompt pac
 
 ### 2.1 Konfigurasi & build
 
-| File | Isi | Catatan |
-|---|---|---|
-| `package.json` | name `solana-gem-hunter`, v1.0.0, `type: commonjs` | script: dev/build/start/lint (next lint). Deps utama: web3.js 1.98, wallet-adapter react 0.15, spl-token 0.4, raydium-sdk-v2 0.2.45-alpha, umi/metaplex, @pinata/sdk 2.1, decimal.js, next ^14.2.35, react 18.3. DevDeps: typescript 5.9, tailwind 3.3, postcss, autoprefixer, pino-pretty (tidak terpakai), @types. |
-| `package-lock.json` | lockfileVersion 3, 1203 paket saat `npm ci` | Banyak transitive berat via `@solana/wallet-adapter-wallets` (trezor, walletconnect, reown, stellar) |
-| `next.config.js` | `reactStrictMode: true` saja | Tanpa header tambahan, tanpa image config, tanpa transpilePackages |
-| `tsconfig.json` | strict, paths `@/*` (tapi path alias `@/` tidak dipakai di source, semua import relatif) | OK |
-| `tailwind.config.js` | theme colors: background #0a0a0f, surface #0f0d1a, card #1a1625, solana.purple #9945ff, solana.green #14f195 | **Konflik**: palet Tailwind ini hampir tidak dipakai; UI nyata memakai inline-style tema amber/abu (#f5a623, #1a1a1a). Hanya ErrorBoundary yang pakai #9945ff. |
-| `postcss.config.js` | tailwind + autoprefixer | OK |
-| `vercel.json` | headers nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy | Tidak ada CSP, tidak ada HSTS |
-| `.env.local.example` | NEXT_PUBLIC_NETWORK (devnet), RPC URL, JUPITER key, PLATFORM_FEE_WALLET, PINATA_API_KEY/SECRET | PINATA server-side (benar), sisanya NEXT_PUBLIC |
-| `.gitignore` | standar, .env.local diabaikan | OK |
+| File                 | Isi                                                                                                          | Catatan                                                                                                                                                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`       | name `solana-gem-hunter`, v1.0.0, `type: commonjs`                                                           | script: dev/build/start/lint (next lint). Deps utama: web3.js 1.98, wallet-adapter react 0.15, spl-token 0.4, raydium-sdk-v2 0.2.45-alpha, umi/metaplex, @pinata/sdk 2.1, decimal.js, next ^14.2.35, react 18.3. DevDeps: typescript 5.9, tailwind 3.3, postcss, autoprefixer, pino-pretty (tidak terpakai), @types. |
+| `package-lock.json`  | lockfileVersion 3, 1203 paket saat `npm ci`                                                                  | Banyak transitive berat via `@solana/wallet-adapter-wallets` (trezor, walletconnect, reown, stellar)                                                                                                                                                                                                                 |
+| `next.config.js`     | `reactStrictMode: true` saja                                                                                 | Tanpa header tambahan, tanpa image config, tanpa transpilePackages                                                                                                                                                                                                                                                   |
+| `tsconfig.json`      | strict, paths `@/*` (tapi path alias `@/` tidak dipakai di source, semua import relatif)                     | OK                                                                                                                                                                                                                                                                                                                   |
+| `tailwind.config.js` | theme colors: background #0a0a0f, surface #0f0d1a, card #1a1625, solana.purple #9945ff, solana.green #14f195 | **Konflik**: palet Tailwind ini hampir tidak dipakai; UI nyata memakai inline-style tema amber/abu (#f5a623, #1a1a1a). Hanya ErrorBoundary yang pakai #9945ff.                                                                                                                                                       |
+| `postcss.config.js`  | tailwind + autoprefixer                                                                                      | OK                                                                                                                                                                                                                                                                                                                   |
+| `vercel.json`        | headers nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy                                   | Tidak ada CSP, tidak ada HSTS                                                                                                                                                                                                                                                                                        |
+| `.env.local.example` | NEXT_PUBLIC_NETWORK (devnet), RPC URL, JUPITER key, PLATFORM_FEE_WALLET, PINATA_API_KEY/SECRET               | PINATA server-side (benar), sisanya NEXT_PUBLIC                                                                                                                                                                                                                                                                      |
+| `.gitignore`         | standar, .env.local diabaikan                                                                                | OK                                                                                                                                                                                                                                                                                                                   |
 
 ### 2.2 Struktur `src/`
 
@@ -51,6 +51,7 @@ src/lib/ constants.ts, format.ts, scoring.ts, types.ts
 ```
 
 ### 2.3 Wallet connection & signing
+
 - Provider: `ConnectionProvider` (commitment `confirmed`) + `WalletProvider` (Phantom, Solflare) + autoConnect.
 - Network: `NEXT_PUBLIC_NETWORK` (default **Mainnet** jika env kosong) — tidak konsisten dengan `.env.local.example` (devnet) dan README ("default devnet").
 - RPC fallback mainnet: `https://solana-mainnet.rpc.extrnode.com` (public, tanpa SLA, tidak diverifikasi statusnya).
@@ -58,6 +59,7 @@ src/lib/ constants.ts, format.ts, scoring.ts, types.ts
 - `useWalletNetwork` mendeteksi network via genesis hash (mainnet/devnet/testnet ID benar).
 
 ### 2.4 Ingestion & scoring
+
 - Sumber data: DexScreener — `token-profiles/latest/v1`, `token-boosts/latest/v1`, `latest/dex/tokens/{ca}`, `latest/dex/search?q=`.
 - Konstanta `API_PUMPFUN_GRADUATED` **duplikat URL** dengan `API_LATEST_PROFILES` — "pump.fun graduated" sebenarnya source yang sama (fitur ilusi).
 - Scan loop 15 detik; setiap profil → 1 request pairs + risk RPC (getMint + getTokenLargestAccounts) per token. Potensi ratusan request/menit → paparan rate limit besar. Tidak ada cache response, tidak ada backoff, tidak ada circuit breaker.
@@ -66,6 +68,7 @@ src/lib/ constants.ts, format.ts, scoring.ts, types.ts
 - Persistensi: localStorage (`scanner_filter`, `scanner_persisted_tokens` max 200) — parse error ditelan diam-diam.
 
 ### 2.5 Swap (Jupiter)
+
 - Endpoint: `https://api.jup.ag/swap/v1/quote` + `/swap` (v6-style "swap/v1"). API key opsional via `NEXT_PUBLIC_JUPITER_API_KEY` (ter-ekspos ke client bundle — key bisa dicuri dari browser).
 - Platform fee 50 bps ke wallet hardcode `GFK2JGbzQ8b3jusvNdSwbfdsuQEBP9KawPj6VwcLyyEx`, `platformFeeBps` dikirim di quote dan `feeAccount` di swap body.
 - Quote debounce 600 ms, auto refresh 30 s + countdown. Slippage auto/0.1/0.5/1/custom.
@@ -74,6 +77,7 @@ src/lib/ constants.ts, format.ts, scoring.ts, types.ts
 - Riwayat tx hanya state React (hilang saat refresh), link Solscan selalu mainnet (tanpa `?cluster=devnet`).
 
 ### 2.6 Liquidity (Raydium CPMM)
+
 - `lib/dex/raydium.ts`: createPool / addLiquidity / removeLiquidity via SDK v2, fee config index 0/1/2 (0.25%/0.05%/0.01%), sorting mint, program id devnet/mainnet benar, compute budget 400k–1M CU.
 - `findPool`: derive PDA per fee-config × mint-order, decode `CpmmPoolInfoLayout`, baca vault balance.
 - Deteksi posisi LP: scan token accounts → cek mint authority owner == CPMM program. Bagus, off-chain read-only.
@@ -81,21 +85,25 @@ src/lib/ constants.ts, format.ts, scoring.ts, types.ts
 - Halaman 1511 baris; network switch otomatis mengikuti genesis hash wallet; guard saldo; handleTxError cukup lengkap (0x1, 0x11, 0x1771, blockhash, 403, rate limit).
 
 ### 2.7 Create Token
+
 - Buat mint (rent-exempt), init mint, ATA, mintTo supply (raw supply via `BigInt(Math.round(parseFloat)) * 10^decimals` — float untuk supply besar berisiko presisi), Metaplex metadata V3 (umi noop signer + `toWeb3JsInstruction`), revoke freeze/mint opsional, transfer platform fee (0,1–0,16 SOL dinamis) ke wallet hardcode yang sama dengan fee swap.
 - Logo: upload via `/api/upload` (Pinata) — server-side key. OK secret-wise.
 - UI "Token akan dibuat di Solana Mainnet" hardcode teks, tapi network sebenarnya mengikuti provider (bisa devnet) — teks menyesatkan.
 
 ### 2.8 Burn LP
+
 - Halaman terpisah; scan "posisi LP" → `isLPToken()` **return true untuk semua token** (komentar: "untuk testing") → semua token di wallet ditampilkan sebagai LP dan bisa dibakar.
 - `burnRawAmount = Math.floor(burnAmount * 1e6)` — decimals LP dianggap 6 (Raydium LP umumnya ≠ 6).
 - Ada tombol "Create Mock LP Token (Testing)" yang membuat mint 1000 token di jaringan aktif — kode testing ter-ship ke produksi.
 - Lihat SECURITY-01 (CRITICAL).
 
 ### 2.9 Upload (Pinata)
+
 - Route server: key dari env (aman), forward file ke Pinata, lalu pin metadata JSON. Gateway `gateway.pinata.cloud`.
 - Tidak ada: validasi tipe/size di server (client cek 500 kB saja), auth, rate limit, timeout, pengecekan MIME. Endpoint terbuka untuk siapa pun (quota Pinata bisa dihabiskan pihak ketiga; bisa dipakai mem-pin konten arbitrer).
 
 ### 2.10 Tests / CI / docs
+
 - Tidak ada test, tidak ada CI workflow, tidak ada folder tests. README satu-satunya dokumentasi dan mengandung klaim yang tidak akurat (lihat Feature Matrix).
 
 ## 3. Audit kualitas kode (ringkasan; detail temuan di SECURITY-FINDINGS)
@@ -112,31 +120,32 @@ src/lib/ constants.ts, format.ts, scoring.ts, types.ts
 
 ## 4. Audit biaya & provider
 
-| Provider | Dipakai untuk | Tier/pembiayaan | Batas (dapat diverifikasi?) | Status |
-|---|---|---|---|---|
-| DexScreener API | scanner, token meta, CA search | Gratis (unauthenticated), rate limit publik ~300 req/min per IP (klaim umum, **unverified** — perlu cek docs resmi) | 1 scan cycle bisa 50–150 req tiap 15 s → **melewati batas** | WORKING, risiko 429 tinggi |
-| Jupiter Swap API (`api.jup.ag/swap/v1`) | quote + swap | Free tier tanpa key; key berbayar/portal (LaserStream) — harga **unverified** | Tanpa key rate limit ketat (nilai pasti unverified) | WORKING (unverified quota) |
-| `tokens.jup.ag` | meta token by mint | Gratis publik | unverified | PARTIAL — endpoint `token/{mint}` perlu diverifikasi; fallback decimals 6 salah |
-| Solana RPC (`api.devnet.solana.com`, `solana-mainnet.rpc.extrnode.com`) | semua on-chain | Gratis | public RPC tanpa SLA; extrnode status 2026 **unverified** | PARTIAL risk |
-| Raydium SDK v2 + API (`raydium.api.getCpmmConfigs`) | pool config | SDK open-source; API publik gratis (unverified) | unverified | WORKING (mainnet), devnet config availability unverified |
-| Pinata | logo/metadata IPFS | Free tier terbatas (500 uploads/500 pin unverified nilai) | unverified | WORKING bila key terisi |
-| Metaplex/Token Metadata | on-chain metadata | on-chain fee saja | — | WORKING |
+| Provider                                                                | Dipakai untuk                  | Tier/pembiayaan                                                                                                     | Batas (dapat diverifikasi?)                                 | Status                                                                          |
+| ----------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| DexScreener API                                                         | scanner, token meta, CA search | Gratis (unauthenticated), rate limit publik ~300 req/min per IP (klaim umum, **unverified** — perlu cek docs resmi) | 1 scan cycle bisa 50–150 req tiap 15 s → **melewati batas** | WORKING, risiko 429 tinggi                                                      |
+| Jupiter Swap API (`api.jup.ag/swap/v1`)                                 | quote + swap                   | Free tier tanpa key; key berbayar/portal (LaserStream) — harga **unverified**                                       | Tanpa key rate limit ketat (nilai pasti unverified)         | WORKING (unverified quota)                                                      |
+| `tokens.jup.ag`                                                         | meta token by mint             | Gratis publik                                                                                                       | unverified                                                  | PARTIAL — endpoint `token/{mint}` perlu diverifikasi; fallback decimals 6 salah |
+| Solana RPC (`api.devnet.solana.com`, `solana-mainnet.rpc.extrnode.com`) | semua on-chain                 | Gratis                                                                                                              | public RPC tanpa SLA; extrnode status 2026 **unverified**   | PARTIAL risk                                                                    |
+| Raydium SDK v2 + API (`raydium.api.getCpmmConfigs`)                     | pool config                    | SDK open-source; API publik gratis (unverified)                                                                     | unverified                                                  | WORKING (mainnet), devnet config availability unverified                        |
+| Pinata                                                                  | logo/metadata IPFS             | Free tier terbatas (500 uploads/500 pin unverified nilai)                                                           | unverified                                                  | WORKING bila key terisi                                                         |
+| Metaplex/Token Metadata                                                 | on-chain metadata              | on-chain fee saja                                                                                                   | —                                                           | WORKING                                                                         |
 
 Catatan biaya on-chain per aksi: swap (Jupiter fee + priority fee `auto`), createPool CPMM (~2–3 tx, ~0.02–0.1 SOL + CU), create token (rent ~0.0027 SOL/akun + platform fee 0,1–0,16 SOL).
 
 ## 5. Verifikasi perintah (nyata, tidak dipalsukan)
 
-| Command | Hasil |
-|---|---|
-| `npm audit --json` (lockfile) | 134 vulnerabilities: 4 critical, 41 high, 75 moderate, 14 low. Critical: `next` (<=16.3.0-preview… versi terkait), `cross-spawn` 7.0.0–7.1.0, `protobufjs` <=7.6.4, `shell-quote` <=1.8.4. |
-| `npm ci` | **Gagal** dengan script aktif: `@stellar/stellar-sdk@14.2.0` postinstall `yarn setup \|\| true` exit 1 di Windows (`'true'` tidak dikenal + git error). Berhasil dengan `--ignore-scripts` (1203 paket, 15 menit). Catatan: dengan `--ignore-scripts`, native binding `bigint-buffer` fallback pure JS (build tetap PASS). |
-| `node node_modules/typescript/bin/tsc --noEmit` | **exit 0, 0 error** |
-| `npm run lint` (`next lint`) | **Timeout/hang** — ESLint tidak terinstal, tidak ada config, CLI menunggu jawaban interaktif. Dibatalkan setelah 600 s. |
-| `npm run build` | **PASS** — 9 pages generated; warning `bigint: Failed to load bindings, pure JS will be used` (efek `--ignore-scripts`); warning chunk `/liquidity` 388 kB |
+| Command                                         | Hasil                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm audit --json` (lockfile)                   | 134 vulnerabilities: 4 critical, 41 high, 75 moderate, 14 low. Critical: `next` (<=16.3.0-preview… versi terkait), `cross-spawn` 7.0.0–7.1.0, `protobufjs` <=7.6.4, `shell-quote` <=1.8.4.                                                                                                                                 |
+| `npm ci`                                        | **Gagal** dengan script aktif: `@stellar/stellar-sdk@14.2.0` postinstall `yarn setup \|\| true` exit 1 di Windows (`'true'` tidak dikenal + git error). Berhasil dengan `--ignore-scripts` (1203 paket, 15 menit). Catatan: dengan `--ignore-scripts`, native binding `bigint-buffer` fallback pure JS (build tetap PASS). |
+| `node node_modules/typescript/bin/tsc --noEmit` | **exit 0, 0 error**                                                                                                                                                                                                                                                                                                        |
+| `npm run lint` (`next lint`)                    | **Timeout/hang** — ESLint tidak terinstal, tidak ada config, CLI menunggu jawaban interaktif. Dibatalkan setelah 600 s.                                                                                                                                                                                                    |
+| `npm run build`                                 | **PASS** — 9 pages generated; warning `bigint: Failed to load bindings, pure JS will be used` (efek `--ignore-scripts`); warning chunk `/liquidity` 388 kB                                                                                                                                                                 |
 
 ## 6. Blocker & keputusan untuk fase 02
 
 ### Blocker keamanan / kehilangan dana (harus diselesaikan sebelum fitur baru)
+
 1. **Burn LP membakar token apa pun** (`isLPToken` selalu true, decimals 6 hardcode, mock-token button di produksi) — CRITICAL.
 2. **lockLpTokens mengirim LP ke PDA tanpa program signer** — CRITICAL (fund lock permanen tanpa jalur recovery).
 3. **Desimal token TO hardcode 6 di jalur swap scanner/custom token** — HIGH (tampilkan jumlah salah, user bisa swap dengan ekspektasi salah).
@@ -146,6 +155,7 @@ Catatan biaya on-chain per aksi: swap (Jupiter fee + priority fee `auto`), creat
 7. **134 vulnerabilities (4 critical)** — HIGH (rantai transitive wallet-adapter-wallets; perlu `overrides`/pruning; install bahkan gagal di Windows karena postinstall stellar).
 
 ### Keputusan untuk fase 02
+
 1. Hapus/matikan halaman Burn LP & mock token, atau tulis ulang deteksi LP benar (mint authority == pool program) — keputusan: fix vs remove.
 2. Hapus `lockLpTokens` atau ganti dengan lock program nyata (contoh: Saber/Everstake-styled escrow) — tanpa program, jangan expose UI lock.
 3. Ambil decimals token asli (Jupiter token list API `/tokens` atau `getMint`) untuk semua path swap.

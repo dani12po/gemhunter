@@ -6,7 +6,7 @@ import { useConnection } from '@solana/wallet-adapter-react';
 export type WalletNetwork = 'mainnet-beta' | 'devnet' | 'testnet' | 'unknown';
 
 const MAINNET_GENESIS = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
-const DEVNET_GENESIS  = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const TESTNET_GENESIS = '4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY';
 
 /**
@@ -24,24 +24,34 @@ export function useWalletNetwork(): {
 
   useEffect(() => {
     let cancelled = false;
-    connection.getGenesisHash().then(hash => {
-      if (cancelled) return;
-      if (hash === MAINNET_GENESIS) setNetwork('mainnet-beta');
-      else if (hash === DEVNET_GENESIS) setNetwork('devnet');
-      else if (hash === TESTNET_GENESIS) setNetwork('testnet');
-      else setNetwork('unknown');
-    }).catch(() => {
-      if (!cancelled) setNetwork('unknown');
-    });
-    return () => { cancelled = true; };
+    connection
+      .getGenesisHash()
+      .then((hash) => {
+        if (cancelled) return;
+        if (hash === MAINNET_GENESIS) setNetwork('mainnet-beta');
+        else if (hash === DEVNET_GENESIS) setNetwork('devnet');
+        else if (hash === TESTNET_GENESIS) setNetwork('testnet');
+        else setNetwork('unknown');
+      })
+      .catch(() => {
+        if (!cancelled) setNetwork('unknown');
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [connection]);
 
   return {
     network,
     isMainnet: network === 'mainnet-beta',
-    isDevnet:  network === 'devnet',
-    label:     network === 'mainnet-beta' ? 'Mainnet' :
-               network === 'devnet'       ? 'Devnet'  :
-               network === 'testnet'      ? 'Testnet' : '',
+    isDevnet: network === 'devnet',
+    label:
+      network === 'mainnet-beta'
+        ? 'Mainnet'
+        : network === 'devnet'
+          ? 'Devnet'
+          : network === 'testnet'
+            ? 'Testnet'
+            : '',
   };
 }

@@ -4,42 +4,42 @@
 
 /* ─── CSS Variables ─── */
 :root {
-  --bg-dark:      #1a1a1a;
-  --bg-medium:    #242424;
-  --bg-light:     #2e2e2e;
-  --bg-lighter:   #383838;
-  --border:       #444444;
+  --bg-dark: #1a1a1a;
+  --bg-medium: #242424;
+  --bg-light: #2e2e2e;
+  --bg-lighter: #383838;
+  --border: #444444;
   --border-light: #555555;
-  --text-primary:   #e8e8e8;
+  --text-primary: #e8e8e8;
   --text-secondary: #aaaaaa;
-  --text-muted:     #777777;
-  --accent:     #f5a623;
+  --text-muted: #777777;
+  --accent: #f5a623;
   --accent-dim: #c7871c;
-  --green:      #5cb85c;
-  --green-dim:  #449944;
-  --red:        #d9534f;
-  --red-dim:    #b03030;
-  --blue:       #5b9bd5;
+  --green: #5cb85c;
+  --green-dim: #449944;
+  --red: #d9534f;
+  --red-dim: #b03030;
+  --blue: #5b9bd5;
 
   /* gem.* design tokens */
-  --gem-bg:            #1a1a1a;
-  --gem-surface:       #1e1e1e;
-  --gem-card:          #242424;
-  --gem-card-hover:    #2e2e2e;
-  --gem-border:        #444444;
+  --gem-bg: #1a1a1a;
+  --gem-surface: #1e1e1e;
+  --gem-card: #242424;
+  --gem-card-hover: #2e2e2e;
+  --gem-border: #444444;
   --gem-border-subtle: #3a3a3a;
-  --gem-amber:         #f5a623;
-  --gem-amber-dim:     #c7871c;
-  --gem-text:          #e8e8e8;
-  --gem-muted:         #aaaaaa;
-  --gem-subtle:        #777777;
-  --gem-green:         #5cb85c;
-  --gem-green-dim:     #449944;
-  --gem-red:           #d9534f;
-  --gem-red-dim:       #b03030;
-  --gem-blue:          #5b9bd5;
-  --gem-purple:        #9945ff;
-  --gem-sol-green:     #14f195;
+  --gem-amber: #f5a623;
+  --gem-amber-dim: #c7871c;
+  --gem-text: #e8e8e8;
+  --gem-muted: #aaaaaa;
+  --gem-subtle: #777777;
+  --gem-green: #5cb85c;
+  --gem-green-dim: #449944;
+  --gem-red: #d9534f;
+  --gem-red-dim: #b03030;
+  --gem-blue: #5b9bd5;
+  --gem-purple: #9945ff;
+  --gem-sol-green: #14f195;
 }
 
 /* ─── Global focus ring ─── */
@@ -49,7 +49,13 @@
 }
 
 /* ─── Base ─── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 body {
   background: var(--bg-dark);
@@ -61,16 +67,29 @@ body {
 
 /* ─── FIX BUG #2: Keyframes untuk spinner SwapModal ─── */
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes jup-spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 /* Hide number input spinners in all swap inputs */
@@ -82,11 +101,19 @@ input::-webkit-inner-spin-button {
 
 /* Shimmer animation for skeletons */
 @keyframes shimmer {
-  0%   { opacity: 0.4; }
-  50%  { opacity: 0.7; }
-  100% { opacity: 0.4; }
+  0% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0.4;
+  }
 }
-.animate-shimmer { animation: shimmer 1.4s ease-in-out infinite; }
+.animate-shimmer {
+  animation: shimmer 1.4s ease-in-out infinite;
+}
 
 /* Focus ring for keyboard nav */
 .gem-focus:focus-visible {
@@ -95,7 +122,9 @@ input::-webkit-inner-spin-button {
 }
 
 /* Tabular numbers */
-.tabular-nums { font-variant-numeric: tabular-nums; }
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 
 /* ─── Classic button ─── */
 .btn-classic {
@@ -115,10 +144,21 @@ input::-webkit-inner-spin-button {
   transition: background 0.1s;
   white-space: nowrap;
 }
-.btn-classic:hover  { background: #404040; }
-.btn-classic:active { border-top-color: #333; border-bottom-color: #666; }
-.btn-classic:disabled { opacity: 0.35; cursor: default; }
-.btn-classic:focus-visible { outline: 2px solid #f5a623; outline-offset: 2px; }
+.btn-classic:hover {
+  background: #404040;
+}
+.btn-classic:active {
+  border-top-color: #333;
+  border-bottom-color: #666;
+}
+.btn-classic:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.btn-classic:focus-visible {
+  outline: 2px solid #f5a623;
+  outline-offset: 2px;
+}
 
 .btn-accent {
   background: var(--accent-dim);
@@ -126,7 +166,9 @@ input::-webkit-inner-spin-button {
   border-top-color: var(--accent);
   color: #fff;
 }
-.btn-accent:hover { background: var(--accent); }
+.btn-accent:hover {
+  background: var(--accent);
+}
 
 .btn-green {
   background: var(--green-dim);
@@ -134,7 +176,9 @@ input::-webkit-inner-spin-button {
   border-top-color: var(--green);
   color: #fff;
 }
-.btn-green:hover { background: var(--green); }
+.btn-green:hover {
+  background: var(--green);
+}
 
 .btn-red {
   background: var(--red-dim);
@@ -142,7 +186,9 @@ input::-webkit-inner-spin-button {
   border-top-color: var(--red);
   color: #fff;
 }
-.btn-red:hover { background: var(--red); }
+.btn-red:hover {
+  background: var(--red);
+}
 
 /* ─── Wallet adapter override ─── */
 .wallet-adapter-button {
@@ -159,8 +205,12 @@ input::-webkit-inner-spin-button {
   padding: 0 14px !important;
   transition: background 0.1s !important;
 }
-.wallet-adapter-button:hover { background: #404040 !important; }
-.wallet-adapter-button-trigger { background: var(--accent-dim) !important; }
+.wallet-adapter-button:hover {
+  background: #404040 !important;
+}
+.wallet-adapter-button-trigger {
+  background: var(--accent-dim) !important;
+}
 
 /* ─── Wallet Modal override ─── */
 .wallet-adapter-modal-wrapper {
@@ -168,7 +218,7 @@ input::-webkit-inner-spin-button {
   border: 1px solid #3a3a3a !important;
   border-top: 2px solid #f5a623 !important;
   border-radius: 8px !important;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.8) !important;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.8) !important;
 }
 
 .wallet-adapter-modal-title {
@@ -254,24 +304,46 @@ input::-webkit-inner-spin-button {
 }
 
 /* ─── Utility ─── */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
 /* Hide scrollbar for TokenSelectorModal */
-.hide-scrollbar::-webkit-scrollbar { display: none; }
-.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
 /* ═══════════════════════════════════════════════════
    RESPONSIVE — Mobile First
    ═══════════════════════════════════════════════════ */
 
 /* Prevent horizontal overflow */
-html, body { overflow-x: hidden; }
+html,
+body {
+  overflow-x: hidden;
+}
 
 /* ── Header ── */
-.header-nav { display: flex; gap: 0; overflow-x: auto; }
-.header-nav::-webkit-scrollbar { display: none; }
-.header-nav { -ms-overflow-style: none; scrollbar-width: none; }
+.header-nav {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+}
+.header-nav::-webkit-scrollbar {
+  display: none;
+}
+.header-nav {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 
 .header-controls {
   display: flex;
@@ -282,25 +354,51 @@ html, body { overflow-x: hidden; }
   flex-wrap: wrap;
 }
 
-.header-presets { display: flex; gap: 1px; flex-wrap: wrap; }
+.header-presets {
+  display: flex;
+  gap: 1px;
+  flex-wrap: wrap;
+}
 
 /* ── Wallet button compact on mobile ── */
 @media (max-width: 480px) {
-  .wallet-adapter-button { font-size: 11px !important; padding: 0 10px !important; height: 30px !important; }
-  .wallet-adapter-button .wallet-adapter-button-start-icon { display: none !important; }
+  .wallet-adapter-button {
+    font-size: 11px !important;
+    padding: 0 10px !important;
+    height: 30px !important;
+  }
+  .wallet-adapter-button .wallet-adapter-button-start-icon {
+    display: none !important;
+  }
 }
 
 /* ── Header responsive ── */
-.desktop-nav { display: flex !important; }
-.hamburger-btn { display: none !important; }
-.mobile-menu { display: none; }
+.desktop-nav {
+  display: flex !important;
+}
+.hamburger-btn {
+  display: none !important;
+}
+.mobile-menu {
+  display: none;
+}
 
 @media (max-width: 768px) {
-  .desktop-nav { display: none !important; }
-  .hamburger-btn { display: flex !important; }
-  .mobile-menu { display: flex !important; }
-  .liquidity-grid   { grid-template-columns: 1fr; }
-  .create-token-grid { grid-template-columns: 1fr; }
+  .desktop-nav {
+    display: none !important;
+  }
+  .hamburger-btn {
+    display: flex !important;
+  }
+  .mobile-menu {
+    display: flex !important;
+  }
+  .liquidity-grid {
+    grid-template-columns: 1fr;
+  }
+  .create-token-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ── Stats bar ── */
@@ -311,10 +409,16 @@ html, body { overflow-x: hidden; }
   margin-bottom: 20px;
 }
 @media (max-width: 900px) {
-  .stats-bar { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stats-bar {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
 }
 @media (max-width: 560px) {
-  .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .stats-bar {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
 }
 
 /* ── Token grid ── */
@@ -325,10 +429,14 @@ html, body { overflow-x: hidden; }
   margin-bottom: 24px;
 }
 @media (max-width: 900px) {
-  .token-grid { grid-template-columns: repeat(2, 1fr); }
+  .token-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 @media (max-width: 560px) {
-  .token-grid { grid-template-columns: 1fr; }
+  .token-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ── Filter inputs ── */
@@ -338,24 +446,36 @@ html, body { overflow-x: hidden; }
   gap: 8px;
 }
 @media (max-width: 900px) {
-  .filter-inputs { grid-template-columns: repeat(4, 1fr); }
+  .filter-inputs {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 @media (max-width: 560px) {
-  .filter-inputs { grid-template-columns: repeat(2, 1fr); }
+  .filter-inputs {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 /* ── Mobile nav text compact ── */
 @media (max-width: 600px) {
   /* Header: hide full nav text, show scrollable */
-  .header-nav a { padding: 10px 10px !important; font-size: 11px !important; }
+  .header-nav a {
+    padding: 10px 10px !important;
+    font-size: 11px !important;
+  }
 
   /* Reduce header height padding */
-  .page-content { padding-top: 80px !important; }
+  .page-content {
+    padding-top: 80px !important;
+  }
 }
 
 /* ── Small mobile (≤ 400px) ── */
 @media (max-width: 400px) {
-  .header-nav a { padding: 8px 8px !important; font-size: 10px !important; }
+  .header-nav a {
+    padding: 8px 8px !important;
+    font-size: 10px !important;
+  }
 }
 
 /* ── Token card header ── */
@@ -369,8 +489,20 @@ html, body { overflow-x: hidden; }
   flex-wrap: wrap;
   gap: 4px;
 }
-.token-card-left  { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; flex: 1; }
-.token-card-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.token-card-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+.token-card-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
 
 /* ── Liquidity page ── */
 .liquidity-grid {
@@ -379,7 +511,9 @@ html, body { overflow-x: hidden; }
   gap: 24px;
 }
 @media (max-width: 768px) {
-  .liquidity-grid { grid-template-columns: 1fr; }
+  .liquidity-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ── Create token page ── */
@@ -389,11 +523,17 @@ html, body { overflow-x: hidden; }
   gap: 32px;
 }
 @media (max-width: 768px) {
-  .create-token-grid { grid-template-columns: 1fr; }
+  .create-token-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ── Page content top padding ── */
-.page-content-scanner { padding-top: 96px; }
+.page-content-scanner {
+  padding-top: 96px;
+}
 @media (max-width: 768px) {
-  .page-content-scanner { padding-top: 80px; }
+  .page-content-scanner {
+    padding-top: 80px;
+  }
 }

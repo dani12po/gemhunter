@@ -19,10 +19,10 @@ export function aggregateSeverity(severities: RiskSeverity[]): RiskSeverity {
 export function scoreFromFindings(severities: RiskSeverity[]): number {
   const weights: Record<RiskSeverity, number> = {
     critical: 40,
-    high:     20,
-    medium:   10,
-    low:       3,
-    info:      0,
+    high: 20,
+    medium: 10,
+    low: 3,
+    info: 0,
   };
   const raw = severities.reduce((sum, s) => sum + weights[s], 0);
   return Math.min(100, raw);

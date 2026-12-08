@@ -8,6 +8,7 @@ You are working on a Next.js 14 + TypeScript project — a Raydium CPMM Liquidit
 
 **DO NOT modify, redesign, or restyle any existing UI components.**
 This means:
+
 - Do NOT change colors, fonts, spacing, or layout of existing components
 - Do NOT replace existing className values
 - Do NOT change Tailwind classes on existing elements
@@ -26,6 +27,7 @@ The goal is that new elements are indistinguishable in style from existing ones.
 ## STEP 0 — READ THE CODEBASE FIRST
 
 Before writing any code:
+
 1. Read ALL files related to:
    - Add Liquidity page/component
    - Remove Liquidity page/component
@@ -45,27 +47,33 @@ Before writing any code:
 ## STEP 1 — ADD POOL NAME TO LP POSITIONS
 
 ### Problem
+
 Currently, LP positions only show truncated mint addresses like `9hsSsZ...fVG6`.
 
 ### Solution
+
 When fetching LP positions, resolve and attach a human-readable pool name.
 
 **Format:**
+
 ```
 SOL / TOKEN_SYMBOL
 ```
 
 **Examples:**
+
 - `SOL / PEPE`
 - `SOL / BONK`
 - `SOL / DOGEAI`
 
 **Fallback** (if token has no symbol):
+
 ```
 SOL / 9hsSs...fVG6
 ```
 
 **Implementation requirements:**
+
 - When LP positions are fetched, for each position:
   - Identify Token A and Token B mint addresses
   - Fetch token metadata (symbol/name) using `@solana/spl-token` or Metaplex metadata program
@@ -82,9 +90,11 @@ SOL / 9hsSs...fVG6
 ## STEP 2 — ENHANCE LP POSITION LIST (KEEP EXISTING STRUCTURE)
 
 ### Rule
+
 Keep the existing card/list structure exactly as-is. Only add missing data fields inside the existing card layout.
 
 ### Fields to add inside existing pool cards (if not already present):
+
 - Pool name displayed as `SOL / TOKEN_SYMBOL` (primary label, replacing raw address)
 - Pool type badge: `CPMM` or `AMM` — use the same badge/pill style already in the project
 - Share %
@@ -94,18 +104,22 @@ Keep the existing card/list structure exactly as-is. Only add missing data field
 - Fee earned (SOL + token)
 
 ### Interaction:
+
 - Clicking a card → updates right-side detail panel (if not already working, wire it up)
 - Selected card → use the existing selected/active state style already in the project
 - Hover → use existing hover style
 
 ### Empty state:
+
 If no LP positions exist, show an empty state inside the existing panel container:
+
 ```
 [ Icon ]
 Belum ada posisi likuiditas.
 Tambah likuiditas untuk memulai.
 [ Button: Add Liquidity ]  ← same button style as existing buttons
 ```
+
 Style this using the same card/panel className already used in the project.
 
 ---
@@ -115,10 +129,12 @@ Style this using the same card/panel className already used in the project.
 In the right-side detail panel, add a second button next to the existing "Cabut Liquidity" button.
 
 ### Button 1: Cabut Liquidity (existing)
+
 - Keep exactly as-is (style, logic, placement)
 - Only add: loading/disabled state during TX if not already present
 
 ### Button 2: Tambah Liquidity (NEW)
+
 - Place it next to "Cabut Liquidity" (side by side)
 - Use the SAME button style as the existing amber/orange buttons in the project
 - On click:
@@ -145,6 +161,7 @@ When Add Liquidity tab is opened via the "Tambah Liquidity" button:
 - User action required: only input amounts, then click Add Liquidity
 
 Implement via shared state with a field like:
+
 ```typescript
 prefillAddLiquidity: {
   tokenBMint: string;
@@ -154,6 +171,7 @@ prefillAddLiquidity: {
 ```
 
 When Add Liquidity mounts or becomes active tab:
+
 - Check if `prefillAddLiquidity` is set
 - If yes → auto-fill the form fields using existing setter functions
 - After filling → clear the prefill state
@@ -163,10 +181,12 @@ When Add Liquidity mounts or becomes active tab:
 ## STEP 5 — LOADING STATES & TOASTS
 
 ### Loading States
+
 - While fetching LP positions → show skeleton loaders using the same card structure/className as existing cards (just replace content with animated placeholder divs)
 - While TX is pending → disable both action buttons and show a spinner inside them, using existing button className
 
 ### Toast Notifications
+
 - Check if a toast library is already installed (react-hot-toast, sonner, etc.)
 - If yes → use it
 - If no → install `sonner` and add `<Toaster />` to the root layout
@@ -195,6 +215,7 @@ Ensure the following state does not reset on tab switch:
 ```
 
 Rules:
+
 - `selectedPool` must NOT reset when tab changes
 - `prefillAddLiquidity` is set on "Tambah Liquidity" click, cleared after Add form consumes it
 - `lpPositions` refetched after successful add or remove TX
@@ -216,6 +237,7 @@ Rules:
 ## DELIVERABLES
 
 After implementing, confirm:
+
 1. ✅ Pool names display as `SOL / SYMBOL` everywhere (no raw addresses in labels)
 2. ✅ All existing UI styles are unchanged
 3. ✅ New elements match the existing visual style exactly

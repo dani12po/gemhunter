@@ -21,6 +21,7 @@ Every chain is accessed through a common `IChainAdapter` interface (`src/lib/cha
 **Chain ID format:** `"<namespace>:<id>"` where namespace is `solana`, `evm`, `sui`, or `ton`, and id is the network identifier or EVM chain ID integer. Examples: `"solana:mainnet-beta"`, `"evm:1"`, `"evm:8453"`.
 
 **SDK choices by namespace:**
+
 - Solana: `@solana/web3.js` + `@solana/spl-token` + Raydium SDK + Jupiter API
 - EVM: Viem + Wagmi (Phase 02+)
 - Sui: `@mysten/sui.js` (Phase 07+)
@@ -33,12 +34,14 @@ Every chain is accessed through a common `IChainAdapter` interface (`src/lib/cha
 ## Consequences
 
 ### Positive
+
 - New chains require only a new class implementing `IChainAdapter`. No changes to UI components.
 - Capability flags prevent silent failures — the UI can query `chainHasCapability(id, 'buildSwap')` before showing a swap button.
 - ChainId type is branded (`string & { __brand: 'ChainId' }`), so accidental string confusion is a compile-time error.
 - The registry controls rollout — a chain can be declared in code but hidden until its adapter is production-ready.
 
 ### Negative
+
 - EVM does not mean identical data coverage. DexScreener covers more pairs on some chains than others. Each EVM chain adapter must be validated against its own data sources — a generic EVM adapter is not sufficient.
 - Interface methods are coarse-grained. Some providers have capabilities that don't map cleanly (e.g. Jupiter's route optimization). Adapters may need provider-specific extension methods for advanced use cases.
 - Phase 04 requires a migration of existing Solana code (Raydium, Jupiter, scanner) to route through the adapter, which is a non-trivial refactor.
@@ -48,6 +51,7 @@ Every chain is accessed through a common `IChainAdapter` interface (`src/lib/cha
 ## EVM caveat
 
 Each EVM chain has its own DEX ecosystem and data provider coverage. Declaring a chain as `supported` requires:
+
 1. A working `IChainAdapter` implementation for that chain.
 2. Verified data sources (DexScreener, Moralis, or chain-specific indexer).
 3. Integration tests covering at least `getNativeBalance`, `getTokenMetadata`, and `getMarketData`.
@@ -57,5 +61,6 @@ The existence of a chain in `CHAIN_IDS` does not imply it is supported — it on
 ---
 
 ## Related ADRs
+
 - ADR-003: market data providers
 - ADR-004: AI inference (chains in context)

@@ -2,16 +2,17 @@
 
 ## Sub-tasks (commit terpisah per T)
 
-| # | Task | Commit prefix | Risiko |
-|---|------|--------------|--------|
-| T1 | package.json metadata + scripts + hapus bs58.d.ts | chore(deps): | Rendah |
-| T2 | npm audit + upgrade next@latest + fix breaking changes | chore(deps): security | Sedang — Next 15 breaking changes async params/cookies |
-| T3 | env satu sumber (server.ts + client.ts) + migrasi pemakai | chore(env): | Sedang — banyak pemakai tersebar |
-| T4 | eslint.config.mjs + prettier + CI | chore(lint): + style: apply prettier + chore(ci): | Rendah |
-| T5 | Security headers pindah ke next.config.js | chore(security): | Rendah |
-| T6 | Cleanup repo (gitignore, pindah reports, README) | chore(cleanup): | Rendah |
+| #   | Task                                                      | Commit prefix                                     | Risiko                                                 |
+| --- | --------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------ |
+| T1  | package.json metadata + scripts + hapus bs58.d.ts         | chore(deps):                                      | Rendah                                                 |
+| T2  | npm audit + upgrade next@latest + fix breaking changes    | chore(deps): security                             | Sedang — Next 15 breaking changes async params/cookies |
+| T3  | env satu sumber (server.ts + client.ts) + migrasi pemakai | chore(env):                                       | Sedang — banyak pemakai tersebar                       |
+| T4  | eslint.config.mjs + prettier + CI                         | chore(lint): + style: apply prettier + chore(ci): | Rendah                                                 |
+| T5  | Security headers pindah ke next.config.js                 | chore(security):                                  | Rendah                                                 |
+| T6  | Cleanup repo (gitignore, pindah reports, README)          | chore(cleanup):                                   | Rendah                                                 |
 
 ## File yang akan diubah
+
 - package.json, src/types/bs58.d.ts (hapus)
 - src/lib/env/server.ts (baru), src/lib/env/client.ts (baru)
 - src/lib/explorer.ts (baru)

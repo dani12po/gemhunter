@@ -27,7 +27,14 @@ export const TokenSkeleton: React.FC = () => {
       </div>
 
       {/* 3×2 data grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 0, borderBottom: '1px solid #333' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr 1fr',
+          gap: 0,
+          borderBottom: '1px solid #333',
+        }}
+      >
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="px-2.5 py-1.5 border-r border-gem-border-subtle">
             <Skeleton variant="line" width="36px" height="8px" className="mb-1" />

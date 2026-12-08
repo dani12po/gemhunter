@@ -30,10 +30,10 @@ export default function SettingsPage() {
           }}
         >
           <div className="flex items-center gap-3 mb-6">
-            <h1 className="text-gem-text text-xl font-bold">
-              Settings
-            </h1>
-            <span className="text-gem-subtle text-[10px] uppercase tracking-wider">coming soon</span>
+            <h1 className="text-gem-text text-xl font-bold">Settings</h1>
+            <span className="text-gem-subtle text-[10px] uppercase tracking-wider">
+              coming soon
+            </span>
           </div>
 
           <EmptyState

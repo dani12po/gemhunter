@@ -16,19 +16,14 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   const baseClasses = 'bg-gem-card animate-pulse';
 
   const variantClasses: Record<string, string> = {
-    line:   'h-4 rounded w-full',
+    line: 'h-4 rounded w-full',
     circle: 'rounded-full',
-    rect:   'rounded',
+    rect: 'rounded',
   };
 
   const style: React.CSSProperties = {};
-  if (width)  style.width  = width;
+  if (width) style.width = width;
   if (height) style.height = height;
 
-  return (
-    <div
-      className={`${baseClasses} ${variantClasses[variant]} ${className}`}
-      style={style}
-    />
-  );
+  return <div className={`${baseClasses} ${variantClasses[variant]} ${className}`} style={style} />;
 };

@@ -23,15 +23,16 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const variantClasses: Record<string, string> = {
-    primary:   'bg-gem-amber text-gem-bg font-bold hover:bg-gem-amber-dim border border-gem-amber-dim',
+    primary:
+      'bg-gem-amber text-gem-bg font-bold hover:bg-gem-amber-dim border border-gem-amber-dim',
     secondary: 'bg-gem-card border border-gem-border text-gem-text hover:bg-gem-card-hover',
-    ghost:     'bg-transparent text-gem-muted hover:bg-gem-card border border-transparent',
-    danger:    'bg-gem-red-dim border border-gem-red text-gem-red hover:bg-gem-red hover:text-white',
+    ghost: 'bg-transparent text-gem-muted hover:bg-gem-card border border-transparent',
+    danger: 'bg-gem-red-dim border border-gem-red text-gem-red hover:bg-gem-red hover:text-white',
   };
 
   return (
     <button
-      className={`inline-flex items-center justify-center font-bold cursor-pointer transition-colors duration-100 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-gem-amber ${sizeClasses[size]} ${variantClasses[variant]} ${(disabled || loading) ? 'opacity-40 cursor-default' : ''} ${className}`}
+      className={`inline-flex items-center justify-center font-bold cursor-pointer transition-colors duration-100 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-gem-amber ${sizeClasses[size]} ${variantClasses[variant]} ${disabled || loading ? 'opacity-40 cursor-default' : ''} ${className}`}
       disabled={disabled || loading}
       {...rest}
     >

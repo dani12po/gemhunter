@@ -1,6 +1,9 @@
 import {
-  Raydium, CREATE_CPMM_POOL_PROGRAM, CREATE_CPMM_POOL_FEE_ACC,
-  DEVNET_PROGRAM_ID, Percent,
+  Raydium,
+  CREATE_CPMM_POOL_PROGRAM,
+  CREATE_CPMM_POOL_FEE_ACC,
+  DEVNET_PROGRAM_ID,
+  Percent,
 } from '@raydium-io/raydium-sdk-v2';
 import BN from 'bn.js';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
@@ -10,8 +13,8 @@ import { log } from '../log';
 
 const CPMM_FEE_CONFIGS = [
   { index: 0, tradeFeeRate: 2500 },
-  { index: 1, tradeFeeRate: 500  },
-  { index: 2, tradeFeeRate: 100  },
+  { index: 1, tradeFeeRate: 500 },
+  { index: 2, tradeFeeRate: 100 },
 ];
 
 function toRaw(amount: string, decimals: number, Decimal: any): bigint {
@@ -25,15 +28,25 @@ function toRaw(amount: string, decimals: number, Decimal: any): bigint {
 }
 
 export const raydiumAdapter: DexAdapter = {
-  name:        'raydium',
-  label:       'Raydium CPMM',
+  name: 'raydium',
+  label: 'Raydium CPMM',
   description: 'Standard AMM pool — cocok untuk token baru, likuiditas luas',
   isAvailable: () => true,
 
   async createPool(config: PoolConfig): Promise<DexResult> {
-    const { connection, publicKey, signTransaction, network,
-            tokenAMint, tokenBMint, tokenADecimals, tokenBDecimals,
-            amountA, amountB, feeTierIndex } = config;
+    const {
+      connection,
+      publicKey,
+      signTransaction,
+      network,
+      tokenAMint,
+      tokenBMint,
+      tokenADecimals,
+      tokenBDecimals,
+      amountA,
+      amountB,
+      feeTierIndex,
+    } = config;
 
     log.debug('[Raydium] Starting createPool');
 
@@ -57,16 +70,14 @@ export const raydiumAdapter: DexAdapter = {
       throw new Error(`Gagal inisialisasi Raydium SDK: ${e.message}`);
     }
 
-    const programId = network === 'devnet'
-      ? DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_PROGRAM
-      : CREATE_CPMM_POOL_PROGRAM;
+    const programId =
+      network === 'devnet' ? DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_PROGRAM : CREATE_CPMM_POOL_PROGRAM;
 
-    const poolFeeAccount = network === 'devnet'
-      ? DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_FEE_ACC
-      : CREATE_CPMM_POOL_FEE_ACC;
+    const poolFeeAccount =
+      network === 'devnet' ? DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_FEE_ACC : CREATE_CPMM_POOL_FEE_ACC;
 
     const selectedFee = CPMM_FEE_CONFIGS[feeTierIndex] ?? CPMM_FEE_CONFIGS[0];
-    
+
     const bnA = new BN(toRaw(amountA, tokenADecimals, Decimal).toString());
     const bnB = new BN(toRaw(amountB, tokenBDecimals, Decimal).toString());
 
@@ -79,14 +90,17 @@ export const raydiumAdapter: DexAdapter = {
     } catch (e: any) {
       throw new Error(`Gagal mengambil config Raydium: ${e.message}`);
     }
-    
+
     if (!feeConfig) {
-      throw new Error(`Fee config dengan index ${selectedFee.index} tidak ditemukan di API Raydium.`);
+      throw new Error(
+        `Fee config dengan index ${selectedFee.index} tidak ditemukan di API Raydium.`,
+      );
     }
 
     // 1. Detect Program IDs for both tokens
     const getProgramId = async (mint: string) => {
-      if (mint === 'So11111111111111111111111111111111111111112') return TOKEN_PROGRAM_ID.toString();
+      if (mint === 'So11111111111111111111111111111111111111112')
+        return TOKEN_PROGRAM_ID.toString();
       try {
         const info = await connection.getAccountInfo(new PublicKey(mint));
         return info?.owner.toString() || TOKEN_PROGRAM_ID.toString();
@@ -103,14 +117,20 @@ export const raydiumAdapter: DexAdapter = {
     const mintBKey = new PublicKey(tokenBMint);
     const shouldSwap = mintAKey.toBuffer().compare(mintBKey.toBuffer()) > 0;
 
-    const [finalMintA, finalMintB] = shouldSwap ? [tokenBMint, tokenAMint] : [tokenAMint, tokenBMint];
-    const [finalDecA, finalDecB] = shouldSwap ? [tokenBDecimals, tokenADecimals] : [tokenADecimals, tokenBDecimals];
+    const [finalMintA, finalMintB] = shouldSwap
+      ? [tokenBMint, tokenAMint]
+      : [tokenAMint, tokenBMint];
+    const [finalDecA, finalDecB] = shouldSwap
+      ? [tokenBDecimals, tokenADecimals]
+      : [tokenADecimals, tokenBDecimals];
     const [finalAmountA, finalAmountB] = shouldSwap ? [bnB, bnA] : [bnA, bnB];
     const [finalProgA, finalProgB] = shouldSwap ? [progB, progA] : [progA, progB];
 
     log.debug('[Raydium] Final pool params computed');
 
-    const isSolInvolved = finalMintA === 'So11111111111111111111111111111111111111112' || finalMintB === 'So11111111111111111111111111111111111111112';
+    const isSolInvolved =
+      finalMintA === 'So11111111111111111111111111111111111111112' ||
+      finalMintB === 'So11111111111111111111111111111111111111112';
 
     let result: any;
     try {
@@ -121,10 +141,10 @@ export const raydiumAdapter: DexAdapter = {
         mintB: { address: finalMintB, decimals: finalDecB, programId: finalProgB },
         mintAAmount: finalAmountA,
         mintBAmount: finalAmountB,
-        startTime:   new BN(0),
+        startTime: new BN(0),
         feeConfig,
-        associatedOnly:      false,
-        ownerInfo:           { useSOLBalance: isSolInvolved },
+        associatedOnly: false,
+        ownerInfo: { useSOLBalance: isSolInvolved },
         computeBudgetConfig: { units: 1000000, microLamports: 250000 },
       });
     } catch (e: any) {
@@ -139,9 +159,9 @@ export const raydiumAdapter: DexAdapter = {
     for (let i = 0; i < txArr.length; i++) {
       const t = txArr[i];
       log.debug(`[Raydium] Sending transaction ${i + 1}/${txArr.length}`);
-      
+
       const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash('confirmed');
-      
+
       try {
         if (t instanceof VersionedTransaction) {
           if (!signTransaction) throw new Error('Wallet tidak mendukung signTransaction');
@@ -149,7 +169,7 @@ export const raydiumAdapter: DexAdapter = {
           lastSig = await connection.sendRawTransaction(signed.serialize(), {
             skipPreflight: false,
             maxRetries: 5,
-            preflightCommitment: 'confirmed'
+            preflightCommitment: 'confirmed',
           });
         } else {
           t.recentBlockhash = blockhash;
@@ -158,14 +178,17 @@ export const raydiumAdapter: DexAdapter = {
         }
 
         log.debug('[Raydium] Tx confirmed');
-        await connection.confirmTransaction({ signature: lastSig, blockhash, lastValidBlockHeight }, 'confirmed');
+        await connection.confirmTransaction(
+          { signature: lastSig, blockhash, lastValidBlockHeight },
+          'confirmed',
+        );
       } catch (e: any) {
         console.error(`[Raydium Tx Error ${i + 1}]`, e);
         throw e; // handleTxError will catch this
       }
 
       if (txArr.length > 1 && i < txArr.length - 1) {
-        await new Promise(r => setTimeout(r, 2000));
+        await new Promise((r) => setTimeout(r, 2000));
       }
     }
 
@@ -173,8 +196,9 @@ export const raydiumAdapter: DexAdapter = {
   },
 
   async addLiquidity(config): Promise<DexResult> {
-    const { connection, publicKey, signTransaction, network, poolId, amountA, tokenADecimals } = config;
-    
+    const { connection, publicKey, signTransaction, network, poolId, amountA, tokenADecimals } =
+      config;
+
     let Decimal: any;
     try {
       Decimal = (await import('decimal.js')).default;
@@ -183,9 +207,11 @@ export const raydiumAdapter: DexAdapter = {
     }
 
     const raydium = await Raydium.load({
-      connection, owner: publicKey,
+      connection,
+      owner: publicKey,
       cluster: network === 'devnet' ? 'devnet' : 'mainnet',
-      disableFeatureCheck: true, blockhashCommitment: 'confirmed',
+      disableFeatureCheck: true,
+      blockhashCommitment: 'confirmed',
     });
 
     const poolInfoFull = await raydium.cpmm.getPoolInfoFromRpc(poolId);
@@ -209,36 +235,51 @@ export const raydiumAdapter: DexAdapter = {
       if (t instanceof VersionedTransaction) {
         if (!signTransaction) throw new Error('Wallet tidak mendukung signTransaction');
         const signed = await signTransaction(t);
-        lastSig = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false, maxRetries: 3 });
+        lastSig = await connection.sendRawTransaction(signed.serialize(), {
+          skipPreflight: false,
+          maxRetries: 3,
+        });
       } else {
         t.recentBlockhash = blockhash;
         t.feePayer = publicKey;
         lastSig = await config.sendTransaction(t, connection);
       }
-      await connection.confirmTransaction({ signature: lastSig, blockhash, lastValidBlockHeight }, 'confirmed');
-      if (txArr.length > 1) await new Promise(r => setTimeout(r, 1000));
+      await connection.confirmTransaction(
+        { signature: lastSig, blockhash, lastValidBlockHeight },
+        'confirmed',
+      );
+      if (txArr.length > 1) await new Promise((r) => setTimeout(r, 1000));
     }
 
     return { signature: lastSig };
   },
 
   async removeLiquidity(config): Promise<DexResult> {
-    const { connection, publicKey, signTransaction, network, poolId, lpAmount: lpAmountStr } = config;
-    
+    const {
+      connection,
+      publicKey,
+      signTransaction,
+      network,
+      poolId,
+      lpAmount: lpAmountStr,
+    } = config;
+
     const raydium = await Raydium.load({
-      connection, owner: publicKey,
+      connection,
+      owner: publicKey,
       cluster: network === 'devnet' ? 'devnet' : 'mainnet',
-      disableFeatureCheck: true, blockhashCommitment: 'confirmed',
+      disableFeatureCheck: true,
+      blockhashCommitment: 'confirmed',
     });
 
     const poolInfoFull = await raydium.cpmm.getPoolInfoFromRpc(poolId);
-    
+
     // Fetch wallet token accounts to find the LP token account
     const { tokenAccounts } = await raydium.account.fetchWalletTokenAccounts();
     const lpMint = poolInfoFull.poolInfo.lpMint;
     const lpMintStr = typeof lpMint === 'string' ? lpMint : (lpMint as any).address;
     const lpTokenAccount = tokenAccounts.find((a) => a.mint.toBase58() === lpMintStr);
-    
+
     if (!lpTokenAccount) {
       throw new Error('LP token account not found in wallet');
     }
@@ -262,14 +303,20 @@ export const raydiumAdapter: DexAdapter = {
       if (t instanceof VersionedTransaction) {
         if (!signTransaction) throw new Error('Wallet tidak mendukung signTransaction');
         const signed = await signTransaction(t);
-        lastSig = await connection.sendRawTransaction(signed.serialize(), { skipPreflight: false, maxRetries: 3 });
+        lastSig = await connection.sendRawTransaction(signed.serialize(), {
+          skipPreflight: false,
+          maxRetries: 3,
+        });
       } else {
         t.recentBlockhash = blockhash;
         t.feePayer = publicKey;
         lastSig = await config.sendTransaction(t, connection);
       }
-      await connection.confirmTransaction({ signature: lastSig, blockhash, lastValidBlockHeight }, 'confirmed');
-      if (txArr.length > 1) await new Promise(r => setTimeout(r, 1000));
+      await connection.confirmTransaction(
+        { signature: lastSig, blockhash, lastValidBlockHeight },
+        'confirmed',
+      );
+      if (txArr.length > 1) await new Promise((r) => setTimeout(r, 1000));
     }
 
     return { signature: lastSig };
@@ -284,19 +331,21 @@ export const raydiumAdapter: DexAdapter = {
       CpmmPoolInfoLayout,
     } = await import('@raydium-io/raydium-sdk-v2');
 
-    const programId = network === 'devnet'
-      ? DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_PROGRAM
-      : CREATE_CPMM_POOL_PROGRAM;
+    const programId =
+      network === 'devnet' ? DEVNET_PROGRAM_ID.CREATE_CPMM_POOL_PROGRAM : CREATE_CPMM_POOL_PROGRAM;
 
     for (const cfg of CPMM_FEE_CONFIGS) {
-      for (const [mA, mB] of [[tokenA, tokenB], [tokenB, tokenA]]) {
+      for (const [mA, mB] of [
+        [tokenA, tokenB],
+        [tokenB, tokenA],
+      ]) {
         try {
           const configPda = getCpmmPdaAmmConfigId(programId, cfg.index);
           const poolPda = getCpmmPdaPoolId(
             programId,
             configPda.publicKey,
             new PublicKey(mA),
-            new PublicKey(mB)
+            new PublicKey(mB),
           );
           const accountInfo = await connection.getAccountInfo(poolPda.publicKey);
           if (!accountInfo) continue;
@@ -309,7 +358,7 @@ export const raydiumAdapter: DexAdapter = {
             const vaultBInfo = await connection.getTokenAccountBalance(poolState.vaultB);
             reserveA = BigInt(vaultAInfo.value.amount);
             reserveB = BigInt(vaultBInfo.value.amount);
-          } catch { }
+          } catch {}
 
           return {
             exists: true,
@@ -322,7 +371,9 @@ export const raydiumAdapter: DexAdapter = {
             reserveB,
             lpSupply: BigInt(poolState.lpAmount?.toString() ?? '0'),
           };
-        } catch { continue; }
+        } catch {
+          continue;
+        }
       }
     }
     return null;
@@ -374,12 +425,12 @@ export const raydiumAdapter: DexAdapter = {
     _signTransaction: any,
     _lpMint: string,
     _lpAmount: bigint,
-    _lockUntilMs: number
+    _lockUntilMs: number,
   ): Promise<string> {
     throw new Error(
       'lockLpTokens is not available: the escrow program has not been deployed. ' +
-      'LP tokens would be permanently unrecoverable with the current implementation. ' +
-      'This feature is blocked until a verified lock program is integrated.'
+        'LP tokens would be permanently unrecoverable with the current implementation. ' +
+        'This feature is blocked until a verified lock program is integrated.',
     );
-  }
+  },
 };

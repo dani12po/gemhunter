@@ -30,8 +30,8 @@ function getClientIp(req: NextRequest): string {
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'none'",
-  'Deprecation': 'true',
-  'Link': '</api/auth/challenge>; rel="successor-version"',
+  Deprecation: 'true',
+  Link: '</api/auth/challenge>; rel="successor-version"',
 };
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -82,7 +82,7 @@ export async function OPTIONS(_req: NextRequest): Promise<NextResponse> {
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '86400',
-      'Vary': 'Origin',
+      Vary: 'Origin',
     },
   });
 }

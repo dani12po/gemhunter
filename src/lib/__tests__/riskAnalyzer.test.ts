@@ -20,7 +20,14 @@ import { analyzeTokenRiskV2, checkMintAuthority } from '../scanner/riskAnalyzer'
 const MINT_ADDRESS = 'So11111111111111111111111111111111111111112';
 const SOME_KEY = new PublicKey('7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU');
 
-function makeMintInfo(overrides: Partial<{ mintAuthority: PublicKey | null; freezeAuthority: PublicKey | null; supply: bigint; decimals: number }> = {}) {
+function makeMintInfo(
+  overrides: Partial<{
+    mintAuthority: PublicKey | null;
+    freezeAuthority: PublicKey | null;
+    supply: bigint;
+    decimals: number;
+  }> = {},
+) {
   return {
     address: new PublicKey(MINT_ADDRESS),
     mintAuthority: null,
@@ -57,7 +64,7 @@ describe('analyzeTokenRiskV2', () => {
 
     const report = await analyzeTokenRiskV2(MINT_ADDRESS, conn);
 
-    expect(report.findings.some(f => f.id === 'MINT_AUTHORITY_ACTIVE')).toBe(true);
+    expect(report.findings.some((f) => f.id === 'MINT_AUTHORITY_ACTIVE')).toBe(true);
     expect(report.overallSeverity).toBe('high');
     expect(report.sources).toContain('solana-rpc');
   });
@@ -68,7 +75,7 @@ describe('analyzeTokenRiskV2', () => {
 
     const report = await analyzeTokenRiskV2(MINT_ADDRESS, conn);
 
-    expect(report.findings.some(f => f.id === 'MINT_AUTHORITY_ACTIVE')).toBe(false);
+    expect(report.findings.some((f) => f.id === 'MINT_AUTHORITY_ACTIVE')).toBe(false);
   });
 
   it('freeze authority present → finding FREEZE_AUTHORITY_ACTIVE', async () => {
@@ -77,7 +84,7 @@ describe('analyzeTokenRiskV2', () => {
 
     const report = await analyzeTokenRiskV2(MINT_ADDRESS, conn);
 
-    expect(report.findings.some(f => f.id === 'FREEZE_AUTHORITY_ACTIVE')).toBe(true);
+    expect(report.findings.some((f) => f.id === 'FREEZE_AUTHORITY_ACTIVE')).toBe(true);
   });
 
   it('freeze authority absent → no FREEZE_AUTHORITY_ACTIVE finding', async () => {
@@ -86,11 +93,13 @@ describe('analyzeTokenRiskV2', () => {
 
     const report = await analyzeTokenRiskV2(MINT_ADDRESS, conn);
 
-    expect(report.findings.some(f => f.id === 'FREEZE_AUTHORITY_ACTIVE')).toBe(false);
+    expect(report.findings.some((f) => f.id === 'FREEZE_AUTHORITY_ACTIVE')).toBe(false);
   });
 
   it('both mint and freeze present → overallSeverity is high', async () => {
-    vi.mocked(getMint).mockResolvedValue(makeMintInfo({ mintAuthority: SOME_KEY, freezeAuthority: SOME_KEY }) as any);
+    vi.mocked(getMint).mockResolvedValue(
+      makeMintInfo({ mintAuthority: SOME_KEY, freezeAuthority: SOME_KEY }) as any,
+    );
     const conn = makeConnection([]);
 
     const report = await analyzeTokenRiskV2(MINT_ADDRESS, conn);

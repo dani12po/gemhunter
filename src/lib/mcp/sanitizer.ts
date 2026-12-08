@@ -12,7 +12,7 @@ export function sanitizeMcpOutput(data: unknown, _depth = 0): unknown {
   }
 
   if (Array.isArray(data)) {
-    return data.map(item => sanitizeMcpOutput(item, _depth + 1));
+    return data.map((item) => sanitizeMcpOutput(item, _depth + 1));
   }
 
   if (data !== null && typeof data === 'object' && !Array.isArray(data)) {

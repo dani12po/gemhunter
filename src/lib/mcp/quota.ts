@@ -5,10 +5,10 @@
 import type { AiPlan } from '../ai/types';
 
 const MCP_DAILY_QUOTAS: Record<AiPlan, number> = {
-  free:    10,
+  free: 10,
   starter: 100,
-  pro:     1000,
-  elite:   5000,
+  pro: 1000,
+  elite: 5000,
 };
 
 interface QuotaEntry {

@@ -55,7 +55,10 @@ const BASE_HEADERS = {
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const ip = getClientIp(req);
   if (!checkRateLimit(ip)) {
-    return NextResponse.json({ error: 'rate_limit_exceeded' }, { status: 429, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'rate_limit_exceeded' },
+      { status: 429, headers: BASE_HEADERS },
+    );
   }
 
   const { searchParams } = new URL(req.url);
@@ -67,16 +70,25 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const platformFeeBps = searchParams.get('platformFeeBps');
 
   if (!BASE58_RE.test(inputMint) || !BASE58_RE.test(outputMint)) {
-    return NextResponse.json({ error: 'Invalid mint address' }, { status: 400, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'Invalid mint address' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
   if (!/^\d{1,20}$/.test(amount)) {
     return NextResponse.json({ error: 'Invalid amount' }, { status: 400, headers: BASE_HEADERS });
   }
   if (slippageBps !== null && !/^\d{1,4}$/.test(slippageBps)) {
-    return NextResponse.json({ error: 'Invalid slippageBps' }, { status: 400, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'Invalid slippageBps' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
   if (platformFeeBps !== null && !/^\d{1,4}$/.test(platformFeeBps)) {
-    return NextResponse.json({ error: 'Invalid platformFeeBps' }, { status: 400, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'Invalid platformFeeBps' },
+      { status: 400, headers: BASE_HEADERS },
+    );
   }
 
   // Build upstream URL from validated components only — no raw interpolation
@@ -102,13 +114,21 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       return NextResponse.json(
-        { error: data && typeof data === 'object' && 'error' in data ? (data as { error: unknown }).error : `Upstream error ${res.status}` },
+        {
+          error:
+            data && typeof data === 'object' && 'error' in data
+              ? (data as { error: unknown }).error
+              : `Upstream error ${res.status}`,
+        },
         { status: res.status, headers: BASE_HEADERS },
       );
     }
     return NextResponse.json(data, { headers: BASE_HEADERS });
   } catch {
     clearTimeout(timeoutId);
-    return NextResponse.json({ error: 'Jupiter quote unavailable' }, { status: 502, headers: BASE_HEADERS });
+    return NextResponse.json(
+      { error: 'Jupiter quote unavailable' },
+      { status: 502, headers: BASE_HEADERS },
+    );
   }
 }
