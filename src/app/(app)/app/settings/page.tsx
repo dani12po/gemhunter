@@ -1,8 +1,12 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
+import { Shield, Flag } from 'lucide-react';
 import { Switch } from '@/components/ui/Switch';
 import { Button } from '@/components/ui/Button';
+import { Banner, PageHeader } from '@/components/ui';
+import pkg from '../../../../../package.json';
 import {
   Dialog,
   DialogContent,
@@ -114,10 +118,11 @@ export default function SettingsPage() {
   if (!mounted) return null;
 
   return (
-    <div className="max-w-[600px]">
-      <div className="mb-6">
-        <h1 className="text-gh-text text-xl font-bold">Settings</h1>
-      </div>
+    <div className="max-w-[600px] space-y-6">
+      <PageHeader
+        title="Settings"
+        subtitle="Trading defaults, notifications, and local data"
+      />
 
       {/* ── Network ─────────────────────────────────────────────────────── */}
       <SectionTitle>Network</SectionTitle>
@@ -136,14 +141,13 @@ export default function SettingsPage() {
       </div>
 
       {networkMismatch && (
-        <div className="mt-2 flex items-start gap-2 rounded-md border border-yellow-700/50 bg-yellow-900/20 px-3 py-2 text-xs text-yellow-400">
-          <span aria-hidden="true">⚠</span>
-          <span>
+        <Banner variant="warning">
+          <p className="text-sm">
             Wallet is on <strong>{walletNetwork}</strong> but the app is configured for{' '}
             <strong>{DEFAULT_NETWORK}</strong>. Switch your wallet network to avoid failed
             transactions.
-          </span>
-        </div>
+          </p>
+        </Banner>
       )}
 
       {/* ── Trading defaults ─────────────────────────────────────────────── */}
@@ -276,6 +280,39 @@ export default function SettingsPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+        </SettingRow>
+      </div>
+
+      {/* ── About ───────────────────────────────────────────────────────── */}
+      <SectionTitle>About</SectionTitle>
+      <div className="bg-gh-card border border-gh-border rounded-lg px-4">
+        <SettingRow label="App version" description="From package.json">
+          <span className="font-mono text-xs text-gh-muted">v{pkg.version}</span>
+        </SettingRow>
+        <SettingRow
+          label="Security & privacy"
+          description="How Gem Hunter handles keys, data, and network access"
+        >
+          <Link
+            href="/security"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-info hover:underline"
+          >
+            <Shield size={14} aria-hidden />
+            /security
+          </Link>
+        </SettingRow>
+        <SettingRow
+          label="Report an issue"
+          description="Send feedback or report a bug"
+        >
+          {/* TODO: replace with the real support/tracker URL before launch */}
+          <a
+            href="mailto:support@example.com"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-info hover:underline"
+          >
+            <Flag size={14} aria-hidden />
+            Report an issue
+          </a>
         </SettingRow>
       </div>
     </div>
