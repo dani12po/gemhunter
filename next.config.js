@@ -1,7 +1,9 @@
 /** @type {import('next').NextConfig} */
 
-// Security headers moved from vercel.json (Prompt 02, T5) so they apply on
-// any host. Values are unchanged; CSP tightening (nonce/allowlist) is phase 09.
+// Security headers. CSP is now handled by src/middleware.ts (nonce-based, per-request).
+// Static headers here: HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy.
+// Note: HSTS does NOT include `preload` by default (safe default; add after domain is
+// submitted to the HSTS preload list at https://hstspreload.org/).
 const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -11,12 +13,10 @@ const SECURITY_HEADERS = [
     value:
       'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), interest-cohort=()',
   },
-  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
-  {
-    key: 'Content-Security-Policy',
-    value:
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https: wss:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
-  },
+  // HSTS without preload (safe default). Add preload only after HSTS preload submission.
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+  // CSP is intentionally omitted here — middleware.ts sets Content-Security-Policy-Report-Only
+  // with a per-request nonce. Remove this comment once CSP is enforced.
 ];
 
 const nextConfig = {
