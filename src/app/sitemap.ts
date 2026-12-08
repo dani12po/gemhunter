@@ -1,23 +1,50 @@
 import type { MetadataRoute } from 'next';
 
+const BASE_URL = 'https://gemhunter.app';
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://gemhunter.app';
-
-  // Only public marketing routes — dApp routes are disallowed in robots.ts
-  const marketingRoutes = [
-    { path: '/', priority: 1.0 },
-    { path: '/pricing', priority: 0.8 },
-    { path: '/developers', priority: 0.8 },
-    { path: '/security', priority: 0.7 },
-    { path: '/legal/terms', priority: 0.5 },
-    { path: '/legal/privacy', priority: 0.5 },
-    { path: '/legal/risk', priority: 0.5 },
+  return [
+    {
+      url: BASE_URL,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 1.0,
+    },
+    {
+      url: `${BASE_URL}/pricing`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${BASE_URL}/security`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
+      url: `${BASE_URL}/developers`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: `${BASE_URL}/legal/terms`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.4,
+    },
+    {
+      url: `${BASE_URL}/legal/privacy`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.4,
+    },
+    {
+      url: `${BASE_URL}/legal/risk`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    },
   ];
-
-  return marketingRoutes.map(({ path, priority }) => ({
-    url: `${baseUrl}${path}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly' as const,
-    priority,
-  }));
 }
