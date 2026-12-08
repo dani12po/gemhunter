@@ -2,64 +2,96 @@
 
 Real-time discovery of newly launched Solana tokens.
 
-## Data source
+## Architecture (Phase 06)
 
-- **DexScreener public API** (no key, rate-limited):
-  - `https://api.dexscreener.com/token-profiles/latest/v1` — latest token profiles
-  - `https://api.dexscreener.com/token-boosts/latest/v1` — boosted tokens (paid promotion signal)
-  - `https://api.dexscreener.com/latest/dex/tokens/{mint}` — pair lookup per token
-  - `https://api.dexscreener.com/latest/dex/search?q=` — search
+Browser → `/api/market/new?mode=...` → `src/lib/market/dexscreener.ts` → DexScreener API
+
+**All DexScreener calls are server-side only.** The browser never contacts DexScreener directly (GH-F05 fix).
+
+## Data sources
+
+- **DexScreener public API** (no key required):
+  - `GET /token-profiles/latest/v1` — latest token profiles
+  - `GET /token-boosts/latest/v1` — boosted tokens
+  - `GET /latest/dex/tokens/{addr1,addr2,...}` — batch pair lookup (up to 30 per request)
+  - `GET /latest/dex/search?q=` — search by name/CA
 - Scan modes: `latest`, `boosted`, or `both` (default `both`).
-- Wallet-side balances/history come from Solana RPC, not DexScreener.
 
-## Freshness
+## API Routes
 
-| Mechanism                    | Value                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| Scan interval                | **15 seconds** (`useScanner` polling)                                                            |
-| Pairs cache TTL (adapter)    | 60 s (`PAIRS_CACHE_TTL`, `src/lib/chain/solana/index.ts`)                                        |
-| Metadata cache TTL (adapter) | 300 s                                                                                            |
-| Fetch timeout                | 15 s per request                                                                                 |
-| Token accumulation           | tokens persist in client state across scans (snapshot diffing for liquidity/volume/price deltas) |
+| Route | Description |
+|---|---|
+| `GET /api/market/new?mode=latest\|boosted\|both` | Fetches latest profiles, batch-resolves pairs, returns scored tokens |
+| `GET /api/market/token/[address]` | Returns pair data + score for a specific Solana mint address |
+| `GET /api/market/summary` | Returns token count, top gainer, top narrative |
 
-Data can therefore be up to ~60 s stale for pair discovery, and DexScreener's own indexing lag (typically tens of seconds for brand-new pools) applies on top.
+All routes return `{ data, updatedAt, source: "dexscreener", stale: boolean }`.
+
+Headers: `Cache-Control: s-maxage=10, stale-while-revalidate=30`
+
+## Freshness & caching
+
+| Mechanism | Value |
+|---|---|
+| Client React Query poll interval | 15 seconds (paused when tab hidden) |
+| Server LRU cache per address | 5 minutes (`CACHE_TTL_MS` in `dexscreener.ts`) |
+| API route Cache-Control | s-maxage=10, stale-while-revalidate=30 |
+| Fetch timeout | 8 seconds |
+| Retry policy | 1× on 429/5xx with jitter (~1-1.5s) |
+| Circuit breaker | opens after 5 failures, resets after 30s |
+
+## Request count (before vs after phase 06)
+
+| Scenario | Before (N+1) | After (batch) |
+|---|---|---|
+| 30 tokens, mode=both | 1 (profiles) + 30 (pairs) = 31 | 1 (profiles) + 1 (batch /tokens/addr1,addr2,...) = 2 |
+| 60 tokens | 61 | 1 + 2 = 3 |
 
 ## Scoring methodology
 
-Two independent scores, both 0-100 (`src/lib/scoring.ts`, Phase 04).
+Two independent scores, both 0-100 (`src/lib/scoring.ts`, phase 04/06).
 
-### Opportunity score (`calculateOpportunityScore`) — higher = more attractive
+### Opportunity score (`hitungSkor` / `calculateOpportunityScore`) — higher = more attractive
 
-| Factor          | Weight | Scoring rule                                                                          |
-| --------------- | ------ | ------------------------------------------------------------------------------------- |
-| Volume quality  | 25 pts | volume24h / liquidity ratio: ≥5 → 25, ≥2 → 18, ≥1 → 12, ≥0.5 → 6                      |
-| Price momentum  | 25 pts | composite of 5m×0.3 + 1h×0.4 + 6h×0.2 + 24h×0.1; 50% composite → full 25 pts, clamped |
-| Liquidity depth | 20 pts | ≥$100k → 20, ≥$50k → 16, ≥$20k → 12, ≥$5k → 7, ≥$1k → 3                               |
-| Age factor      | 15 pts | <1h → 15, <3h → 12, <6h → 9, <12h → 6, <24h → 3                                       |
-| Buy pressure    | 15 pts | buy% ≥70% → 15, ≥60% → 10, ≥50% → 5                                                   |
+| Factor | Weight | Scoring rule |
+|---|---|---|
+| Volume quality | 25 pts | volume24h / liquidity ratio: ≥5 → 25, ≥2 → 18, ≥1 → 12, ≥0.5 → 6 |
+| Price momentum | 25 pts | composite 5m×0.3 + 1h×0.4 + 6h×0.2 + 24h×0.1; 50% composite → 25 pts |
+| Liquidity depth | 20 pts | ≥$100k → 20, ≥$50k → 16, ≥$20k → 12, ≥$5k → 7, ≥$1k → 3 |
+| Age factor | 15 pts | **GH-F02 fix**: `Number.isFinite(age) && age > 0` required. <1h→15, <3h→12, <6h→9, <12h→6, <24h→3. age=0/null/NaN = **0 pts** (unknown age) |
+| Buy pressure | 15 pts | buy% ≥70%→15, ≥60%→10, ≥50%→5 |
+
+**GH-F02 fix**: `marketCap=0/null/undefined` → 0 pts for mcap component (was incorrectly scoring `mcap <= 250_000` for `mcap=0`). `marketCap` must be `> 0 && isFinite` to receive any mcap score.
 
 ### Risk score (`calculateRiskScore`) — higher = riskier
 
-| Factor                      | Weight | Rule                                                                                                                                                                     |
-| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Mint authority active       | 25 pts | from on-chain `getMint` check                                                                                                                                            |
-| Freeze authority active     | 15 pts | from on-chain `getMint` check                                                                                                                                            |
-| Top-10 holder concentration | 25 pts | >80% → 25, >60% → 18, >40% → 10, >20% → 4                                                                                                                                |
-| Liquidity lock evidence     | 20 pts | **no lock data is available from market feeds — always missing and always adds a conservative 20 pts**                                                                   |
-| Red flags count             | 15 pts | ≥4 flags → 15, ≥2 → 8, ≥1 → 3 (flags from `deteksiRedFlag`: liquidity drops, sell pressure, low liquidity, no socials, volume spikes, price drops, top-10 concentration) |
+| Factor | Weight | Rule |
+|---|---|---|
+| Mint authority active | 25 pts | from on-chain `getMint` |
+| Freeze authority active | 15 pts | from on-chain `getMint` |
+| Top-10 holder concentration | 25 pts | >80%→25, >60%→18, >40%→10, >20%→4 |
+| Red flags | 20 pts | ≥4→20, ≥2→12, ≥1→5 |
+| Liquidity lock | **flag only** | **GH-F07 fix**: no longer adds +20 pts. Always reported as `liquidityLock: 'unknown'`. Displayed as informational flag in UI. |
 
-Both results return `reasons` (human-readable, points-attributed), `confidence` (high/medium/low based on how many inputs were missing), and `missingData` (which factors could not be computed).
+**GH-F07 fix**: `top10HolderPercent` now uses floating-point precision (`(top10Sum * 10000n) / supply / 100`) instead of integer division. Pool/vault accounts cannot be reliably excluded without full account parsing; value is labelled "(includes pool/vault est.)".
 
-There is also a legacy 0-100 `hitungSkor` and a `hitungGemScore` label (ULTRA GEM / GEM / POTENTIAL / WATCH / NORMAL) used by the original scanner UI.
+RPC calls are lazy (only on detail open), cached 5 minutes per mint, max 3 concurrent.
 
-## Presets
+## Narrative classification (`src/lib/narrative.ts`)
 
-Filter presets in `src/lib/constants.ts`: `gem`, `safe`, `degen`, `narrative`, `custom` (liquidity/volume/age/txn/mcap bounds per preset).
+**GH-F03 fix**: replaced three duplicated `includes()` substring matches with `classifyNarrative()` using `\b`-word-boundary tokenization. "Rain" ≠ AI, "Education" ≠ Meme.
 
-## Caveats
+Categories: AI · Meme · RWA · Gaming · DeFi · DePIN · Social · Uncategorized (default).
 
-- **Rate limits:** DexScreener is a free public API; aggressive polling can get throttled. The 15 s client-side interval is within its published guidance, but there is no server-side proxy or backpressure for scanner traffic (finding SEC-08).
-- **Data can be stale or wrong:** DexScreener aggregates third-party data; liquidity/volume figures can lag or be manipulated (wash trading inflates volume ratios — the main scoring input).
-- **The score is not a buy signal.** It is a ranking heuristic over market data only. It does not constitute financial advice.
-- **Export CSV** does not sanitize formula-injection characters (SEC-11, open).
-- Reserve amounts from `discoverPairs` are always `'0'` (DexScreener API limitation).
+## CSV export security
+
+**GH-S11 fix**: cells starting with `= + - @ \t \r` are prefixed with `'` to prevent formula injection in spreadsheet applications. File includes BOM (UTF-8) and a dated filename.
+
+## Limitations
+
+- DexScreener is a free public API — aggressive load can trigger 429s. The circuit breaker protects the server.
+- Volume/liquidity figures can be manipulated (wash trading). The score is a heuristic, not a buy signal.
+- Liquidity lock status is always `unknown` (no on-chain lock data from DexScreener).
+- Pool/vault accounts in top-10 holder calculation cannot always be excluded; estimates are labelled.
+- Market cap: when `marketCap = 0` from DexScreener, it means unknown — displayed as "—" in UI, 0 score contribution.
+- **This score is not financial advice.**

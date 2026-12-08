@@ -80,9 +80,43 @@ Static plan catalogue. **Auth: none.** `Cache-Control: public, max-age=3600`.
 
 ---
 
-## POST /api/mcp/call
+## Market data routes (Phase 06)
 
-MCP gateway tool invocation. **Auth: wallet-bound entitlement proof** (from `POST /api/auth/session`).
+### GET /api/market/new
+
+Fetch latest Solana token profiles with scores. **Auth: none.** Rate-limited 30 req/min per IP.
+
+- **Request:** `?mode=latest|boosted|both` (default: `both`)
+- **Cache-Control:** `s-maxage=10, stale-while-revalidate=30`
+- **Success 200:** `{ data: TokenData[], updatedAt: number, source: "dexscreener", stale: boolean }`
+- **Errors:** 400 invalid mode · 429 rate limit · 503 upstream unavailable
+
+Internally: fetches profiles → batch-resolves pairs (`/latest/dex/tokens/{addr1,addr2,...}`, max 30 per request) → scores with `hitungSkor`/`hitungGemScore` → returns sorted list. LRU cache 5 min per address.
+
+---
+
+### GET /api/market/token/[address]
+
+Fetch market data + score for a specific token address.
+
+- **Request:** `address` path param — Solana base58 (32–48 chars, optional "pump" suffix)
+- **Cache-Control:** `s-maxage=10, stale-while-revalidate=30`
+- **Success 200:** `{ token: TokenData, marketData: DexPair, updatedAt: number }`
+- **Errors:** 400 invalid address · 404 not found · 503 upstream unavailable
+
+---
+
+### GET /api/market/summary
+
+Lightweight snapshot for landing page / overview widget.
+
+- **Cache-Control:** `s-maxage=10, stale-while-revalidate=30`
+- **Success 200:** `{ data: { tokensScanned, topGainerSymbol, topGainerPercent, topNarrative, updatedAt, source }, stale: boolean }`
+- Returns `{ data: null, stale: true }` when data is unavailable or stale > 5 minutes.
+
+---
+
+## POST /api/mcp/callMCP gateway tool invocation. **Auth: wallet-bound entitlement proof** (from `POST /api/auth/session`).
 
 - **Request:** `{ tool: string, params?: object (≤10 KB serialized), token: string }` — `walletAddress` field accepted for compatibility but must match `proof.sub` or the request is rejected
 - **Gates (in order):** tool exists → params size → auth token valid+active → wallet identity derived from `proof.sub` → plan ≥ tool minPlan → tool supported → daily quota (plan-based) → IP rate (100/min) → wallet rate (60/min)
