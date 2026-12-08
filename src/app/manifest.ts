@@ -8,9 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/app/scanner',
     display: 'standalone',
     orientation: 'portrait',
-    // allow-hex: hex values required by web app manifest spec (not Tailwind context)
-    background_color: '#1a1a1a',
-    theme_color: '#1a1a1a',
+    background_color: '#1a1a1a', // allow-hex: manifest spec requires literal hex
+    theme_color: '#1a1a1a', // allow-hex: manifest spec requires literal hex
     icons: [
       {
         src: '/icon.svg',

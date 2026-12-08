@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { PlanComparison } from '@/components/subscription/PlanComparison';
-import { SUBSCRIPTION_CONTENT as C } from '@/content/subscription';
 
 export const metadata: Metadata = {
   title: 'Pricing — Gem Hunter',

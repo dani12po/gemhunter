@@ -30,7 +30,7 @@ jobs:
         run: npm test
       - name: Check contrast (design tokens)
         run: node scripts/check-contrast.mjs
-      - name: Raw hex audit (warning-only baseline)
+      - name: Raw hex audit (error mode — phase 08+)
         run: npm run check:hex
 
       - name: Build

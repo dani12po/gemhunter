@@ -71,7 +71,9 @@ export default function AppOverviewPage() {
 
   // Live feed for top opportunities (same source as the scanner)
   const feed = useMarketFeed<TokenData>('both');
-  const allTokens = feed.data?.data ?? [];
+  // Stabilise the array reference so downstream useMemo hooks don't re-run on every render.
+  const feedTokens = feed.data?.data;
+  const allTokens = useMemo(() => feedTokens ?? [], [feedTokens]);
 
   const topOpportunities = useMemo(
     () => [...allTokens].sort((a, b) => b.skor - a.skor).slice(0, 5),

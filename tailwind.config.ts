@@ -4,10 +4,6 @@ import type { Config } from 'tailwindcss';
  * GEM HUNTER — Tailwind config
  * All colors reference the locked token palette in `src/styles/tokens.css`
  * via CSS variables (rgb channel format so `<alpha-value>` modifiers work).
- *
- * The `gem.*` namespace is a legacy alias kept during migration
- * (old pages use classes like `bg-gem-card`). It will be removed
- * at the end of the page redesign phases.
  */
 const config: Config = {
   content: [
@@ -39,6 +35,7 @@ const config: Config = {
           info: 'rgb(var(--gh-blue-rgb) / <alpha-value>)',
           purple: 'rgb(var(--gh-purple-rgb) / <alpha-value>)',
           'sol-green': 'rgb(var(--gh-sol-green-rgb) / <alpha-value>)',
+          'danger-bright': 'rgb(var(--gh-danger-bright-rgb) / <alpha-value>)',
         },
 
         /* Convenience aliases (flat) — DESIGN_SPEC naming */
@@ -59,6 +56,7 @@ const config: Config = {
           dim: 'rgb(var(--gh-red-dim-rgb) / <alpha-value>)',
         },
         info: 'rgb(var(--gh-blue-rgb) / <alpha-value>)',
+        'danger-bright': 'rgb(var(--gh-danger-bright-rgb) / <alpha-value>)',
 
         /* Solana network identity */
         network: {
@@ -66,27 +64,6 @@ const config: Config = {
           green: 'rgb(var(--gh-sol-green-rgb) / <alpha-value>)',
         },
 
-        /* ── Legacy alias (gem.*) — kept during migration ── */
-        gem: {
-          bg: 'rgb(var(--gh-bg-rgb) / <alpha-value>)',
-          surface: 'rgb(var(--gh-surface-rgb) / <alpha-value>)',
-          card: 'rgb(var(--gh-card-rgb) / <alpha-value>)',
-          'card-hover': 'rgb(var(--gh-card-hover-rgb) / <alpha-value>)',
-          border: 'rgb(var(--gh-border-rgb) / <alpha-value>)',
-          'border-subtle': 'rgb(var(--gh-border-subtle-rgb) / <alpha-value>)',
-          amber: 'rgb(var(--gh-amber-rgb) / <alpha-value>)',
-          'amber-dim': 'rgb(var(--gh-amber-dim-rgb) / <alpha-value>)',
-          text: 'rgb(var(--gh-text-rgb) / <alpha-value>)',
-          muted: 'rgb(var(--gh-muted-rgb) / <alpha-value>)',
-          subtle: 'rgb(var(--gh-subtle-rgb) / <alpha-value>)',
-          green: 'rgb(var(--gh-green-rgb) / <alpha-value>)',
-          'green-dim': 'rgb(var(--gh-green-dim-rgb) / <alpha-value>)',
-          red: 'rgb(var(--gh-red-rgb) / <alpha-value>)',
-          'red-dim': 'rgb(var(--gh-red-dim-rgb) / <alpha-value>)',
-          blue: 'rgb(var(--gh-blue-rgb) / <alpha-value>)',
-          purple: 'rgb(var(--gh-purple-rgb) / <alpha-value>)',
-          'sol-green': 'rgb(var(--gh-sol-green-rgb) / <alpha-value>)',
-        },
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],

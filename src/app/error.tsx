@@ -14,40 +14,18 @@ export default function RootError({ error, reset }: ErrorProps) {
 
   return (
     <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          background: '#1a1a1a',
-          color: '#e8e8e8',
-          fontFamily: 'system-ui, sans-serif',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '100vh',
-        }}
-      >
-        <div style={{ textAlign: 'center', padding: '0 24px', maxWidth: 480 }}>
-          <h1 style={{ fontSize: 32, fontWeight: 700, color: '#d9534f', margin: '0 0 12px' }}>
-            Something went wrong
-          </h1>
-          <p style={{ color: '#aaaaaa', marginBottom: 8 }}>{error.message}</p>
+      <body className="m-0 flex min-h-screen items-center justify-center bg-gh-bg text-gh-text">
+        <div className="max-w-md px-6 text-center">
+          <h1 className="mb-3 text-3xl font-bold text-negative">Something went wrong</h1>
+          <p className="mb-2 text-gh-muted">{error.message}</p>
           {error.digest && (
-            <p style={{ color: '#777', fontSize: 12, marginBottom: 24 }}>
+            <p className="mb-6 text-xs text-gh-subtle">
               Error ID: <code>{error.digest}</code>
             </p>
           )}
           <button
             onClick={reset}
-            style={{
-              background: '#f5a623',
-              color: '#1a1a1a',
-              padding: '10px 24px',
-              borderRadius: 8,
-              border: 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: 14,
-            }}
+            className="cursor-pointer rounded-md border border-accent-dim bg-accent px-6 py-2.5 text-sm font-semibold text-gh-bg hover:bg-accent-dim"
           >
             Try again
           </button>

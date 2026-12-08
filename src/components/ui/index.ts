@@ -71,8 +71,6 @@ export type { CopyButtonProps } from './CopyButton';
 export { CodeBlock } from './CodeBlock';
 export type { CodeBlockProps } from './CodeBlock';
 
-// Legacy / transitional (kept for pages not yet migrated — phase 04-08)
-export { Modal } from './Modal';
-export { Panel } from './Panel';
-export { StatCard } from './StatCard';
+// Legacy / transitional components (Modal, Panel, StatCard) were removed in
+// phase 08 — pages now use Dialog / Card+CardHeader / Stat.
 // GemButton is intentionally NOT re-exported — use Button instead

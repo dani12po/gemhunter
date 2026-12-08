@@ -13,7 +13,7 @@ export interface CodeBlockProps {
   className?: string;
 }
 
-export function CodeBlock({ code, copyLabel = 'Copy code', className }: CodeBlockProps) {
+export function CodeBlock({ code, copyLabel = 'Copy code', className: _className }: CodeBlockProps) {
   return (
     <div className="group relative">
       <pre className="overflow-x-auto rounded-md border border-gh-border-subtle bg-gh-card p-4 pr-14 font-mono text-xs leading-relaxed text-gh-muted">

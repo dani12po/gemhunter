@@ -11,7 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Minus } from 'lucide-react';
-import { Badge, Banner, Button, Card, CardContent, ErrorState, Skeleton } from '@/components/ui';
+import { Badge, Banner, Button, Card, ErrorState, Skeleton } from '@/components/ui';
 import {
   SUBSCRIPTION_CONTENT as C,
   buildPlanFeatureMatrix,

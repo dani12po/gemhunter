@@ -5,12 +5,9 @@ import { Skeleton } from '../ui/Skeleton';
 
 export const TokenSkeleton: React.FC = () => {
   return (
-    <div
-      className="bg-gem-card border border-gem-border animate-pulse"
-      style={{ borderTop: '2px solid #444444' }}
-    >
+    <div className="bg-gh-card border border-gh-border animate-pulse border-t-2 border-t-gh-border">
       {/* Card header area */}
-      <div className="flex items-center justify-between px-3 py-2 bg-gem-card-hover border-b border-gem-border-subtle gap-2">
+      <div className="flex items-center justify-between px-3 py-2 bg-gh-card-hover border-b border-gh-border-subtle gap-2">
         <div className="flex items-center gap-2 flex-1">
           <Skeleton variant="rect" width="28px" height="28px" />
           <div className="flex flex-col gap-1 flex-1">
@@ -22,21 +19,14 @@ export const TokenSkeleton: React.FC = () => {
       </div>
 
       {/* Risk row */}
-      <div className="px-3 py-1.5 border-b border-gem-border-subtle">
+      <div className="px-3 py-1.5 border-b border-gh-border-subtle">
         <Skeleton variant="line" width="120px" height="10px" />
       </div>
 
       {/* 3×2 data grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr 1fr',
-          gap: 0,
-          borderBottom: '1px solid #333',
-        }}
-      >
+      <div className="grid grid-cols-3 border-b border-gh-border-subtle">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="px-2.5 py-1.5 border-r border-gem-border-subtle">
+          <div key={i} className="px-2.5 py-1.5 border-r border-gh-border-subtle">
             <Skeleton variant="line" width="36px" height="8px" className="mb-1" />
             <Skeleton variant="line" width="56px" height="12px" />
           </div>
@@ -44,7 +34,7 @@ export const TokenSkeleton: React.FC = () => {
       </div>
 
       {/* Footer / address bar */}
-      <div className="flex items-center justify-between px-2.5 py-1.5 bg-gem-surface">
+      <div className="flex items-center justify-between px-2.5 py-1.5 bg-gh-surface">
         <Skeleton variant="line" width="120px" height="10px" />
         <Skeleton variant="line" width="56px" height="10px" />
       </div>

@@ -9,7 +9,7 @@
  *   - opengraph-image.tsx / icon files (need real colors for static assets)
  *   - lines with an `allow-hex: <reason>` comment
  *
- * MODE: WARNING for now (baseline migration). Becomes an error in phase 08.
+ * MODE: ERROR — exits 1 if any raw hex literals are found (phase 08+).
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -71,12 +71,11 @@ if (findings.length === 0) {
   process.exit(0);
 }
 
-console.log(`\nWARNING: ${findings.length} line(s) contain raw hex literals:\n`);
+console.log(`\nERROR: ${findings.length} line(s) contain raw hex literals:\n`);
 for (const f of findings) {
   console.log(`  ${f.file}:${f.line}  ${f.hexes.join(', ')}`);
   console.log(`    > ${f.text}`);
 }
-console.log('\nNOTE: This check is a WARNING during migration (phases 04-08).');
-console.log('It will become a hard error at the end of phase 08.');
-console.log('To suppress a specific line, add: // allow-hex: <reason>');
-process.exit(0);
+console.log('\nAll raw hex literals must be replaced with token Tailwind classes or var(--gh-*).');
+console.log('To suppress a specific line (e.g. layout-less error pages), add: // allow-hex: <reason>');
+process.exit(1);

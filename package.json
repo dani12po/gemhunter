@@ -21,7 +21,7 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm test && node scripts/check-contrast.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && node scripts/check-contrast.mjs && node scripts/check-no-raw-hex.mjs",
     "check:hex": "node scripts/check-no-raw-hex.mjs",
     "e2e": "playwright test"
   },

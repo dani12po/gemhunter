@@ -109,42 +109,8 @@
   --gh-purple-rgb: 153 69 255;
   --gh-sol-green-rgb: 20 241 149;
 
-  /* ── Legacy aliases (old pages use var(--gem-*) / var(--bg-*) inline) ──
-     TEMP: remove after page phases 04-08
-  */
-  --gem-bg: var(--gh-bg);
-  --gem-surface: var(--gh-surface);
-  --gem-card: var(--gh-card);
-  --gem-card-hover: var(--gh-card-hover);
-  --gem-border: var(--gh-border);
-  --gem-border-subtle: var(--gh-border-subtle);
-  --gem-amber: var(--gh-amber);
-  --gem-amber-dim: var(--gh-amber-dim);
-  --gem-text: var(--gh-text);
-  --gem-muted: var(--gh-muted);
-  --gem-subtle: var(--gh-subtle);
-  --gem-green: var(--gh-green);
-  --gem-green-dim: var(--gh-green-dim);
-  --gem-red: var(--gh-red);
-  --gem-red-dim: var(--gh-red-dim);
-  --gem-blue: var(--gh-blue);
-  --gem-purple: var(--gh-purple);
-  --gem-sol-green: var(--gh-sol-green);
-
-  --bg-dark: var(--gh-bg);
-  --bg-medium: var(--gh-card);
-  --bg-light: var(--gh-card-hover);
-  --bg-lighter: var(--gh-raised);
-  --border: var(--gh-border);
-  --border-light: var(--gh-border);
-  --text-primary: var(--gh-text);
-  --text-secondary: var(--gh-muted);
-  --text-muted: var(--gh-subtle);
-  --accent: var(--gh-amber);
-  --accent-dim: var(--gh-amber-dim);
-  --green: var(--gh-green);
-  --green-dim: var(--gh-green-dim);
-  --red: var(--gh-red);
-  --red-dim: var(--gh-red-dim);
-  --blue: var(--gh-blue);
+  /* Brightened danger text for small text on cards (DESIGN_SPEC §2.2 —
+     same red hue, lightened 30% toward white to pass AA 4.5:1) */
+  --gh-danger-bright: color-mix(in srgb, #d9534f 70%, #ffffff);
+  --gh-danger-bright-rgb: 228 135 132;
 }
