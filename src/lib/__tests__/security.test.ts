@@ -700,13 +700,8 @@ describe('SECURITY: Log Redaction (Phase 09)', () => {
 
 describe('SECURITY: CSP headers (Phase 09)', () => {
   it('CSP-01: middleware CSP does not contain unsafe-eval in production', async () => {
-    const origEnv = process.env.NODE_ENV;
     // The middleware module reads NODE_ENV at build time for the CSP builder.
-    // We test the buildCsp logic directly by importing the module in test mode.
     // In production, unsafe-eval must be absent.
-    // Since middleware is Edge runtime (not easily unit-testable here),
-    // we verify via the security.test helper that the CSP string built for
-    // production does not include unsafe-eval.
     // We import middleware and check exported config is set.
     const { config } = await import('../../middleware');
     expect(config.matcher).toBeDefined();
@@ -717,7 +712,6 @@ describe('SECURITY: CSP headers (Phase 09)', () => {
     expect(RATE_LIMITS['auth/challenge']).toBeDefined();
     expect(RATE_LIMITS['jupiter/quote']).toBeDefined();
     expect(RATE_LIMITS['mcp/call:wallet']).toBeDefined();
-    if (origEnv) process.env.NODE_ENV = origEnv;
   });
 
   it('CSP-02: respond.ts ok() sets X-Request-Id and X-Content-Type-Options', async () => {
