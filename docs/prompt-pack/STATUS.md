@@ -27,7 +27,7 @@ Catatan baseline:
 | 05 LANDING_PAGE | **DONE** | a3e41de / 6564029 / deb39f2 |
 | 06 SCANNER_REWORK | **DONE** | dcb0974 / e510be9 / 4c529ca / 31540e8 / 6b1bd07 |
 | 07 TRADING_PAGES | **DONE** | 231275d / 65b9090 / b3ae6cc / 27c4ab5 / 58862dc / 878cef9 / 8ca878b / 62827eb |
-| 08 PAGES_POLISH | PENDING | |
+| 08 PAGES_POLISH | **DONE** | T1: 3e94e31 / T2: 3ca286e / T3: b902771 / T4: 164c24c / T5: a13810b / T6: 139c56c |
 | 09 BACKEND_HARDENING | PENDING | |
 | 10 QA_RELEASE_GATE | PENDING | |
 
