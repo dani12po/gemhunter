@@ -29,8 +29,9 @@ export class SubscriptionVerifierError extends Error {
 
 // ─── Internal account data shape ─────────────────────────────────────────────
 
-/** Raw deserialized subscription PDA account data (v1 schema). */
-interface SubscriptionAccountData {
+/** Raw deserialized subscription PDA account data (v1 schema).
+ *  Exported for phase 05 (live on-chain deserialization). */
+export interface SubscriptionAccountData {
   wallet:        string;   // base58 pubkey
   plan:          SubscriptionPlan;
   startTime:     number;   // Unix seconds

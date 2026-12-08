@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import type { TokenData } from '../../lib/types';
 import SwapUI from './SwapUI';
 
@@ -10,11 +10,6 @@ interface SwapModalProps {
 }
 
 export const SwapModal: React.FC<SwapModalProps> = ({ token, onClose }) => {
-  // Jika token ada, tampilkan info di header modal
-  const headerLabel = token
-    ? `Swap SOL → ${token.simbol}`
-    : 'Quick Swap';
-
   return (
     <div
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}

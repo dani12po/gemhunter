@@ -1,9 +1,9 @@
 import {
   Raydium, CREATE_CPMM_POOL_PROGRAM, CREATE_CPMM_POOL_FEE_ACC,
-  DEVNET_PROGRAM_ID, getCpmmPdaAmmConfigId, Percent,
+  DEVNET_PROGRAM_ID, Percent,
 } from '@raydium-io/raydium-sdk-v2';
 import BN from 'bn.js';
-import { PublicKey, VersionedTransaction, Connection } from '@solana/web3.js';
+import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import type { DexAdapter, PoolConfig, DexResult, PoolInfo } from './types';
 import { log } from '../log';
@@ -173,7 +173,7 @@ export const raydiumAdapter: DexAdapter = {
   },
 
   async addLiquidity(config): Promise<DexResult> {
-    const { connection, publicKey, signTransaction, network, poolId, amountA, amountB, tokenADecimals, tokenBDecimals } = config;
+    const { connection, publicKey, signTransaction, network, poolId, amountA, tokenADecimals } = config;
     
     let Decimal: any;
     try {
@@ -190,7 +190,6 @@ export const raydiumAdapter: DexAdapter = {
 
     const poolInfoFull = await raydium.cpmm.getPoolInfoFromRpc(poolId);
     const bnA = new BN(toRaw(amountA, tokenADecimals, Decimal).toString());
-    const bnB = new BN(toRaw(amountB, tokenBDecimals, Decimal).toString());
 
     const result = await raydium.cpmm.addLiquidity({
       poolInfo: poolInfoFull.poolInfo,

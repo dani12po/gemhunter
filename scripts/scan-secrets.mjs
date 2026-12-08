@@ -5,7 +5,6 @@
 
 import { readdirSync, statSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
-import { execSync } from 'child_process';
 
 const ROOT = process.cwd();
 const EXCLUDED_DIRS = new Set([

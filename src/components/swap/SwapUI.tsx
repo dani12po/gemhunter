@@ -416,7 +416,7 @@ const SwapUI: React.FC<SwapUIProps> = ({ initialToToken }) => {
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
             <span style={{ color: '#666' }}>Route (Best)</span>
             <span style={{ color: '#5b9bd5', fontFamily: 'monospace' }}>
-              {quote?.routePlan?.map((r: any, i: number) => r.swapInfo?.label).join(' → ') || routeLabel}
+              {quote?.routePlan?.map((r: any) => r.swapInfo?.label).join(' → ') || routeLabel}
             </span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>

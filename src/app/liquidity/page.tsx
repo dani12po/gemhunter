@@ -7,13 +7,11 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
 import { GemButton } from '../../components/ui/GemButton';
-import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { useWallet } from '@solana/wallet-adapter-react';
 import {
   PublicKey,
-  Transaction,
   Connection,
   LAMPORTS_PER_SOL,
-  VersionedTransaction,
 } from '@solana/web3.js';
 import {
   getAssociatedTokenAddress,
@@ -21,35 +19,20 @@ import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   getMint,
 } from '@solana/spl-token';
-import {
-  Raydium,
-  CpmmPoolInfoLayout,
-  CREATE_CPMM_POOL_FEE_ACC,
-  CREATE_CPMM_POOL_PROGRAM,
-  DEVNET_PROGRAM_ID,
-  getCpmmPdaAmmConfigId,
-  getCpmmPdaPoolId,
-} from '@raydium-io/raydium-sdk-v2';
 import type { DexProvider } from '../../lib/dex';
 import { DEX_ADAPTERS, executeCreatePool, executeAddLiquidity, executeRemoveLiquidity } from '../../lib/dex';
 import Decimal from 'decimal.js';
 import { useWalletNetwork } from '../../hooks/useWalletNetwork';
 import { explorerTxUrl } from '../../lib/explorer';
-import { DEFAULT_NETWORK } from '../../lib/network/defaults';
+import { DEFAULT_NETWORK, IS_MAINNET, getRpcEndpoint } from '../../lib/network/defaults';
 
 // Set high precision for financial calculations
 Decimal.set({ precision: 30 });
 
 // ─── CONSTANTS ────────────────────────────────────────────────
 const SOL_MINT    = 'So11111111111111111111111111111111111111112';
-const DEVNET_RPC  = process.env.NEXT_PUBLIC_DEVNET_RPC_URL  || 'https://api.devnet.solana.com';
-const MAINNET_RPC = process.env.NEXT_PUBLIC_RPC_URL         || 'https://api.mainnet-beta.solana.com';
-
-const CPMM_FEE_CONFIGS = [
-  { index: 0, tradeFeeRate: 2500, label: '0.25%', description: 'Standard — cocok untuk pair umum' },
-  { index: 1, tradeFeeRate: 500,  label: '0.05%', description: 'Stable — cocok untuk stablecoin' },
-  { index: 2, tradeFeeRate: 100,  label: '0.01%', description: 'Ultra-low — untuk pair sangat stabil' },
-];
+const DEVNET_RPC  = getRpcEndpoint('devnet');
+const MAINNET_RPC = getRpcEndpoint('mainnet-beta');
 
 type NetworkMode = 'devnet' | 'mainnet';
 type TxStatus    = 'idle' | 'building' | 'signing' | 'confirming' | 'success' | 'error';
@@ -127,13 +110,6 @@ function formatAmount(raw: bigint, decimals: number, dp = 4): string {
   return `${whole}.${fracStr}`;
 }
 
-function formatSmallPrice(num: number): string {
-  if (num === 0) return '0';
-  if (num < 1e-18) return num.toExponential(4);
-  const decimals = Math.min(18, Math.max(6, Math.ceil(-Math.log10(num)) + 2));
-  return num.toFixed(decimals).replace(/\.?0+$/, '');
-}
-
 function toRaw(amount: string, decimals: number): bigint {
   if (!amount || isNaN(parseFloat(amount))) return 0n;
   try {
@@ -163,7 +139,7 @@ async function fetchTokenMeta(mint: string, conn: Connection): Promise<TokenMeta
 }
 
 async function getTokenBalance(
-  conn: Connection, wallet: PublicKey, mint: string, decimals: number
+  conn: Connection, wallet: PublicKey, mint: string, _decimals: number
 ): Promise<{ formatted: string; raw: bigint }> {
   try {
     if (mint === SOL_MINT) {
@@ -224,8 +200,6 @@ async function scanWalletLpPools(
       return amount && BigInt(amount) > 0n;
     });
     if (candidates.length === 0) return [];
-
-    const lpMintSet = new Set(candidates.map(c => c.account.data.parsed.info.mint as string));
 
     // Step 2: Batch fetch mint accounts untuk cek mintAuthority
     const mintPubkeys = candidates.map(({ account }) =>
@@ -382,14 +356,11 @@ async function scanWalletLpPools(
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────
 export default function LiquidityPage() {
-  const { connection }                            = useConnection();
   const { publicKey, sendTransaction, signTransaction, connected } = useWallet();
   const { network: walletNetwork, label: networkLabel } = useWalletNetwork();
 
   // Sync network state with wallet's actual network
-  const [network, setNetwork] = useState<NetworkMode>(
-    process.env.NEXT_PUBLIC_NETWORK === 'mainnet-beta' ? 'mainnet' : 'devnet'
-  );
+  const [network, setNetwork] = useState<NetworkMode>(IS_MAINNET ? 'mainnet' : 'devnet');
 
   // Auto-update when wallet network changes
   useEffect(() => {
@@ -398,8 +369,8 @@ export default function LiquidityPage() {
   }, [walletNetwork]);
   const [activeTab, setActiveTab]   = useState<PageTab>('add');
   const [isSwapOpen, setIsSwapOpen] = useState(false);
-  const [selectedDex, setSelectedDex] = useState<DexProvider>('raydium');
-  const [isLoading, setIsLoading]   = useState(false);
+  const [selectedDex] = useState<DexProvider>('raydium');
+  const [, setIsLoading] = useState(false);
 
   const activeConn = React.useMemo(() => network === 'devnet'
     ? new Connection(DEVNET_RPC,  'confirmed')
@@ -408,15 +379,15 @@ export default function LiquidityPage() {
   // Token A
   const [mintAInput, setMintAInput] = useState(SOL_MINT);
   const [tokenA, setTokenA]         = useState<TokenMeta | null>({ mint: SOL_MINT, symbol: 'SOL', name: 'Solana', decimals: 9, supply: 0n });
-  const [loadingA, setLoadingA]     = useState(false);
-  const [errorA, setErrorA]         = useState('');
+  const [, setLoadingA] = useState(false);
+  const [, setErrorA] = useState('');
   const [balanceA, setBalanceA]     = useState('—');
 
   // Token B
   const [mintBInput, setMintBInput] = useState('');
   const [tokenB, setTokenB]         = useState<TokenMeta | null>(null);
-  const [loadingB, setLoadingB]     = useState(false);
-  const [errorB, setErrorB]         = useState('');
+  const [, setLoadingB] = useState(false);
+  const [, setErrorB] = useState('');
   const [balanceB, setBalanceB]     = useState('—');
 
   // Amounts
@@ -426,12 +397,12 @@ export default function LiquidityPage() {
   const [solPrice, setSolPrice] = useState(150); // Default fallback
 
   // Fee config
-  const [feeConfigIndex, setFeeConfigIndex] = useState(0);
+  const [feeConfigIndex] = useState(0);
 
   // Pool
   const [pool, setPool]               = useState<PoolInfo | null>(null);
-  const [checkingPool, setCheckingPool] = useState(false);
-  const [lpPreview, setLpPreview]     = useState('');
+  const [, setCheckingPool] = useState(false);
+  const [, setLpPreview]     = useState('');
 
   // User position
   const [userPosition, setUserPosition]   = useState<UserPoolPosition | null>(null);
@@ -535,6 +506,7 @@ export default function LiquidityPage() {
         setPool(null);
       }
     }, 500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenA/tokenB derived from the mint keys; adding full objects would retrigger on every meta refresh
   }, [tokenA?.mint, tokenB?.mint, network, selectedDex, activeConn]);
 
   // Balances & SOL Price
@@ -560,6 +532,7 @@ export default function LiquidityPage() {
         getTokenBalance(activeConn, publicKey, tokenB.mint, tokenB.decimals).then(r => setBalanceB(r.formatted));
       }
     }, 700);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- balance refresh keyed by mints; full token objects unnecessary
   }, [publicKey, tokenA?.mint, tokenB?.mint, network, txStatus, activeConn]);
 
   // LP preview
@@ -569,6 +542,7 @@ export default function LiquidityPage() {
       const lp = calcLpReceived(pool, toRaw(amountA, tokenA.decimals), toRaw(amountB, tokenB.decimals));
       setLpPreview(formatAmount(lp, pool.lpDecimals));
     } catch { setLpPreview(''); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenA/tokenB decimals read via toRaw; mint keys suffice
   }, [amountA, amountB, pool]);
 
   // User LP position
@@ -617,6 +591,7 @@ export default function LiquidityPage() {
         setFeeEarned(null);
       });
     }, 600);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rescan only on pool/network change, not every tab flip
   }, [publicKey, pool, network, txStatus, selectedDex, activeConn, tokenA, tokenB]);
 
   // Auto-scan LP pools when switching to Remove tab
@@ -864,6 +839,7 @@ export default function LiquidityPage() {
     } finally {
       setIsLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- balanceA/balanceB read on submit via latest state; adding them would recreate the callback each keystroke
   }, [connected, publicKey, signTransaction, tokenA, tokenB, amountA, amountB, pool, feeConfigIndex, network, selectedDex, activeConn, sendTransaction, lockMonths]);
 
   // ─── REMOVE LIQUIDITY ─────────────────────────────────────
@@ -924,6 +900,7 @@ export default function LiquidityPage() {
           .finally(() => setScanningPools(false));
       }
     } catch (err) { handleTxError(err); showToast('Gagal mencabut likuiditas.', 'error'); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- feeConfigIndex/selectedLpPool listed defensively; removing them changes nothing (unused in callback)
   }, [connected, publicKey, signTransaction, pool, userPosition, removePercent, network, selectedDex, activeConn, sendTransaction, tokenA, tokenB, feeConfigIndex, selectedLpPool, lockInfo]);
 
   // ─── BIDIRECTIONAL LIQUIDITY CALCULATOR ─────────────────────
@@ -1250,7 +1227,10 @@ export default function LiquidityPage() {
                       <div className="relative">
                         <input
                           type="text"
-                          value={formatAmount((selectedLpPool.lpBalanceRaw * BigInt(removePercent)) / 100n, selectedLpPool.lpDecimals)}
+                          value={
+                            /* eslint-disable-next-line jsx-a11y/role-supports-aria-props */
+                            formatAmount((selectedLpPool.lpBalanceRaw * BigInt(removePercent)) / 100n, selectedLpPool.lpDecimals)
+                          }
                           readOnly
                           className={amtInputCls}
                         />

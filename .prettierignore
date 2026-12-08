@@ -1,0 +1,6 @@
+docs/prompt-pack
+docs/archive
+.next
+package-lock.json
+node_modules
+GEMHUNTER_PROMPT_PACK

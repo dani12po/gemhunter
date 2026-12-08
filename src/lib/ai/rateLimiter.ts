@@ -37,7 +37,7 @@ function prune(): void {
   }
 }
 
-function getOrCreate(identifier: string, plan: AiPlan): QuotaEntry {
+function getOrCreate(identifier: string, _plan: AiPlan): QuotaEntry {
   prune();
   const now = Date.now();
   let entry = store.get(identifier);

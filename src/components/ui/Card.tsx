@@ -7,7 +7,6 @@ interface CardProps {
 }
 
 export const Card: React.FC<CardProps> = ({ variant = 'default', className = '', children }) => {
-  const base = 'bg-gem-card';
   const variants: Record<string, string> = {
     default:  'bg-gem-card',
     bordered: 'bg-gem-card border border-gem-border',

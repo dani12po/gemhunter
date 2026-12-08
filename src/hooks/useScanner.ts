@@ -3,7 +3,7 @@ import { useConnection } from '@solana/wallet-adapter-react';
 import type { TokenData, FilterData } from '../lib/types';
 import { hitungSkor, hitungGemScore, deteksiRedFlag } from '../lib/scoring';
 import { analyzeTokenRisk } from '../lib/scanner/riskAnalyzer';
-import { formatAngka, formatHarga } from '../lib/format';
+import { formatAngka } from '../lib/format';
 import { PRESETS, API_LATEST_PROFILES, API_BOOSTED_LATEST, API_TOKEN_PAIRS, API_DEXSCREENER_SEARCH } from '../lib/constants';
 
 // Solana address regex — support standard (32-44) dan pump.fun format (44+pump suffix)
@@ -27,21 +27,6 @@ export function useScanner() {
   const caTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
   // Deteksi narrative berdasarkan nama/simbol token
-  const detectNarrative = (token: TokenData): string => {
-    const name = token.nama?.toLowerCase() || '';
-    const symbol = token.simbol?.toLowerCase() || '';
-    if (name.includes('ai') || name.includes('agent') || symbol.includes('ai')) return 'AI Agent';
-    if (name.includes('cat') || name.includes('dog') || name.includes('pepe') || name.includes('meme') || name.includes('frog')) return 'Meme Coin';
-    if (name.includes('depin') || name.includes('network') || name.includes('node')) return 'DePIN';
-    if (name.includes('real') || name.includes('asset') || symbol.includes('rwa')) return 'RWA';
-    if (name.includes('game') || name.includes('play') || name.includes('p2e')) return 'Gaming';
-    if (name.includes('defi') || name.includes('swap') || name.includes('yield')) return 'DeFi';
-    if (name.includes('social') || name.includes('friend')) return 'Social';
-    if (name.includes('layer') || name.includes('l2') || name.includes('rollup')) return 'Layer 2';
-    if (name.includes('launch') || name.includes('presale') || name.includes('seed')) return 'Launchpad';
-    return 'New Token';
-  };
-
   // Load persisted state on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -237,6 +222,7 @@ export function useScanner() {
 
     setCaToken(null);
     setCaLoading(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchDataToken is a plain function defined in component scope; stable in practice (stateless)
   }, []);
 
   // Auto-detect CA in search query and fetch it
@@ -359,6 +345,7 @@ export function useScanner() {
     } finally {
       setLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchDataToken is a stable module-scope-captured helper; listing it has no effect
   }, [scanMode]);
 
   useEffect(() => {

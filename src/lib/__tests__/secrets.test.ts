@@ -2,7 +2,7 @@
 // Imports the shared scanner from scripts/scan-secrets.mjs and scans the
 // real working tree (excluding node_modules/.next/lockfile — see scanner).
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { scanRepo } from '../../../scripts/scan-secrets.mjs';

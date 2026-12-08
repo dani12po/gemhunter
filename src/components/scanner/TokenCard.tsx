@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import type { TokenData } from '../../lib/types';
 import { formatAngka, formatHarga, formatUmur, fmtNum } from '../../lib/format';
-import { getBadgeClass } from '../../lib/scoring';
 import { Badge } from '../ui/Badge';
 
 interface TokenCardProps {

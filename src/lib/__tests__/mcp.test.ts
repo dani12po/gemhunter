@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { createHmac } from 'crypto';
 import { McpQuotaManager, _resetMcpQuota } from '../mcp/quota';
 import { verifyMcpAuth } from '../mcp/auth';
 import { createEntitlementProof } from '../subscription/verifier';
@@ -124,7 +125,6 @@ describe('verifyMcpAuth', () => {
     // createEntitlementProof uses issuedAt = Math.floor(Date.now()/1000)
     // We need to craft a proof with issuedAt 10 minutes in the past.
     // We build it manually with the same HMAC format.
-    const { createHmac } = require('crypto') as typeof import('crypto');
     const secret = TEST_SECRET;
     const issuedAt = Math.floor(Date.now() / 1000) - 700; // 700s ago > 300s TTL
     const payload = JSON.stringify({

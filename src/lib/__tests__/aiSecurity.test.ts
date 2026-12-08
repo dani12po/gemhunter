@@ -15,7 +15,6 @@ import { callOllama, PromptTooLongError } from '../ai/ollamaServer';
 describe('AI Security: inference endpoint', () => {
   it('AI-SEC-01: POST /api/ai/inference returns 405 (criterion g)', async () => {
     const { POST } = await import('../../app/api/ai/inference/route');
-    const req = new Request('http://localhost/api/ai/inference', { method: 'POST' });
     const res = await POST();
     expect(res.status).toBe(405);
     const data = (await res.json()) as Record<string, unknown>;
