@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
-import { GemButton } from '../../components/ui/GemButton';
+import { Button } from '../../components/ui';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, Transaction } from '@solana/web3.js';
 import {
@@ -287,14 +287,15 @@ export default function BurnLiquidityPage() {
           <div className="bg-gem-card border border-gem-border-subtle rounded p-5">
             <div className="flex justify-between items-start mb-4">
               <h2 className="text-gem-amber font-bold m-0 text-sm">LP Positions</h2>
-              <GemButton
+              <Button
                 onClick={scanLiquidityPositions}
                 disabled={isScanning || !connected}
                 size="sm"
-                variant="default"
+                variant="secondary"
+                aria-label="Scan liquidity positions"
               >
                 {isScanning ? 'Scanning...' : 'Scan Now'}
-              </GemButton>
+              </Button>
             </div>
 
             {!connected && (
@@ -474,7 +475,7 @@ export default function BurnLiquidityPage() {
                 )}
 
                 {/* Burn Button */}
-                <GemButton
+                <Button
                   onClick={() => {
                     if (!confirmedBurn) {
                       alert(
@@ -485,11 +486,12 @@ export default function BurnLiquidityPage() {
                     executeBurnLiquidity();
                   }}
                   disabled={isLoading || burnAmount <= 0}
-                  variant="red"
-                  className="w-full !py-3 !text-sm"
+                  variant="destructive"
+                  className="w-full"
+                  aria-label="Burn liquidity"
                 >
                   {isLoading ? `${statusMsg || 'Processing...'}` : 'Burn Liquidity'}
-                </GemButton>
+                </Button>
 
                 {statusMsg && !isLoading && (
                   <div className="text-gem-muted text-[11px] text-center mt-2.5">{statusMsg}</div>

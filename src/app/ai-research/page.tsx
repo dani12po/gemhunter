@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { GemButton, ErrorState, Skeleton } from '@/components/ui';
+import { Button, ErrorState, Skeleton } from '@/components/ui';
 import type { AiResponse, AiCapabilities } from '@/lib/ai/types';
 
 function formatTimestamp(ts: number): string {
@@ -273,26 +273,9 @@ export default function AiResearchPage() {
           )}
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <GemButton variant="accent" disabled={isAnalyzeDisabled} onClick={analyze}>
-              {loading ? (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      width: 12,
-                      height: 12,
-                      border: '2px solid #fff',
-                      borderTopColor: 'transparent',
-                      borderRadius: '50%',
-                      animation: 'spin 0.8s linear infinite',
-                    }}
-                  />
-                  Analyzing…
-                </span>
-              ) : (
-                'Analyze'
-              )}
-            </GemButton>
+            <Button variant="primary" disabled={isAnalyzeDisabled} loading={loading} onClick={analyze} aria-label="Analyze token">
+              {loading ? 'Analyzing...' : 'Analyze'}
+            </Button>
 
             {remaining !== null && (
               <span style={{ color: 'var(--gem-muted)', fontSize: 11 }}>

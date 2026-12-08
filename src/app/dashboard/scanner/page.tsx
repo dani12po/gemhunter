@@ -65,7 +65,7 @@ export default function ScannerPage() {
             icon="◎"
             title="Connect Wallet"
             description="Connect your Solana wallet to start scanning for gems"
-            action={<WalletMultiButtonDynamic className="btn-classic btn-accent" />}
+            action={<WalletMultiButtonDynamic className="wallet-adapter-button wallet-adapter-button-trigger" />}
           />
         </div>
       ) : (

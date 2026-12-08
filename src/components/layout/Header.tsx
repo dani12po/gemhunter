@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { Button } from '../ui/Button';
 import { useWalletNetwork } from '../../hooks/useWalletNetwork';
 
 const WalletMultiButtonDynamic = dynamic(
@@ -73,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             )}
             {/* Wallet button */}
-            {mounted && <WalletMultiButtonDynamic className="btn-classic" />}
+            {mounted && <WalletMultiButtonDynamic className="wallet-adapter-button" />}
           </div>
         </div>
 
@@ -107,29 +108,33 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Preset buttons */}
             <div className="flex gap-0.5 flex-wrap">
               {presets.map((p) => (
-                <button
+                <Button
                   key={p}
                   onClick={() => onPresetChange?.(p)}
-                  className={preset === p ? 'btn-classic btn-accent' : 'btn-classic'}
-                  style={{ fontSize: 10, padding: '3px 8px' }}
+                  variant={preset === p ? 'primary' : 'secondary'}
+                  size="sm"
+                  aria-pressed={preset === p}
+                  aria-label={`Preset ${p}`}
                 >
                   {p === 'gem' && 'Gem'}
                   {p === 'safe' && 'Safe'}
                   {p === 'degen' && 'Degen'}
                   {p === 'narrative' && 'Narrative'}
                   {p === 'custom' && 'Custom'}
-                </button>
+                </Button>
               ))}
             </div>
 
             {/* Quick Swap */}
-            <button
+            <Button
               onClick={onSwapOpen}
-              className="btn-classic btn-accent"
-              style={{ fontSize: 11, marginLeft: 'auto', flexShrink: 0 }}
+              variant="primary"
+              size="sm"
+              className="ml-auto shrink-0"
+              aria-label="Quick Swap"
             >
               Quick Swap
-            </button>
+            </Button>
           </div>
         )}
       </div>

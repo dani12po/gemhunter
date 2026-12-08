@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import type { TokenData } from '../../lib/types';
 import { formatAngka, formatHarga, formatUmur, fmtNum } from '../../lib/format';
 import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
 
 interface TokenCardProps {
   token: TokenData;
@@ -57,16 +58,16 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
   const narrativeBadge = getNarrativeBadge();
 
   // Score badge variant
-  const scoreVariant: 'success' | 'info' | 'danger' =
-    token.skor >= 70 ? 'success' : token.skor >= 50 ? 'info' : 'danger';
+  const scoreVariant: 'positive' | 'info' | 'negative' =
+    token.skor >= 70 ? 'positive' : token.skor >= 50 ? 'info' : 'negative';
 
   // Risk badge variant
-  const riskVariant: 'danger' | 'warning' | 'success' =
+  const riskVariant: 'negative' | 'warning' | 'positive' =
     token.risk?.score === 'HIGH'
-      ? 'danger'
+      ? 'negative'
       : token.risk?.score === 'MEDIUM'
         ? 'warning'
-        : 'success';
+        : 'positive';
 
   // Border top color based on score
   const borderTopColor = token.skor >= 70 ? '#f5a623' : token.skor >= 50 ? '#5b9bd5' : '#555';
@@ -118,13 +119,14 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
           <Badge variant={scoreVariant} size="sm">
             SCORE {token.skor}
           </Badge>
-          <button
+          <Button
             onClick={() => onSwap(token)}
-            className="btn-classic btn-accent"
-            style={{ fontSize: 11, padding: '4px 10px' }}
+            variant="primary"
+            size="sm"
+            aria-label={`Swap ${token.simbol}`}
           >
             SWAP
-          </button>
+          </Button>
         </div>
       </div>
 

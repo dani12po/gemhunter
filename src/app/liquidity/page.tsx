@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
-import { GemButton } from '../../components/ui/GemButton';
+import { Button } from '../../components/ui';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, Connection, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import {
@@ -1176,31 +1176,33 @@ export default function LiquidityPage() {
 
         {/* TAB BUTTONS */}
         <div className="flex flex-row gap-3 mb-4 relative z-10">
-          <GemButton
+          <Button
             onClick={() => {
               setActiveTab('add');
               setErrorMsg('');
               setTxStatus('idle');
               setTxSig('');
             }}
-            variant={activeTab === 'add' ? 'accent' : 'default'}
+            variant={activeTab === 'add' ? 'primary' : 'secondary'}
             size="md"
+            aria-label="Add liquidity tab"
           >
             Add Liquidity
-          </GemButton>
+          </Button>
 
-          <GemButton
+          <Button
             onClick={() => {
               setActiveTab('remove');
               setErrorMsg('');
               setTxStatus('idle');
               setTxSig('');
             }}
-            variant={activeTab === 'remove' ? 'accent' : 'default'}
+            variant={activeTab === 'remove' ? 'primary' : 'secondary'}
             size="md"
+            aria-label="Remove liquidity tab"
           >
             Remove Liquidity
-          </GemButton>
+          </Button>
         </div>
 
         <div className="liquidity-grid">
@@ -1345,9 +1347,9 @@ export default function LiquidityPage() {
                 <div className={cardCls}>
                   <div className="flex justify-between items-center mb-3">
                     <label className={labelCls}>DETECTED LP POSITIONS</label>
-                    <GemButton
+                    <Button
                       size="sm"
-                      variant="default"
+                      variant="secondary"
                       onClick={() => {
                         if (!publicKey || !connected) return;
                         setScanningPools(true);
@@ -1360,9 +1362,10 @@ export default function LiquidityPage() {
                           .finally(() => setScanningPools(false));
                       }}
                       disabled={scanningPools || !connected}
+                      aria-label="Refresh LP positions"
                     >
                       {scanningPools ? '...' : 'Refresh'}
-                    </GemButton>
+                    </Button>
                   </div>
 
                   {/* Skeleton loaders */}
@@ -1391,8 +1394,8 @@ export default function LiquidityPage() {
                       <div className="text-gem-subtle text-[11px] mb-4">
                         Tambah likuiditas untuk memulai.
                       </div>
-                      <GemButton
-                        variant="accent"
+                      <Button
+                        variant="primary"
                         size="sm"
                         onClick={() => {
                           setActiveTab('add');
@@ -1400,9 +1403,10 @@ export default function LiquidityPage() {
                           setTxStatus('idle');
                           setTxSig('');
                         }}
+                        aria-label="Switch to add liquidity tab"
                       >
                         Add Liquidity
-                      </GemButton>
+                      </Button>
                     </div>
                   ) : (
                     /* Pool cards */
@@ -1548,25 +1552,26 @@ export default function LiquidityPage() {
             )}
 
             {/* Status & Action */}
-            {errorMsg && <div className="text-gem-red text-xs mb-3">⚠ {errorMsg}</div>}
-            {txMsg && <div className="text-gem-blue text-xs mb-3">⟳ {txMsg}</div>}
+            {errorMsg && <div className="text-negative text-xs mb-3">{errorMsg}</div>}
+            {txMsg && <div className="text-info text-xs mb-3">{txMsg}</div>}
 
             {txStatus !== 'success' ? (
               activeTab === 'remove' && selectedLpPool ? (
                 <div className="flex gap-2.5">
-                  <GemButton
+                  <Button
                     onClick={handleRemoveLiquidity}
                     disabled={!connected || isTxLoading}
-                    variant="red"
-                    className="flex-1 !py-3.5 !text-sm"
+                    variant="destructive"
+                    className="flex-1"
+                    aria-label="Remove liquidity"
                   >
                     {!connected
                       ? 'Connect Wallet'
                       : isTxLoading
                         ? 'Processing...'
                         : 'Cabut Liquidity'}
-                  </GemButton>
-                  <GemButton
+                  </Button>
+                  <Button
                     onClick={() => {
                       if (!selectedLpPool) return;
                       setPrefillAddLiquidity({
@@ -1580,18 +1585,20 @@ export default function LiquidityPage() {
                       setTxSig('');
                     }}
                     disabled={isTxLoading}
-                    variant="default"
-                    className="flex-1 !py-3.5 !text-sm"
+                    variant="secondary"
+                    className="flex-1"
+                    aria-label="Add liquidity"
                   >
                     Tambah Liquidity
-                  </GemButton>
+                  </Button>
                 </div>
               ) : (
-                <GemButton
+                <Button
                   onClick={activeTab === 'add' ? handleAddLiquidity : handleRemoveLiquidity}
                   disabled={!connected || isTxLoading}
-                  variant="accent"
-                  className="w-full !py-4 !text-base"
+                  variant="primary"
+                  className="w-full"
+                  aria-label={activeTab === 'add' ? 'Add liquidity' : 'Remove liquidity'}
                 >
                   {!connected
                     ? 'Connect Wallet'
@@ -1600,11 +1607,11 @@ export default function LiquidityPage() {
                       : activeTab === 'add'
                         ? 'Add Liquidity'
                         : 'Remove Liquidity'}
-                </GemButton>
+                </Button>
               )
             ) : (
-              <div className="bg-gem-green/5 border border-gem-green rounded-xl p-5 text-center">
-                <div className="text-gem-green font-bold mb-2.5">✅ Transaksi Berhasil!</div>
+              <div className="rounded-xl border border-positive bg-positive/5 p-5 text-center">
+                <div className="mb-2.5 font-bold text-positive">Transaksi Berhasil!</div>
                 <a
                   href={explorerTxUrl(txSig, DEFAULT_NETWORK)}
                   target="_blank"
@@ -1705,14 +1712,15 @@ export default function LiquidityPage() {
                     </>
                   )}
 
-                  <GemButton
-                    variant="accent"
+                  <Button
+                    variant="destructive"
                     size="sm"
                     className="mt-2 w-full"
                     onClick={() => setActiveTab('remove')}
+                    aria-label="Cabut liquidity"
                   >
-                    🔴 Cabut Liquidity
-                  </GemButton>
+                    Cabut Liquidity
+                  </Button>
                 </div>
               )}
             </div>

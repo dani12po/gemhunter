@@ -5,7 +5,7 @@ import type { TokenData, FilterData } from '../../lib/types';
 import { TokenCard } from './TokenCard';
 import { TokenSkeleton } from './TokenSkeleton';
 import { SwapModal } from '../swap/SwapModal';
-import { StatCard, GemButton, EmptyState, ErrorState } from '../ui';
+import { StatCard, Button, EmptyState, ErrorState } from '../ui';
 import { PRESETS } from '../../lib/constants';
 
 interface TokenScannerProps {
@@ -182,12 +182,12 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               </span>
             )}
           </div>
-          <GemButton onClick={onExport} variant="default">
+          <Button onClick={onExport} variant="secondary" size="sm" aria-label="Export tokens">
             Export
-          </GemButton>
-          <GemButton onClick={onRefresh} variant="default" title="Refresh">
+          </Button>
+          <Button onClick={onRefresh} variant="ghost" size="icon-sm" aria-label="Refresh">
             ↻
-          </GemButton>
+          </Button>
         </div>
       </div>
 
@@ -366,9 +366,9 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
           title="No tokens found"
           description="Adjust filters or wait for next scan. Try loosening filters or switching scan mode."
           action={
-            <GemButton variant="default" onClick={handleResetFilters}>
+            <Button variant="secondary" size="sm" onClick={handleResetFilters} aria-label="Reset filters">
               Reset Filters
-            </GemButton>
+            </Button>
           }
         />
       )}
@@ -390,23 +390,27 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2">
-              <GemButton
+              <Button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                variant="default"
+                variant="secondary"
+                size="sm"
+                aria-label="Previous page"
               >
-                ← Prev
-              </GemButton>
-              <span className="text-gem-subtle text-xs">
+                Prev
+              </Button>
+              <span className="text-gh-subtle text-xs">
                 {currentPage} / {totalPages}
               </span>
-              <GemButton
+              <Button
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                variant="default"
+                variant="secondary"
+                size="sm"
+                aria-label="Next page"
               >
-                Next →
-              </GemButton>
+                Next
+              </Button>
             </div>
           )}
         </>

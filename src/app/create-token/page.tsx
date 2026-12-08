@@ -2,7 +2,7 @@
 import React, { useState, useRef } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
-import { GemButton } from '../../components/ui/GemButton';
+import { Button } from '../../components/ui';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import {
   Keypair,
@@ -440,13 +440,14 @@ export default function CreateTokenPage() {
                 <code className="flex-1 text-gem-amber font-mono text-xs break-all">
                   {createdTokenAddress}
                 </code>
-                <GemButton
+                <Button
                   size="sm"
-                  variant="default"
+                  variant="secondary"
                   onClick={() => navigator.clipboard.writeText(createdTokenAddress)}
+                  aria-label="Copy token address"
                 >
                   Copy
-                </GemButton>
+                </Button>
               </div>
             </div>
 
@@ -458,13 +459,14 @@ export default function CreateTokenPage() {
                 <code className="flex-1 text-gem-green font-mono text-xs break-all">
                   {createdTokenATA}
                 </code>
-                <GemButton
+                <Button
                   size="sm"
-                  variant="default"
+                  variant="secondary"
                   onClick={() => navigator.clipboard.writeText(createdTokenATA)}
+                  aria-label="Copy token account address"
                 >
                   Copy
-                </GemButton>
+                </Button>
               </div>
             </div>
 

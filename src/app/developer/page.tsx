@@ -5,7 +5,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { Card } from '@/components/ui';
 import { EmptyState } from '@/components/ui';
 import { Skeleton } from '@/components/ui';
-import { GemButton } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { Badge } from '@/components/ui';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -212,9 +212,9 @@ export default function DeveloperPage() {
 
           {connected && publicKey ? (
             <div className="space-y-3">
-              <GemButton onClick={fetchToken} disabled={tokenLoading}>
-                {tokenLoading ? 'Fetching…' : 'Get Entitlement Token'}
-              </GemButton>
+              <Button onClick={fetchToken} disabled={tokenLoading} variant="secondary" aria-label="Get entitlement token">
+                {tokenLoading ? 'Fetching...' : 'Get Entitlement Token'}
+              </Button>
               {proof && (
                 <div className="bg-gem-card-alt rounded p-3 font-mono text-xs break-all">
                   <span className="text-gem-muted">Token: </span>
@@ -278,7 +278,7 @@ export default function DeveloperPage() {
                       <td className="py-2 pr-4 text-center">{t.quotaCost}</td>
                       <td className="py-2 pr-4 text-xs text-gem-muted">{t.riskClass}</td>
                       <td className="py-2">
-                        <Badge variant={t.supported ? 'success' : 'warning'}>
+                        <Badge variant={t.supported ? 'positive' : 'warning'}>
                           {t.supported ? 'Live' : 'Stub'}
                         </Badge>
                       </td>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
-import { GemButton, Modal, Skeleton, ErrorState, EmptyState } from '@/components/ui';
+import { Button, Modal, Skeleton, ErrorState, EmptyState } from '@/components/ui';
 import { useEntitlement } from '@/hooks/useEntitlement';
 import type { PlanDefinition } from '@/lib/subscription/types';
 import type { SubscriptionPlan } from '@/lib/chain/types';
@@ -182,9 +182,9 @@ function TransactionPreviewModal({
           transaction will be sent.
         </div>
 
-        <GemButton variant="default" onClick={onClose} className="w-full">
+        <Button variant="secondary" onClick={onClose} className="w-full">
           Close
-        </GemButton>
+        </Button>
       </div>
     </Modal>
   );
@@ -319,12 +319,12 @@ function PlanCard({
             {isCurrent ? 'Your current plan' : 'No payment required'}
           </div>
         ) : (
-          <GemButton
-            variant={plan.isPopular ? 'accent' : 'default'}
+          <Button
+            variant={plan.isPopular ? 'primary' : 'secondary'}
             disabled={isCurrent || !walletConnected}
             onClick={() => onSubscribe(plan)}
             className="w-full"
-            title={
+            aria-label={
               !walletConnected
                 ? 'Connect wallet to subscribe'
                 : isCurrent
@@ -337,7 +337,7 @@ function PlanCard({
               : isCurrent
                 ? 'Current plan'
                 : `Subscribe — $${plan.priceUsd}`}
-          </GemButton>
+          </Button>
         )}
       </div>
     </div>
