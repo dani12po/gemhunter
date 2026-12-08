@@ -66,6 +66,15 @@ export const TRADE_CONTENT = {
   swapReverseTokens: 'Reverse tokens',
   swapSettingsTitle: 'Swap Settings',
   swapSettingsSave: 'Save',
+  swapConfirmTitle: 'Confirm Swap',
+  swapRateLabel: 'Rate',
+  swapSlippageRangeError: 'Slippage must be between 0.05% and 50%',
+  swapSlippageHighWarning:
+    'High slippage. Your trade may be executed at a worse price.',
+  swapPriceImpactHighWarning:
+    'High price impact. You may receive significantly less than the displayed estimate.',
+  swapHighRiskTokenWarning: (symbol: string) =>
+    `High risk token: ${symbol} is flagged HIGH risk by the scanner. Verify the contract address before trading.`,
 
   // ─── Token Selector Modal ──────────────────────────────────────────────────
 
@@ -74,6 +83,7 @@ export const TRADE_CONTENT = {
   tokenSelectorNoResults: 'No tokens found.',
   tokenSelectorPopularLabel: 'Popular',
   tokenSelectorRecentLabel: 'Recently Used',
+  tokenSelectorHeldBadge: 'held',
 
   // ─── Create Token ──────────────────────────────────────────────────────────
 
