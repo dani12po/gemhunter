@@ -22,7 +22,7 @@ Catatan baseline:
 |---|---|---|
 | 01 SECURITY_HOTFIX | **DONE** | T1+T2: c96d7cd / T3+T4+T5: 6b6662c |
 | 02 FOUNDATION_TOOLING | **DONE** | e3e8c0f (env) / f573ed8 (lint) / fb16123 (prettier) / 59c8490 (ci) / 64218e6 (headers) / b0cf444 (cleanup) |
-| 03 DESIGN_SYSTEM | **PARTIAL** (T1+T2 done; T3-T5 next) | (commit hash di bawah) |
+| 03 DESIGN_SYSTEM | **PARTIAL** (T1+T2 done; T3-T5 next) | 83266cb / 29372b0 / 4649646 / 9e42367 |
 | 04 APP_SHELL_ROUTING | PENDING | |
 | 05 LANDING_PAGE | PENDING | |
 | 06 SCANNER_REWORK | PENDING | |
