@@ -387,8 +387,9 @@ export function useScanner() {
       } finally {
         setLoading(false);
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchDataToken is a stable module-scope-captured helper; listing it has no effect
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchDataToken is a stable helper; listing it has no effect
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [scanMode],
   );
 
