@@ -26,7 +26,7 @@ Catatan baseline:
 | 04 APP_SHELL_ROUTING | **DONE** | ebe0932 / d7a1533 / 6190950 / 0d62bc9 / b741dd9 / 34ed668 |
 | 05 LANDING_PAGE | **DONE** | a3e41de / 6564029 / deb39f2 |
 | 06 SCANNER_REWORK | **DONE** | dcb0974 / e510be9 / 4c529ca / 31540e8 / 6b1bd07 |
-| 07 TRADING_PAGES | PENDING | |
+| 07 TRADING_PAGES | **DONE** | 231275d / 65b9090 / b3ae6cc / 27c4ab5 / 58862dc / 878cef9 / 8ca878b / 62827eb |
 | 08 PAGES_POLISH | PENDING | |
 | 09 BACKEND_HARDENING | PENDING | |
 | 10 QA_RELEASE_GATE | PENDING | |
@@ -54,6 +54,17 @@ Catatan baseline:
 - Docs diperbarui: MCP_API.md, MCP_SETUP.md, API_REFERENCE.md, developer/page.tsx
 - Tes naik dari 97 → 109 (12 tes baru): walletAuth.test.ts (12 tes) + secrets.test.ts (3 tes) + security.test.ts diperbaiki
 - npm audit: 28 vulns (tidak memburuk)
+
+## Phase 07 — Trading Pages Summary (selesai — laporan: docs/reports/PROMPT-07-REPORT.md)
+
+- T1 fee Jupiter server-side (GH-S03): derive ATA di `lib/fees/jupiterFee.ts`, field klien diabaikan. **NOT VERIFIED ON-CHAIN** — instruksi tes manual ≤$1 di laporan §7A.
+- T2 swap split: `useSwapQuote`, `useTokenBalances` (1 RPC/SPL program, GH-F12), SwapForm/Settings/Review/Status/Confirm.
+- T3 create-token wizard 3 langkah, supply BigInt (SEC-12).
+- T4 liquidity monolit 1.454 baris → `src/features/liquidity/` (maks 229 baris/file). Lock LP disembunyikan (GH-S12), guard tetap.
+- T5 burn-lp: dialog ketik "BURN", raw BigInt, guard mint-authority CPMM dipertahankan.
+- T6: `PageHeader` + `TradingNetworkBanners`/`useNetworkGuard` (txDisabled saat mismatch) di swap/create-token/liquidity/burn-lp; banner mainnet real-funds.
+- Gate: tsc 0 error · lint 0 error (78 warning pre-existing) · vitest 397/397 · build PASS · `alert(` = 0 · tanpa file >400 baris.
+- Belum: screenshot 375/1280 + log tx devnet (manual user, laporan §7B).
 
 ## Backlog (temuan di luar scope fase berjalan)
 
