@@ -3,13 +3,9 @@
 // Entries older than 24 h are pruned on access.
 
 import type { AiPlan, AiRequestContext } from './types';
+import { AI_DAILY_QUOTAS } from '../quota-limits';
 
-export const DAILY_QUOTAS: Record<AiPlan, number> = {
-  free: 3,
-  starter: 20,
-  pro: 100,
-  elite: 400,
-};
+export const DAILY_QUOTAS = AI_DAILY_QUOTAS;
 
 interface QuotaEntry {
   used: number;

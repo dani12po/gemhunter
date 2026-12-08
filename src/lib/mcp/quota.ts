@@ -3,13 +3,9 @@
 // Server-only module. Never import from client components.
 
 import type { AiPlan } from '../ai/types';
+import { MCP_DAILY_QUOTAS } from '../quota-limits';
 
-const MCP_DAILY_QUOTAS: Record<AiPlan, number> = {
-  free: 10,
-  starter: 100,
-  pro: 1000,
-  elite: 5000,
-};
+export { MCP_DAILY_QUOTAS };
 
 interface QuotaEntry {
   used: number;
