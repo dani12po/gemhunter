@@ -21,25 +21,32 @@ export function hitungSkor(token: TokenData): number {
   skor += Math.min(Math.max(momentum / 50, 0), 1) * 30;
 
   // 3. Umur Token
-  const umur = token.ageHours || 999;
-  if (umur < 0.5) skor += 25;
-  else if (umur < 1) skor += 22;
-  else if (umur < 3) skor += 18;
-  else if (umur < 6) skor += 14;
-  else if (umur < 12) skor += 10;
-  else if (umur < 24) skor += 6;
-  else if (umur < 48) skor += 3;
+  // GH-F02 fix: use Number.isFinite and > 0 so that ageHours=0/NaN/null = no bonus (unknown age)
+  const umur = token.ageHours;
+  if (Number.isFinite(umur) && umur > 0) {
+    if (umur < 0.5) skor += 25;
+    else if (umur < 1) skor += 22;
+    else if (umur < 3) skor += 18;
+    else if (umur < 6) skor += 14;
+    else if (umur < 12) skor += 10;
+    else if (umur < 24) skor += 6;
+    else if (umur < 48) skor += 3;
+  }
 
   // 4. Txn 24j
   skor += Math.min(token.txCount24h / 5000, 1) * 10;
 
   // 5. MCap rendah
-  const mcap = token.marketCap || 0;
-  if (mcap > 0 && mcap <= 100_000) skor += 10;
-  else if (mcap <= 250_000) skor += 8;
-  else if (mcap <= 500_000) skor += 6;
-  else if (mcap <= 1_000_000) skor += 3;
-  else if (mcap <= 5_000_000) skor += 1;
+  // GH-F02 fix: mcap=0/null/undefined/NaN = unknown → 0 pts (not "mcap rendah")
+  const mcap = token.marketCap;
+  const mcapKnown = typeof mcap === 'number' && Number.isFinite(mcap) && mcap > 0;
+  if (mcapKnown) {
+    if (mcap <= 100_000) skor += 10;
+    else if (mcap <= 250_000) skor += 8;
+    else if (mcap <= 500_000) skor += 6;
+    else if (mcap <= 1_000_000) skor += 3;
+    else if (mcap <= 5_000_000) skor += 1;
+  }
 
   // Bonus buy pressure
   if (token.buys24h > 0 && token.txCount24h > 0) {
@@ -68,9 +75,13 @@ export function hitungSkor(token: TokenData): number {
 export function hitungGemScore(token: TokenData): string {
   let poin = 0;
 
-  if (token.ageHours < 1) poin += 4;
-  else if (token.ageHours < 3) poin += 3;
-  else if (token.ageHours < 6) poin += 2;
+  // GH-F02 fix: use Number.isFinite + > 0 for age (not || fallback)
+  const age = token.ageHours;
+  if (Number.isFinite(age) && age > 0) {
+    if (age < 1) poin += 4;
+    else if (age < 3) poin += 3;
+    else if (age < 6) poin += 2;
+  }
 
   if (token.priceChange1h > 50) poin += 3;
   else if (token.priceChange1h > 20) poin += 2;
@@ -83,9 +94,14 @@ export function hitungGemScore(token: TokenData): string {
     else if (r > 2) poin += 1;
   }
 
-  if (token.marketCap > 0 && token.marketCap < 100_000) poin += 3;
-  else if (token.marketCap < 300_000) poin += 2;
-  else if (token.marketCap < 500_000) poin += 1;
+  // GH-F02 fix: mcap=0/null/undefined = unknown → 0 pts
+  const mcap = token.marketCap;
+  const mcapKnown = typeof mcap === 'number' && Number.isFinite(mcap) && mcap > 0;
+  if (mcapKnown) {
+    if (mcap < 100_000) poin += 3;
+    else if (mcap < 300_000) poin += 2;
+    else if (mcap < 500_000) poin += 1;
+  }
 
   if (token.txCount24h > 0 && token.buys24h / token.txCount24h > 0.65) poin += 2;
   if (token.isBoosted) poin += 2;
