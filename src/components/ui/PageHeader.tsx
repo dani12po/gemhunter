@@ -13,7 +13,7 @@ export interface PageHeaderProps {
 }
 
 export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
-  ({ className, title, subtitle, actions, id, ...rest }, ref) => (
+  ({ className, title, subtitle, actions, id }, ref) => (
     <div
       ref={ref}
       id={id}

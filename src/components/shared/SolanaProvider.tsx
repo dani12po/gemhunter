@@ -7,6 +7,7 @@ import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { IS_MAINNET, getRpcEndpoint } from '../../lib/network/defaults';
+import { toast } from 'sonner';
 
 // Network default is DEVNET (SEC-07): mainnet requires explicit, validated opt-in
 // via NEXT_PUBLIC_SOLANA_NETWORK (see src/lib/network/defaults.ts).
@@ -20,9 +21,19 @@ export const SolanaProvider = ({ children }: { children: React.ReactNode }) => {
     [],
   );
 
+  function handleWalletError(error: Error) {
+    // Connection errors shown as toast, not crash
+    if (
+      error.name !== 'WalletNotReadyError' &&
+      error.name !== 'WalletNotSelectedError'
+    ) {
+      toast.error(`Wallet error: ${error.message}`, { duration: 4000 });
+    }
+  }
+
   return (
     <ConnectionProvider endpoint={endpoint} config={{ commitment: 'confirmed' }}>
-      <WalletProvider wallets={wallets} autoConnect>
+      <WalletProvider wallets={wallets} autoConnect onError={handleWalletError}>
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>
