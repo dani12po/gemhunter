@@ -196,6 +196,8 @@ export const USER_DATA_PREFIXES = [
   'gem_trading_settings',
   'gem_notification_settings',
   'gem_sidebar_collapsed',
+  'gem_watchlist',
+  'gem_activity',
 ];
 
 export function clearAllUserData(): void {

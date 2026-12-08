@@ -63,6 +63,9 @@ export type { PageHeaderProps } from './PageHeader';
 export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { StaleDataBadge } from './StaleDataBadge';
+// Metrics
+export { Stat } from './Stat';
+export type { StatProps } from './Stat';
 
 // Legacy / transitional (kept for pages not yet migrated — phase 04-08)
 export { Modal } from './Modal';

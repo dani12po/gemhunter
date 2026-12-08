@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { Banner, PageHeader } from '@/components/ui';
 import { TradingNetworkBanners, useNetworkGuard } from '@/components/shared/TradingNetworkGuard';
 import { mapSolanaError } from '@/lib/errors/solana';
+import { logActivity } from '@/lib/activity';
 import { parseAmountToBigInt, formatRawAmount, rawPercent } from '@/lib/token/parseAmount';
 import { TRADE_CONTENT as C } from '@/content/trade';
 import { scanLpPositions } from '@/features/burn-lp/scanLpPositions';
@@ -130,6 +131,8 @@ export default function BurnLiquidityPage() {
       );
 
       setBurnResult({ success: true, txSignature: signature, message: C.burnLpSuccess });
+      // Local activity log — signature only (no position details)
+      logActivity('burn-lp', signature, 'LP burn');
       setStatusMsg('');
       toast.success(C.burnLpSuccess);
       setConfirmOpen(false);

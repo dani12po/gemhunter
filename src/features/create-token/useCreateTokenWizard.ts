@@ -9,6 +9,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useConnection, useWallet, type WalletContextState } from '@solana/wallet-adapter-react';
 import { toast } from 'sonner';
 import { calculateTokenFees, type CreateTokenFees } from '@/lib/token/fees';
+import { logActivity } from '@/lib/activity';
 import { TRADE_CONTENT as C } from '@/content/trade';
 import {
   detailsSchema,
@@ -194,6 +195,8 @@ export function useCreateTokenWizard() {
         onStatus: setStatusMsg,
       });
       setSuccess(result);
+      // Local activity log — signature + token symbol only
+      logActivity('create-token', result.signature, formData.symbol || 'New token');
       toast.success(C.createTokenSuccessTitle);
     } catch (err) {
       toast.error(mapCreateTokenError(err));

@@ -16,6 +16,7 @@ import { Banner, Button, TxLink } from '@/components/ui';
 import { useNetworkGuard } from '@/components/shared/TradingNetworkGuard';
 import { TRADE_CONTENT as C } from '@/content/trade';
 import { mapSolanaError } from '@/lib/errors/solana';
+import { logActivity } from '@/lib/activity';
 import { DEFAULT_NETWORK } from '@/lib/network/defaults';
 import { priceImpactPct, type SwapQuote } from '@/lib/swap/quote';
 import { useTokenBalances } from '@/hooks/useTokenBalances';
@@ -119,6 +120,12 @@ export default function SwapUI({ initialToToken }: SwapUIProps) {
       const out = formatTokenAmount(q.outAmount, toToken.decimals);
       setTxSignature(signature);
       setTxStatus('success');
+      // Local activity log — signature + symbols only, no amounts (privacy)
+      logActivity(
+        'swap',
+        signature,
+        `${fromToken.symbol} → ${toToken.symbol}`,
+      );
       toast.success(C.swapTxSuccess, {
         description: `${out} ${toToken.symbol}`,
         action: (
