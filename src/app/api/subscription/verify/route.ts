@@ -7,7 +7,7 @@
  *
  * Security:
  * - Never logs wallet address
- * - In-memory rate limit: 10 req/min per IP (shared limiter with pruning)
+ * - Rate limit: 20 req/min per IP (RATE_LIMITS table)
  * - In-memory cache: 60s TTL per wallet
  * - Cache-Control: no-store (subscription state must not be CDN-cached)
  */
@@ -15,15 +15,13 @@
 import { NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { verifyEntitlement } from '@/lib/subscription/verifier';
-import { checkRateLimit } from '@/lib/security/rateLimit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
 import { getServerRpcUrl } from '@/lib/env/server';
 
+export const runtime = 'nodejs';
+
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-
-// ─── In-memory rate limiter: 10 req/min per IP (shared module) ───────────────
-
-const RATE_LIMIT_MAX = 10;
-const RATE_LIMIT_WINDOW_MS = 60_000;
 
 // ─── In-memory cache: 60s TTL per wallet ─────────────────────────────────────
 
@@ -49,16 +47,6 @@ function setCache(wallet: string, result: CacheEntry['result']): void {
   verifyCache.set(wallet, { result, cachedAt: Date.now() });
 }
 
-// ─── Helper: get client IP ───────────────────────────────────────────────────
-
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
-
 // ─── Route handler ────────────────────────────────────────────────────────────
 
 const BASE_HEADERS = {
@@ -71,11 +59,12 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   // Rate limit by IP
   const ip = getClientIp(request);
+  const cfg = RATE_LIMITS['subscription/verify'];
   const rateCheck = checkRateLimit(
     'subscription-verify-ip',
     ip,
-    RATE_LIMIT_MAX,
-    RATE_LIMIT_WINDOW_MS,
+    cfg.max,
+    cfg.windowMs,
   );
   if (!rateCheck.allowed) {
     return NextResponse.json(

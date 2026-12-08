@@ -13,8 +13,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchLatestProfiles, fetchPairsBatch } from '@/lib/market/dexscreener';
 import { classifyNarrative } from '@/lib/narrative';
+import { checkRateLimit, getClientIp, rateLimitHeaders } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
+import { log } from '@/lib/log';
 
-export async function GET(_req: NextRequest) {
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: NextRequest) {
+  const ip = getClientIp(req);
+  const cfg = RATE_LIMITS['market/summary'];
+  const rl = checkRateLimit('market/summary', ip, cfg.max, cfg.windowMs);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: rateLimitHeaders(rl, cfg.max) },
+    );
+  }
+
   try {
     const profiles = await fetchLatestProfiles('both');
     if (profiles.length === 0) {
@@ -71,7 +87,7 @@ export async function GET(_req: NextRequest) {
       { headers: { 'Cache-Control': 's-maxage=10, stale-while-revalidate=30' } },
     );
   } catch (err) {
-    console.error('[/api/market/summary]', err);
+    log.error('[/api/market/summary] fetch failed', err);
     return NextResponse.json(
       { data: null, updatedAt: Date.now(), source: 'dexscreener', stale: true },
       { status: 503, headers: { 'Cache-Control': 's-maxage=10, stale-while-revalidate=30' } },

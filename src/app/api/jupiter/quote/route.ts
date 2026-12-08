@@ -7,58 +7,37 @@
  *
  * Security:
  * - Strict query param validation (base58 mints, integer amount, bounded slippage)
- * - Per-IP rate limit: 60 req/min
+ * - Per-IP rate limit: 60 req/min (shared module)
  * - 10 s upstream timeout
  * - No key, wallet, or request content is logged
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getFeeParamsForMint } from '@/lib/fees/jupiterFee';
+import { checkRateLimit, getClientIp, rateLimitHeaders } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
+import { fail, getRequestId } from '@/lib/api/respond';
+
+export const runtime = 'nodejs';
 
 const JUPITER_QUOTE_URL = 'https://api.jup.ag/swap/v1/quote';
 
 const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-// ─── Per-IP rate limit: 60 req/min ───────────────────────────────────────────
-
-interface RateLimitEntry {
-  count: number;
-  resetAt: number;
-}
-const rateLimitMap = new Map<string, RateLimitEntry>();
-const RATE_LIMIT_MAX = 60;
-const RATE_WINDOW_MS = 60_000;
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || entry.resetAt < now) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
-  entry.count += 1;
-  return true;
-}
-
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = req.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
-
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
 };
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
+  const requestId = getRequestId(req);
   const ip = getClientIp(req);
-  if (!checkRateLimit(ip)) {
+  const cfg = RATE_LIMITS['jupiter/quote'];
+  const rl = checkRateLimit('jupiter/quote', ip, cfg.max, cfg.windowMs);
+  if (!rl.allowed) {
     return NextResponse.json(
-      { error: 'rate_limit_exceeded' },
-      { status: 429, headers: BASE_HEADERS },
+      { error: { code: 'RATE_LIMITED', message: 'Too many requests', requestId } },
+      { status: 429, headers: { ...rateLimitHeaders(rl, cfg.max), ...BASE_HEADERS, 'X-Request-Id': requestId } },
     );
   }
 
@@ -69,33 +48,23 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const amount = searchParams.get('amount') ?? '';
   const slippageBps = searchParams.get('slippageBps');
   // Client must NOT supply platformFeeBps — server derives it from env.
-  // Return 400 for stale clients that still send it with an out-of-range value.
   const clientPlatformFeeBps = searchParams.get('platformFeeBps');
   if (clientPlatformFeeBps !== null) {
     const bps = parseInt(clientPlatformFeeBps, 10);
     if (!Number.isInteger(bps) || bps > 1000) {
-      return NextResponse.json(
-        { error: 'platformFeeBps must not be supplied by the client' },
-        { status: 400, headers: BASE_HEADERS },
-      );
+      return fail('INVALID_PARAMS', 'platformFeeBps must not be supplied by the client', 400, requestId);
     }
-    // Silently drop valid values — server will derive the correct value below
+    // Silently drop valid values — server derives the correct value below
   }
 
   if (!BASE58_RE.test(inputMint) || !BASE58_RE.test(outputMint)) {
-    return NextResponse.json(
-      { error: 'Invalid mint address' },
-      { status: 400, headers: BASE_HEADERS },
-    );
+    return fail('INVALID_PARAMS', 'Invalid mint address', 400, requestId);
   }
   if (!/^\d{1,20}$/.test(amount)) {
-    return NextResponse.json({ error: 'Invalid amount' }, { status: 400, headers: BASE_HEADERS });
+    return fail('INVALID_PARAMS', 'Invalid amount', 400, requestId);
   }
   if (slippageBps !== null && !/^\d{1,4}$/.test(slippageBps)) {
-    return NextResponse.json(
-      { error: 'Invalid slippageBps' },
-      { status: 400, headers: BASE_HEADERS },
-    );
+    return fail('INVALID_PARAMS', 'Invalid slippageBps', 400, requestId);
   }
 
   // Derive fee params server-side from env — never trust client-supplied values
@@ -126,24 +95,22 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      return NextResponse.json(
-        {
-          error:
-            data && typeof data === 'object' && 'error' in data
-              ? (data as { error: unknown }).error
-              : `Upstream error ${res.status}`,
-        },
-        { status: res.status, headers: BASE_HEADERS },
+      return fail(
+        'UPSTREAM_ERROR',
+        data && typeof data === 'object' && 'error' in data
+          ? String((data as { error: unknown }).error)
+          : `Upstream error ${res.status}`,
+        res.status,
+        requestId,
       );
     }
     // Augment response with whether platform fee was applied
     const feesApplied = 'feeAccount' in feeParams;
-    return NextResponse.json({ ...(data as object), feesApplied }, { headers: BASE_HEADERS });
+    const headers = new Headers(BASE_HEADERS);
+    headers.set('X-Request-Id', requestId);
+    return NextResponse.json({ ...(data as object), feesApplied }, { headers });
   } catch {
     clearTimeout(timeoutId);
-    return NextResponse.json(
-      { error: 'Jupiter quote unavailable' },
-      { status: 502, headers: BASE_HEADERS },
-    );
+    return fail('UPSTREAM_ERROR', 'Jupiter quote unavailable', 502, requestId);
   }
 }

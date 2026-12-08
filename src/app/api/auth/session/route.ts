@@ -11,7 +11,7 @@
  * Security:
  * - timingSafeEqual for all HMAC comparisons
  * - The client-sent `message` is never trusted — only the token reconstruction
- * - Rate limit: 10 req/min per IP
+ * - Rate limit: 10 req/min per IP (RATE_LIMITS table)
  * - Never logs wallet, signature, or message content
  */
 
@@ -19,9 +19,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { verifyChallengeToken, verifyWalletSignature } from '@/lib/security/challenge';
 import { verifyEntitlement, createEntitlementProof } from '@/lib/subscription/verifier';
-import { checkRateLimit } from '@/lib/security/rateLimit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const PROOF_TTL_SECONDS = 300;
@@ -30,14 +32,6 @@ const BASE_HEADERS = {
   'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'none'",
 };
-
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = req.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
 
 interface SessionBody {
   wallet?: unknown;
@@ -50,7 +44,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const headers = new Headers(BASE_HEADERS);
 
   const ip = getClientIp(req);
-  const rl = checkRateLimit('auth-session-ip', ip, 10);
+  const cfg = RATE_LIMITS['auth/session'];
+  const rl = checkRateLimit('auth-session-ip', ip, cfg.max, cfg.windowMs);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'rate_limit_exceeded', resetAt: rl.resetAt },

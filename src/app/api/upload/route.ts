@@ -14,7 +14,8 @@
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { checkRateLimit } from '@/lib/security/rateLimit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
 import { verifyProof } from '@/lib/subscription/verifier';
 import { log } from '@/lib/log';
 
@@ -23,6 +24,8 @@ import { log } from '@/lib/log';
 // ---------------------------------------------------------------------------
 
 const MAX_FILE_SIZE = 500 * 1024; // 500 KB
+
+export const runtime = 'nodejs';
 
 function getPinataGateway(): string {
   const url = process.env.PINATA_GATEWAY_URL ?? 'https://gateway.pinata.cloud';
@@ -108,14 +111,6 @@ function isAllowedImageMagic(buf: Uint8Array): boolean {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
-
 /** Sanitise a filename to [a-z0-9-], truncated to 60 chars. */
 function sanitizeFilename(name: string): string {
   return name
@@ -144,12 +139,13 @@ export async function POST(request: Request) {
   }
   const sub = proof.sub;
 
-  // --- Rate limit per sub + per IP ---
-  const rlSub = checkRateLimit('upload-sub', sub, 10, 60_000);
+  // --- Rate limit per sub + per IP (RATE_LIMITS table) ---
+  const cfg = RATE_LIMITS['upload'];
+  const rlSub = checkRateLimit('upload-sub', sub, cfg.max, cfg.windowMs);
   if (!rlSub.allowed) {
     return NextResponse.json({ success: false, error: 'Rate limit exceeded' }, { status: 429 });
   }
-  const rlIp = checkRateLimit('upload-ip', ip, 10, 60_000);
+  const rlIp = checkRateLimit('upload-ip', ip, cfg.max, cfg.windowMs);
   if (!rlIp.allowed) {
     return NextResponse.json({ success: false, error: 'Rate limit exceeded' }, { status: 429 });
   }

@@ -13,36 +13,27 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fetchLatestProfiles, fetchPairsBatch, normalizePairToToken } from '@/lib/market/dexscreener';
 import { hitungSkor, hitungGemScore, deteksiRedFlag } from '@/lib/scoring';
+import { checkRateLimit, getClientIp, rateLimitHeaders } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
+import { log } from '@/lib/log';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 const QuerySchema = z.object({
   mode: z.enum(['latest', 'boosted', 'both']).default('both'),
 });
 
-// Simple in-process rate limiter (per IP, resets every 60s)
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 30; // requests per minute per IP
-const RATE_WINDOW = 60_000;
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT) return false;
-  entry.count++;
-  return true;
-}
-
 export async function GET(req: NextRequest) {
   // Rate limit
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-  if (!checkRateLimit(ip)) {
-    return NextResponse.json({ error: 'Too many requests' }, {
-      status: 429,
-      headers: { 'Retry-After': '60' },
-    });
+  const ip = getClientIp(req);
+  const cfg = RATE_LIMITS['market/new'];
+  const rl = checkRateLimit('market/new', ip, cfg.max, cfg.windowMs);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: rateLimitHeaders(rl, cfg.max) },
+    );
   }
 
   // Validate query params
@@ -109,7 +100,7 @@ export async function GET(req: NextRequest) {
       { headers: { 'Cache-Control': 's-maxage=10, stale-while-revalidate=30' } },
     );
   } catch (err) {
-    console.error('[/api/market/new]', err);
+    log.error('[/api/market/new] fetch failed', err);
     return NextResponse.json(
       { error: 'Failed to fetch market data', data: [], updatedAt: Date.now(), source: 'dexscreener', stale: true },
       { status: 503, headers: { 'Cache-Control': 's-maxage=10, stale-while-revalidate=30' } },

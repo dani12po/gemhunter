@@ -10,14 +10,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchPairsBatch, normalizePairToToken } from '@/lib/market/dexscreener';
 import { hitungSkor, hitungGemScore, deteksiRedFlag } from '@/lib/scoring';
+import { checkRateLimit, getClientIp, rateLimitHeaders } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
+import { log } from '@/lib/log';
 
 // Solana base58 address (32–44 chars, optional pump suffix)
 const ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,48}(pump)?$/i;
 
+export const runtime = 'nodejs';
+
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ address: string }> },
 ) {
+  const ip = getClientIp(req);
+  const cfg = RATE_LIMITS['market/token'];
+  const rl = checkRateLimit('market/token', ip, cfg.max, cfg.windowMs);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: rateLimitHeaders(rl, cfg.max) },
+    );
+  }
+
   const { address } = await context.params;
 
   const resolvedAddress = (address ?? '').trim();
@@ -58,7 +73,7 @@ export async function GET(
       { headers: { 'Cache-Control': 's-maxage=10, stale-while-revalidate=30' } },
     );
   } catch (err) {
-    console.error('[/api/market/token]', err);
+    log.error('[/api/market/token] fetch failed', err);
     return NextResponse.json({ error: 'Failed to fetch token data' }, { status: 503 });
   }
 }

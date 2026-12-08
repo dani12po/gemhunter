@@ -18,7 +18,8 @@ import { getCatalogueEntry, isPlanSufficient } from '../../../../lib/mcp/catalog
 import { mcpQuotaManager } from '../../../../lib/mcp/quota';
 import { verifyMcpAuth } from '../../../../lib/mcp/auth';
 import { sanitizeMcpOutput } from '../../../../lib/mcp/sanitizer';
-import { checkRateLimit } from '../../../../lib/security/rateLimit';
+import { checkRateLimit, getClientIp } from '../../../../lib/security/rateLimit';
+import { RATE_LIMITS } from '../../../../lib/security/rateLimits';
 import { handleChains } from '../../../../lib/mcp/handlers/chains';
 import { handleTokens } from '../../../../lib/mcp/handlers/tokens';
 import { handleWallet } from '../../../../lib/mcp/handlers/wallet';
@@ -36,18 +37,15 @@ const BASE_HEADERS = {
   'Content-Security-Policy': "default-src 'none'",
 };
 
-// ─── Per-wallet rate limit: 60 req/min · per-IP: 100 req/min (shared module) ─
+// ─── Per-wallet rate limit: 60 req/min · per-IP: 100 req/min (RATE_LIMITS table) ─
 
-const WALLET_RATE_MAX = 60;
-const IP_RATE_MAX = 100;
-const RATE_WINDOW_MS = 60_000;
+const WALLET_RATE_MAX = RATE_LIMITS['mcp/call:wallet'].max;
+const IP_RATE_MAX = RATE_LIMITS['mcp/call:ip'].max;
+const WALLET_RATE_WINDOW_MS = RATE_LIMITS['mcp/call:wallet'].windowMs;
+const IP_RATE_WINDOW_MS = RATE_LIMITS['mcp/call:ip'].windowMs;
 
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = req.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
+function getClientIpInline(req: NextRequest): string {
+  return getClientIp(req);
 }
 
 function errorResponse(
@@ -182,8 +180,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // ── 8. IP rate limit ───────────────────────────────────────────────────────
-  const ip = getClientIp(req);
-  const ipCheck = checkRateLimit('mcp-call-ip', ip, IP_RATE_MAX, RATE_WINDOW_MS);
+  const ip = getClientIpInline(req);
+  const ipCheck = checkRateLimit('mcp-call-ip', ip, IP_RATE_MAX, IP_RATE_WINDOW_MS);
   if (!ipCheck.allowed) {
     const retryAfter = Math.ceil((ipCheck.resetAt - Date.now()) / 1000);
     return errorResponse(tool, 'RATE_LIMITED', 'IP rate limit exceeded', 429, { retryAfter });
@@ -194,7 +192,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     'mcp-call-wallet',
     walletAddress,
     WALLET_RATE_MAX,
-    RATE_WINDOW_MS,
+    WALLET_RATE_WINDOW_MS,
   );
   if (!walletCheck.allowed) {
     const retryAfter = Math.ceil((walletCheck.resetAt - Date.now()) / 1000);

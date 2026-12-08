@@ -15,14 +15,17 @@ import { verifyProof } from '@/lib/subscription/verifier';
 import { fetchPairsBatch, normalizePairToToken } from '@/lib/market/dexscreener';
 import { hitungSkor, deteksiRedFlag } from '@/lib/scoring';
 import { log } from '@/lib/log';
+import { getRequestId } from '@/lib/api/respond';
 import type { AiRequestContext, AiEvidence, AiResponse } from '@/lib/ai/types';
+
+export const runtime = 'nodejs';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 // DexScreener pair lookup accepts base58 with optional pump suffix
 const LOOKUP_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,48}(pump)?$/i;
 
-function getClientIp(request: Request): string {
+function getClientIpForAnalyze(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) return forwarded.split(',')[0].trim();
   const realIp = request.headers.get('x-real-ip');
@@ -103,7 +106,9 @@ async function fetchTokenEvidence(
 
 export async function POST(request: Request): Promise<NextResponse> {
   // Apply Content-Security-Policy
-  const headers = new Headers({ 'Content-Security-Policy': "default-src 'none'" });
+  const headers = new Headers({ 'Content-Security-Policy': "default-src 'none'", 'X-Content-Type-Options': 'nosniff' });
+  const requestId = getRequestId(request);
+  headers.set('X-Request-Id', requestId);
 
   let body: { tokenAddress?: unknown; walletAddress?: unknown; type?: unknown };
   try {
@@ -135,7 +140,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Quota key: prefer proof.sub (wallet-bound), fall back to IP.
   // This endpoint allows unauthenticated access but downgrades to IP-based quota.
-  let identifier: string = getClientIp(request) ?? 'unknown';
+  let identifier: string = getClientIpForAnalyze(request) ?? 'unknown';
   let plan: AiRequestContext['plan'] = 'free';
 
   const authHeader = request.headers.get('authorization');

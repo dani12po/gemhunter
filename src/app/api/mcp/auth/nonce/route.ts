@@ -3,29 +3,20 @@
  *
  * @deprecated Use GET /api/auth/challenge instead (GH-S02 fix).
  * Issues a one-time nonce for wallet signature auth.
- * Rate limit: 20 req/min per IP.
+ * Rate limit: 20 req/min per IP (RATE_LIMITS table).
  * Cache-Control: no-store (nonces must not be cached).
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { generateNonce } from '../../../../../lib/mcp/auth';
-import { checkRateLimit } from '../../../../../lib/security/rateLimit';
+import { checkRateLimit, getClientIp } from '../../../../../lib/security/rateLimit';
+import { RATE_LIMITS } from '../../../../../lib/security/rateLimits';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const NONCE_TTL_SECONDS = 300; // 5 minutes
-
-const RATE_LIMIT_MAX = 20;
-const RATE_LIMIT_WINDOW_MS = 60_000;
-
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = req.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
 
 const BASE_HEADERS = {
   'Cache-Control': 'no-store',
@@ -39,7 +30,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   // Rate limit by IP
   const ip = getClientIp(req);
-  const rateCheck = checkRateLimit('mcp-nonce-ip', ip, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS);
+  const cfg = RATE_LIMITS['mcp/nonce'];
+  const rateCheck = checkRateLimit('mcp-nonce-ip', ip, cfg.max, cfg.windowMs);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { error: 'rate_limit_exceeded', resetAt: rateCheck.resetAt },

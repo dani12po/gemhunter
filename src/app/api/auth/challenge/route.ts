@@ -8,15 +8,17 @@
  *
  * Security:
  * - HMAC-signed with SUBSCRIPTION_VERIFIER_SECRET (never NEXT_PUBLIC_)
- * - Rate limit: 10 req/min per IP (shared limiter with pruning)
+ * - Rate limit: 20 req/min per IP (shared module, RATE_LIMITS table)
  * - Cache-Control: no-store
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createChallenge } from '@/lib/security/challenge';
-import { checkRateLimit } from '@/lib/security/rateLimit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -25,19 +27,12 @@ const BASE_HEADERS = {
   'Content-Security-Policy': "default-src 'none'",
 };
 
-function getClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = req.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
-
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const headers = new Headers(BASE_HEADERS);
 
   const ip = getClientIp(req);
-  const rl = checkRateLimit('auth-challenge-ip', ip, 10);
+  const cfg = RATE_LIMITS['auth/challenge'];
+  const rl = checkRateLimit('auth-challenge-ip', ip, cfg.max, cfg.windowMs);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'rate_limit_exceeded', resetAt: rl.resetAt },

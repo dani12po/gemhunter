@@ -10,22 +10,18 @@
  */
 
 import { NextResponse } from 'next/server';
-import { checkRateLimit } from '@/lib/security/rateLimit';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { RATE_LIMITS } from '@/lib/security/rateLimits';
 import { checkOllamaHealth } from '@/lib/ai/ollamaServer';
 import { log } from '@/lib/log';
 
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
+export const runtime = 'nodejs';
 
 /** GET — lightweight health check: is Ollama reachable? No model info returned. */
 export async function GET(request: Request): Promise<NextResponse> {
   const ip = getClientIp(request);
-  const rl = checkRateLimit('ai-inference-health', ip, 10, 60_000);
+  const cfg = RATE_LIMITS['ai/inference'];
+  const rl = checkRateLimit('ai-inference-health', ip, cfg.max, cfg.windowMs);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
   }
