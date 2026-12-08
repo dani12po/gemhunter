@@ -1,7 +1,9 @@
-import React from 'react';
+import * as React from 'react';
+import { cn } from '@/lib/cn';
 
 interface EmptyStateProps {
-  icon?: string;
+  /** Optional Lucide icon element (not an emoji) */
+  icon?: React.ReactNode;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -14,19 +16,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   description,
   action,
   className = '',
-}) => {
-  return (
-    <div
-      className={`flex flex-col items-center justify-center py-16 bg-gem-surface rounded text-center ${className}`}
-    >
-      {icon && (
-        <div className="text-4xl text-gem-subtle mb-4" aria-hidden="true">
-          {icon}
-        </div>
-      )}
-      <h3 className="text-gem-text text-base font-bold mb-2">{title}</h3>
-      {description && <p className="text-gem-muted text-sm mb-4 max-w-xs">{description}</p>}
-      {action && <div>{action}</div>}
-    </div>
-  );
-};
+}) => (
+  <div
+    className={cn(
+      'flex flex-col items-center justify-center rounded-md bg-gh-surface px-6 py-16 text-center',
+      className,
+    )}
+  >
+    {icon && (
+      <span aria-hidden="true" className="mb-4 text-gh-subtle">
+        {icon}
+      </span>
+    )}
+    <h3 className="text-base font-semibold text-gh-text">{title}</h3>
+    {description && <p className="mt-1 max-w-xs text-sm text-gh-muted">{description}</p>}
+    {action && <div className="mt-4">{action}</div>}
+  </div>
+);

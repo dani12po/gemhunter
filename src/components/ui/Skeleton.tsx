@@ -1,29 +1,29 @@
-import React from 'react';
+import * as React from 'react';
+import { cn } from '@/lib/cn';
 
-interface SkeletonProps {
+export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'line' | 'circle' | 'rect';
+  /** Inline width override — prefer Tailwind className (e.g. "w-32") when possible */
   width?: string;
+  /** Inline height override — prefer Tailwind className (e.g. "h-10") when possible */
   height?: string;
-  className?: string;
 }
 
-export const Skeleton: React.FC<SkeletonProps> = ({
-  variant = 'line',
-  width,
-  height,
-  className = '',
-}) => {
-  const baseClasses = 'bg-gem-card animate-pulse';
-
-  const variantClasses: Record<string, string> = {
-    line: 'h-4 rounded w-full',
-    circle: 'rounded-full',
-    rect: 'rounded',
-  };
-
-  const style: React.CSSProperties = {};
-  if (width) style.width = width;
-  if (height) style.height = height;
-
-  return <div className={`${baseClasses} ${variantClasses[variant]} ${className}`} style={style} />;
-};
+export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
+  ({ variant = 'line', className, width, height, style, ...props }, ref) => (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className={cn(
+        'animate-pulse bg-gh-raised',
+        variant === 'line'   && 'h-4 w-full rounded',
+        variant === 'circle' && 'rounded-full',
+        variant === 'rect'   && 'rounded-md',
+        className,
+      )}
+      style={{ ...(width ? { width } : {}), ...(height ? { height } : {}), ...style }}
+      {...props}
+    />
+  ),
+);
+Skeleton.displayName = 'Skeleton';

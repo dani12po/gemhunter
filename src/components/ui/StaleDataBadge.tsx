@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import * as React from 'react';
+import { cn } from '@/lib/cn';
 
 interface StaleDataBadgeProps {
   timestamp: Date | number | null;
@@ -27,9 +28,13 @@ export const StaleDataBadge: React.FC<StaleDataBadgeProps> = ({
   if (isUpdating) {
     return (
       <span
-        className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-amber animate-pulse ${className}`}
+        aria-live="polite"
+        className={cn(
+          'inline-flex items-center gap-1 text-[10px] font-bold text-accent animate-pulse',
+          className,
+        )}
       >
-        <span className="inline-block w-1.5 h-1.5 rounded-full bg-gem-amber" />
+        <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
         Updating...
       </span>
     );
@@ -39,16 +44,16 @@ export const StaleDataBadge: React.FC<StaleDataBadgeProps> = ({
 
   const time = typeof timestamp === 'number' ? timestamp : timestamp.getTime();
   const ageMin = (Date.now() - time) / 60000;
-
   const isStale = ageMin > 5;
   const isFresh = ageMin < 2;
 
   if (isStale) {
     return (
       <span
-        className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-amber ${className}`}
+        aria-live="polite"
+        className={cn('inline-flex items-center gap-1 text-[10px] font-bold text-accent', className)}
       >
-        <span>⚠</span>
+        <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
         {formatTimeAgo(timestamp)} (stale)
       </span>
     );
@@ -57,16 +62,20 @@ export const StaleDataBadge: React.FC<StaleDataBadgeProps> = ({
   if (isFresh) {
     return (
       <span
-        className={`inline-flex items-center gap-1 text-[10px] font-bold text-gem-green ${className}`}
+        aria-live="polite"
+        className={cn('inline-flex items-center gap-1 text-[10px] font-bold text-positive', className)}
       >
-        <span>●</span>
+        <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-positive" />
         {formatTimeAgo(timestamp)}
       </span>
     );
   }
 
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] text-gem-muted ${className}`}>
+    <span
+      aria-live="polite"
+      className={cn('inline-flex items-center gap-1 text-[10px] text-gh-muted', className)}
+    >
       {formatTimeAgo(timestamp)}
     </span>
   );

@@ -1,36 +1,54 @@
-import React from 'react';
+'use client';
 
-interface BadgeProps {
-  variant?: 'success' | 'warning' | 'danger' | 'neutral' | 'info';
-  size?: 'sm' | 'md';
-  children: React.ReactNode;
-  className?: string;
+import * as React from 'react';
+import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from '@/lib/cn';
+
+/**
+ * Status badge (DESIGN_SPEC §6). Tint 12% surface + 30% border.
+ * Negative text uses the lightened tint (§2.2 — raw `--gh-red` on card is 3.9:1).
+ */
+const badgeVariants = cva(
+  'inline-flex items-center gap-1.5 rounded-sm border font-medium leading-none',
+  {
+    variants: {
+      variant: {
+        neutral: 'border-gh-border bg-raised text-gh-muted',
+        info: 'border-info/30 bg-info/12 text-info',
+        positive: 'border-positive/30 bg-positive/12 text-positive',
+        negative: 'border-negative/30 bg-negative/12 text-danger-bright',
+        warning: 'border-accent/30 bg-accent/12 text-accent',
+        accent: 'border-accent/30 bg-accent/12 text-accent',
+      },
+      size: {
+        sm: 'px-1.5 py-0.5 text-xs',
+        md: 'px-2 py-1 text-xs',
+      },
+    },
+    defaultVariants: { variant: 'neutral', size: 'sm' },
+  },
+);
+
+export interface BadgeProps
+  extends React.HTMLAttributes<HTMLSpanElement>,
+    VariantProps<typeof badgeVariants> {
+  /** Optional leading status dot */
+  dot?: boolean;
 }
 
-export const Badge: React.FC<BadgeProps> = ({
-  variant = 'neutral',
-  size = 'sm',
-  children,
-  className = '',
-}) => {
-  const sizeClasses: Record<string, string> = {
-    sm: 'text-[10px] px-1.5 py-0.5',
-    md: 'text-xs px-2 py-1',
-  };
-
-  const variantClasses: Record<string, string> = {
-    success: 'bg-gem-green/10 border border-gem-green text-gem-green',
-    warning: 'bg-gem-amber/10 border border-gem-amber text-gem-amber',
-    danger: 'bg-gem-red/10 border border-gem-red text-gem-red',
-    neutral: 'bg-gem-card-hover border border-gem-border text-gem-muted',
-    info: 'bg-gem-blue/10 border border-gem-blue text-gem-blue',
-  };
-
-  return (
-    <span
-      className={`inline-flex items-center font-bold ${sizeClasses[size]} ${variantClasses[variant]} ${className}`}
-    >
+const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
+  ({ className, variant, size, dot = false, children, ...props }, ref) => (
+    <span ref={ref} className={cn(badgeVariants({ variant, size }), className)} {...props}>
+      {dot && (
+        <span
+          aria-hidden="true"
+          className="inline-block h-1.5 w-1.5 rounded-full bg-current"
+        />
+      )}
       {children}
     </span>
-  );
-};
+  ),
+);
+Badge.displayName = 'Badge';
+
+export { Badge, badgeVariants };

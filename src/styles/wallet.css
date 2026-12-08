@@ -1,0 +1,122 @@
+/*
+ * Wallet adapter overrides using design tokens.
+ * This file is imported in layout.tsx AFTER the Solana wallet-adapter styles.
+ * Avoid !important where possible — use specificity instead.
+ */
+
+/* ── Connect button ── */
+.wallet-adapter-button {
+  background: var(--gh-raised) !important;
+  border: 1px solid var(--gh-border) !important;
+  border-radius: var(--radius-md) !important; /* 8px */
+  font-family: var(--font-sans), system-ui, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--gh-text) !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 14px !important;
+  transition: background var(--duration-fast) !important;
+}
+.wallet-adapter-button:hover {
+  background: var(--gh-card-hover) !important;
+}
+.wallet-adapter-button-trigger {
+  background: var(--gh-amber-dim) !important;
+  color: var(--gh-bg) !important;
+}
+
+/* ── Modal ── */
+.wallet-adapter-modal-wrapper {
+  background: var(--gh-surface) !important;
+  border: 1px solid var(--gh-border-subtle) !important;
+  border-top: 2px solid var(--gh-amber) !important;
+  border-radius: var(--radius-lg) !important; /* 12px */
+  box-shadow: var(--shadow-modal) !important;
+}
+.wallet-adapter-modal-title {
+  color: var(--gh-text) !important;
+  font-family: var(--font-sans), system-ui, sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+.wallet-adapter-modal-list {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.wallet-adapter-modal-list li {
+  border-bottom: 1px solid color-mix(in srgb, var(--gh-border-subtle) 60%, transparent) !important;
+}
+
+/* ── Wallet rows — 56px touch target ── */
+.wallet-adapter-modal-list .wallet-adapter-button {
+  background: var(--gh-card) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  padding: 0 16px !important;
+  width: 100% !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  font-size: 13px !important;
+  color: var(--gh-text) !important;
+  transition: background var(--duration-fast) !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button:hover {
+  background: var(--gh-card-hover) !important;
+  color: var(--gh-amber) !important;
+}
+
+/* ── Icon slots ── */
+.wallet-adapter-modal-list .wallet-adapter-button-end-icon,
+.wallet-adapter-modal-list .wallet-adapter-button-start-icon {
+  display: flex !important;
+  align-items: center !important;
+}
+.wallet-adapter-modal-list .wallet-adapter-button-end-icon span {
+  color: var(--gh-green) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+/* ── Overlay ── */
+.wallet-adapter-modal-overlay {
+  background: rgb(0 0 0 / 0.75) !important;
+  backdrop-filter: blur(2px) !important;
+}
+
+/* ── Close button ── */
+.wallet-adapter-modal-button-close {
+  background: var(--gh-card-hover) !important;
+  border: 1px solid var(--gh-border) !important;
+  border-radius: var(--radius-full) !important;
+}
+.wallet-adapter-modal-button-close:hover {
+  background: var(--gh-raised) !important;
+}
+.wallet-adapter-modal-button-close svg {
+  fill: var(--gh-muted) !important;
+}
+
+/* ── Collapse button ── */
+.wallet-adapter-collapse-button {
+  background: var(--gh-surface) !important;
+  border-top: 1px solid color-mix(in srgb, var(--gh-border-subtle) 50%, transparent) !important;
+  color: var(--gh-muted) !important;
+  font-size: 11px !important;
+}
+.wallet-adapter-collapse-button:hover {
+  color: var(--gh-amber) !important;
+}
+
+/* ── Mobile compact ── */
+@media (max-width: 480px) {
+  .wallet-adapter-button {
+    font-size: 11px !important;
+    padding: 0 10px !important;
+  }
+  .wallet-adapter-button .wallet-adapter-button-start-icon {
+    display: none !important;
+  }
+}
