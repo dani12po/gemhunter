@@ -4,7 +4,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { VersionedTransaction, PublicKey } from '@solana/web3.js';
 import { getMint } from '@solana/spl-token';
-import { PLATFORM_FEE_BPS, PLATFORM_FEE_WALLET } from '../../lib/constants';
+import { PLATFORM_FEE_BPS, getPlatformFeeWallet } from '../../lib/constants';
+import { explorerTxUrl } from '../../lib/explorer';
+import { DEFAULT_NETWORK } from '../../lib/network/defaults';
 import type { TokenData } from '../../lib/types';
 import { TokenSelectorModal } from './TokenSelectorModal';
 
@@ -261,12 +263,13 @@ const SwapUI: React.FC<SwapUIProps> = ({ initialToToken }) => {
       setSwapping(true);
       addToast('Memproses swap...', 'info');
 
+      const feeWallet = getPlatformFeeWallet();
       const body = {
         quoteResponse: quote,
         userPublicKey: publicKey.toString(),
         wrapAndUnwrapSol: true,
-        feeAccount: PLATFORM_FEE_WALLET,
-        platformFeeBps: PLATFORM_FEE_BPS,
+        ...(feeWallet ? { feeAccount: feeWallet } : {}),
+        platformFeeBps: feeWallet ? PLATFORM_FEE_BPS : 0,
         dynamicComputeUnitLimit: true,
         prioritizationFeeLamports: 'auto',
       };
@@ -459,7 +462,7 @@ const SwapUI: React.FC<SwapUIProps> = ({ initialToToken }) => {
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 6px', fontSize: 10, fontFamily: 'monospace', background: i % 2 === 0 ? '#111' : '#0d0d0d', borderBottom: '1px solid #1a1a1a' }}>
                   <span style={{ color: '#5cb85c' }}>{tx.from}→{tx.to}</span>
                   <span style={{ color: '#888' }}>{tx.amt}</span>
-                  <a href={`https://solscan.io/tx/${tx.sig}`} target="_blank" rel="noopener noreferrer" style={{ color: '#5b9bd5', textDecoration: 'none' }}>{tx.sig.slice(0,8)}... ↗</a>
+                  <a href={explorerTxUrl(tx.sig, DEFAULT_NETWORK)} target="_blank" rel="noopener noreferrer" style={{ color: '#5b9bd5', textDecoration: 'none' }}>{tx.sig.slice(0,8)}... ↗</a>
                   <span style={{ color: '#444' }}>{tx.time}</span>
                 </div>
               ))}

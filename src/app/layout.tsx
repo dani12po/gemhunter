@@ -1,4 +1,5 @@
 import './globals.css';
+import '@solana/wallet-adapter-react-ui/styles.css';
 import { SolanaProvider } from '../components/shared/SolanaProvider';
 
 export const metadata = {

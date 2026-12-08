@@ -8,40 +8,22 @@ import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { IS_MAINNET, getRpcEndpoint } from '../../lib/network/defaults';
 
-require('@solana/wallet-adapter-react-ui/styles.css');
-
-// ─── RPC Endpoints ───────────────────────────────────────────
-// Priority: env variable > free providers that support CORS
-// api.mainnet-beta.solana.com blocks browser requests (403)
-// Use providers that explicitly allow browser/CORS requests
-
-const MAINNET_RPC = process.env.NEXT_PUBLIC_RPC_URL
-  || 'https://solana-mainnet.rpc.extrnode.com'   // extrnode — free, CORS ok
-  ;
-
-const DEVNET_RPC = getRpcEndpoint('devnet');
-
-// Network default is DEVNET (SEC-07): mainnet requires explicit,
-// validated opt-in via NEXT_PUBLIC_NETWORK (see src/lib/network/defaults.ts).
+// Network default is DEVNET (SEC-07): mainnet requires explicit, validated opt-in
+// via NEXT_PUBLIC_SOLANA_NETWORK (see src/lib/network/defaults.ts).
+// No fallback to extrnode or other third-party endpoints — configure NEXT_PUBLIC_SOLANA_RPC_URL.
 const network = IS_MAINNET ? WalletAdapterNetwork.Mainnet : WalletAdapterNetwork.Devnet;
+const endpoint = getRpcEndpoint();
 
 export const SolanaProvider = ({ children }: { children: React.ReactNode }) => {
-  const endpoint = useMemo(() => {
-    if (network === WalletAdapterNetwork.Mainnet) return MAINNET_RPC;
-    return DEVNET_RPC;
-  }, []);
-
-  const wallets = useMemo(() => [
-    new PhantomWalletAdapter(),
-    new SolflareWalletAdapter({ network }),
-  ], [network]);
+  const wallets = useMemo(
+    () => [new PhantomWalletAdapter(), new SolflareWalletAdapter({ network })],
+    [],
+  );
 
   return (
     <ConnectionProvider endpoint={endpoint} config={{ commitment: 'confirmed' }}>
       <WalletProvider wallets={wallets} autoConnect>
-        <WalletModalProvider>
-          {children}
-        </WalletModalProvider>
+        <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>
   );

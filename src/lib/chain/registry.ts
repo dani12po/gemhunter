@@ -1,5 +1,6 @@
 import type { ChainId, CapabilityMap } from './types';
 import { CHAIN_IDS } from './types';
+import { SOLANA_EXPLORER_ORIGIN } from '../explorer';
 
 export interface ChainRegistryEntry {
   chainId: ChainId;
@@ -31,7 +32,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     label:              'Solana',
     namespace:          'solana',
     nativeCurrency:     { symbol: 'SOL', decimals: 9 },
-    explorerUrl:        'https://solscan.io',
+    explorerUrl:        SOLANA_EXPLORER_ORIGIN,
     rolloutPhase:       1,
     supported:          true,
     capabilities:       {
@@ -56,7 +57,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     label:              'Solana Devnet',
     namespace:          'solana',
     nativeCurrency:     { symbol: 'SOL', decimals: 9 },
-    explorerUrl:        'https://solscan.io',
+    explorerUrl:        SOLANA_EXPLORER_ORIGIN,
     rolloutPhase:       1,
     supported:          true,
     capabilities:       null, // Same as mainnet but devnet data coverage differs

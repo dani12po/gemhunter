@@ -16,6 +16,7 @@ import { NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { verifyEntitlement } from '@/lib/subscription/verifier';
 import { checkRateLimit } from '@/lib/security/rateLimit';
+import { getServerRpcUrl } from '@/lib/env/server';
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -114,8 +115,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   // Resolve RPC connection
-  const rpcUrl =
-    process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com';
+  const rpcUrl = getServerRpcUrl();
   const connection = new Connection(rpcUrl, 'confirmed');
 
   // Verify entitlement (never log wallet)

@@ -34,6 +34,8 @@ import type { DexProvider } from '../../lib/dex';
 import { DEX_ADAPTERS, executeCreatePool, executeAddLiquidity, executeRemoveLiquidity } from '../../lib/dex';
 import Decimal from 'decimal.js';
 import { useWalletNetwork } from '../../hooks/useWalletNetwork';
+import { explorerTxUrl } from '../../lib/explorer';
+import { DEFAULT_NETWORK } from '../../lib/network/defaults';
 
 // Set high precision for financial calculations
 Decimal.set({ precision: 30 });
@@ -473,7 +475,6 @@ export default function LiquidityPage() {
   };
 
   const isTxLoading    = ['building', 'signing', 'confirming'].includes(txStatus);
-  const explorerSuffix = network === 'devnet' ? '?cluster=devnet' : '';
 
   const timerA = useRef<ReturnType<typeof setTimeout>>();
   const timerB = useRef<ReturnType<typeof setTimeout>>();
@@ -1346,7 +1347,7 @@ export default function LiquidityPage() {
             ) : (
               <div className="bg-gem-green/5 border border-gem-green rounded-xl p-5 text-center">
                 <div className="text-gem-green font-bold mb-2.5">✅ Transaksi Berhasil!</div>
-                <a href={`https://explorer.solana.com/tx/${txSig}${explorerSuffix}`} target="_blank" rel="noopener noreferrer" className="text-gem-blue text-xs">Lihat di Explorer</a>
+                <a href={explorerTxUrl(txSig, DEFAULT_NETWORK)} target="_blank" rel="noopener noreferrer" className="text-gem-blue text-xs">Lihat di Explorer</a>
                 
                 {lockInfo && (
                   <div className="mt-3 p-2.5 bg-gem-green/5 border border-gem-green rounded-lg">
@@ -1357,7 +1358,7 @@ export default function LiquidityPage() {
                           day: 'numeric', month: 'long', year: 'numeric'
                         })}
                     </div>
-                    <a href={`https://explorer.solana.com/tx/${lockInfo.lockTx}?cluster=devnet`}
+                    <a href={explorerTxUrl(lockInfo.lockTx, DEFAULT_NETWORK)}
                       target="_blank" className="text-gem-blue text-[10px]">
                       Lihat Lock TX
                     </a>

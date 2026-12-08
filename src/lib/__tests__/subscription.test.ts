@@ -12,7 +12,7 @@ import type { ChainId } from '../chain/types';
 
 const SOLANA = CHAIN_IDS.SOLANA_MAINNET;
 const KNOWN_WALLET = 'So11111111111111111111111111111111111111112';
-const UNKNOWN_WALLET = 'GFK2JGbzQ8b3jusvNdSwbfdsuQEBP9KawPj6VwcLyyEx';
+const UNKNOWN_WALLET = 'EZc6vGQmJt2WbN4xKqR8sYvZP3aLdF7hU9jXkM5nB2wC';
 const ELITE_WALLET = '11111111111111111111111111111111';
 
 // ─── Suite 1: Mock mode ───────────────────────────────────────────────────────

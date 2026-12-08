@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useState, useRef } from 'react';
 import { Header } from '../../components/layout/Header';
 import { SwapModal } from '../../components/swap/SwapModal';
@@ -23,6 +22,9 @@ import { createMetadataAccountV3 } from '@metaplex-foundation/mpl-token-metadata
 import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
 import { toWeb3JsInstruction } from '@metaplex-foundation/umi-web3js-adapters';
 import { publicKey as umiPublicKey, createNoopSigner } from '@metaplex-foundation/umi';
+import { explorerAddressUrl, explorerTxUrl } from '@/lib/explorer';
+import { getPlatformFeeWallet } from '@/lib/constants';
+import { DEFAULT_NETWORK } from '@/lib/network/defaults';
 
 // Cached proof state (in-memory, 5-minute TTL)
 interface CachedProof {
@@ -126,8 +128,6 @@ export default function CreateTokenPage() {
 
   const isFullySecure = revokeMint && revokeFreeze && makeImmutable;
 
-  const PLATFORM_FEE_RECEIVER = 'GFK2JGbzQ8b3jusvNdSwbfdsuQEBP9KawPj6VwcLyyEx';
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     if (name === 'symbol') {
@@ -161,6 +161,15 @@ export default function CreateTokenPage() {
 
     if (!name || !symbol || isNaN(supplyNum) || isNaN(decimalsNum)) {
       alert('Isi data dengan benar'); return;
+    }
+
+    // Fee wallet must be configured (single source: NEXT_PUBLIC_PLATFORM_FEE_WALLET)
+    const feeWallet = getPlatformFeeWallet();
+    if (!feeWallet) {
+      alert(
+        'Platform fee wallet belum dikonfigurasi. Set NEXT_PUBLIC_PLATFORM_FEE_WALLET di .env.local.',
+      );
+      return;
     }
 
     setIsLoading(true);
@@ -281,7 +290,7 @@ export default function CreateTokenPage() {
       if (platformFeeLamports > 0) {
         transaction.add(SystemProgram.transfer({
           fromPubkey: publicKey,
-          toPubkey: new Web3PublicKey(PLATFORM_FEE_RECEIVER),
+          toPubkey: new Web3PublicKey(feeWallet),
           lamports: platformFeeLamports,
         }));
       }
@@ -360,11 +369,11 @@ export default function CreateTokenPage() {
             </div>
 
             <div className="flex gap-2 mb-4">
-              <a href={`https://solscan.io/token/${createdTokenAddress}`} target="_blank" rel="noopener noreferrer"
+              <a href={explorerAddressUrl(createdTokenAddress, DEFAULT_NETWORK)} target="_blank" rel="noopener noreferrer"
                 className="flex-1 bg-gem-surface border border-gem-border text-gem-blue py-2.5 rounded-lg text-center no-underline text-xs font-bold hover:border-gem-blue transition-colors">
-                Lihat di Solscan
+                Lihat di Explorer
               </a>
-              <a href={`https://explorer.solana.com/tx/${createdSignature}`} target="_blank" rel="noopener noreferrer"
+              <a href={explorerTxUrl(createdSignature, DEFAULT_NETWORK)} target="_blank" rel="noopener noreferrer"
                 className="flex-1 bg-gem-surface border border-gem-border text-gem-muted py-2.5 rounded-lg text-center no-underline text-xs hover:border-gem-border-subtle transition-colors">
                 Lihat Transaksi
               </a>

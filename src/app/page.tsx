@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Header } from '../components/layout/Header';
 import { Sidebar } from '../components/layout/Sidebar';
+import { RpcConfigBanner } from '../components/shared/RpcConfigBanner';
 import { StatCard, EmptyState, Badge } from '../components/ui';
 import { SwapModal } from '../components/swap/SwapModal';
 import type { TokenData } from '../lib/types';
@@ -21,6 +22,7 @@ export default function Home() {
 
   return (
     <>
+      <RpcConfigBanner />
       <Header onSwapOpen={() => handleSwapOpen(null)} />
 
       <div className="flex" style={{ paddingTop: 44 }}>

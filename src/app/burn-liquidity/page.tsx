@@ -17,6 +17,8 @@ import {
   getMint,
   createBurnInstruction,
 } from '@solana/spl-token';
+import { explorerTxUrl } from '../../lib/explorer';
+import { DEFAULT_NETWORK } from '../../lib/network/defaults';
 
 // Known Raydium CPMM program IDs — a token is an LP token only if its
 // mintAuthority equals one of these addresses.
@@ -444,11 +446,11 @@ export default function BurnLiquidityPage() {
                     </div>
                     {burnResult.txSignature && (
                       <a
-                        href={`https://solscan.io/tx/${burnResult.txSignature}`}
+                        href={explorerTxUrl(burnResult.txSignature, DEFAULT_NETWORK)}
                         target="_blank" rel="noopener noreferrer"
                         className="text-gem-blue text-[11px] mt-2 inline-block"
                       >
-                        View on Solscan →
+                        View on Explorer →
                       </a>
                     )}
                   </div>
