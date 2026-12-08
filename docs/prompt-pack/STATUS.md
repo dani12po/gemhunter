@@ -23,7 +23,7 @@ Catatan baseline:
 | 01 SECURITY_HOTFIX | **DONE** | T1+T2: c96d7cd / T3+T4+T5: 6b6662c |
 | 02 FOUNDATION_TOOLING | **DONE** | e3e8c0f (env) / f573ed8 (lint) / fb16123 (prettier) / 59c8490 (ci) / 64218e6 (headers) / b0cf444 (cleanup) |
 | 03 DESIGN_SYSTEM | **DONE** | T1+T2: 83266cb / 29372b0 / 4649646 / 9e42367; T3-T5: 2c22a0a / 4c03ac0 / 5ef10c1 / bf9b1b7 |
-| 04 APP_SHELL_ROUTING | PENDING | |
+| 04 APP_SHELL_ROUTING | **DONE** | ebe0932 / d7a1533 / 6190950 / 0d62bc9 / b741dd9 / 34ed668 |
 | 05 LANDING_PAGE | PENDING | |
 | 06 SCANNER_REWORK | PENDING | |
 | 07 TRADING_PAGES | PENDING | |
@@ -60,6 +60,9 @@ Catatan baseline:
 - GH-F05: polling 15 detik + cache-buster di useScanner → fase 06
 - GH-F03: narrative detection substring → fase 06
 - create-token console.error handler → fase 09
+- Developers page masih menggunakan `gem-` CSS token lama → fase 08
+- Subscription/AI Research/Burn LP/Liquidity masih pakai inline `var(--gem-*)` → fase 08
+- Topbar breadcrumb dari PageHeader context belum terhubung → fase 08
 
 ## T3+T4+T5 Design System Summary (selesai — commit bf9b1b7)
 
