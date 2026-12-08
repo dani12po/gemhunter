@@ -72,7 +72,20 @@
 | T-21 | Quota key manipulation via fake walletAddress | AC1     | `/api/ai/analyze`                       | Medium     | Medium   | Medium   | walletAddress now validated before use as key (fixed this phase)                          |
 | T-22 | Default mainnet when env missing              | AC8     | `SolanaProvider`                        | Medium     | High     | High     | Migrated to `network/defaults.ts` (devnet default) — SEC-07 closed for real this phase    |
 
-## 5. Trust Boundary Diagram
+## 6. Changes in Phase 09 (Backend Hardening)
+
+| Change | Threat addressed |
+|--------|-----------------|
+| Unified rate-limit module with Upstash Redis backend (GH-S06) | T-07: quota bypass; bot abuse (AC5); per-instance inconsistency |
+| `getClientIp` with TRUST_PROXY / TRUSTED_PROXY_HOPS controls | IP spoofing via crafted X-Forwarded-For headers |
+| CSP with per-request nonce via middleware (GH-S07) | XSS via inline scripts; `unsafe-eval` removed from production |
+| `Content-Security-Policy-Report-Only` mode + `/api/csp-report` | Visibility into CSP violations before enforcement |
+| Uniform API response shape (`respond.ts`) + `X-Request-Id` | Operational tracing; prevents information leakage in error messages |
+| Structured JSON logger with redaction (`log.ts`) | Prevents wallet/signature/key/prompt data appearing in logs (GH-S11) |
+| `/api/health` endpoint | Ops visibility without exposing sensitive config |
+| `Cross-Origin-Opener-Policy: same-origin-allow-popups` | Preserves wallet popup behavior while isolating opener access |
+| HSTS without `preload` (safe default) | Avoids premature HSTS preload commitment |
+| Removed `console.log` from API routes | GH-S11: no plaintext logging of request data |
 
 ```mermaid
 flowchart TD

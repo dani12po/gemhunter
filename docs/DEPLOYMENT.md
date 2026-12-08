@@ -11,7 +11,20 @@ Production deployment on Vercel plus the self-hosted inference service. GEM HUNT
 
 **TLS/CORS:** TLS is Vercel-managed. Security headers (CSP, HSTS `max-age=31536000; includeSubDomains; preload`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, strict `Permissions-Policy`) are set globally in `vercel.json`. MCP routes emit restrictive CORS pre-flight with `Access-Control-Allow-Origin: $ALLOWED_ORIGIN` (default `https://gemhunter.app`) — never a wildcard.
 
-**Rate limiting:** each API route enforces in-memory per-IP / per-wallet limits (see [API_REFERENCE.md](API_REFERENCE.md)). Caveat: single-instance semantics on serverless — see KNOWN_LIMITATIONS item 17.
+**Rate limiting:** all API routes enforce rate limits via a shared module (`src/lib/security/rateLimit.ts`). When `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set, the Upstash Redis sliding-window backend is used (consistent across serverless instances). Without them, the module falls back to an in-memory Map with pruning — single-instance semantics, see KNOWN_LIMITATIONS item 17.
+
+**Upstash Redis setup (optional but recommended for production):**
+1. Create a database at https://console.upstash.com
+2. Copy the REST URL and REST token from the database dashboard.
+3. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel env vars.
+4. The app auto-detects and uses Redis at startup; no code change needed.
+
+**CSP checklist (Phase 09):**
+- CSP is delivered as `Content-Security-Policy-Report-Only` via `src/middleware.ts` (nonce-based, per request).
+- Violations are reported to `POST /api/csp-report` (rate-limited, no PII logged).
+- Before switching to enforce mode (`Content-Security-Policy`), browse all app pages with the browser's CSP report panel open and verify zero violations.
+- Known acceptable exceptions: `style-src 'unsafe-inline'` (Tailwind/Next.js injects styles; documented).
+- `unsafe-eval` is excluded from production CSP; only present in development for HMR.
 
 ## 2. Ollama inference service (self-hosted)
 
@@ -80,10 +93,13 @@ Vercel Dashboard → Deployments → promote the previous healthy deployment (or
 
 ## 8. Deployment checklist
 
-- [ ] Env vars set for Production (incl. `SUBSCRIPTION_VERIFIER_SECRET`)
+- [ ] Env vars set for Production (incl. `SUBSCRIPTION_VERIFIER_SECRET`, `ALLOWED_ORIGIN`)
+- [ ] Upstash Redis configured (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) or in-memory fallback accepted
 - [ ] RPC endpoints on paid providers
 - [ ] Ollama host up and reachable; `GET /api/ai/inference` → `available: true`
+- [ ] `GET /api/health` → `{ status: 'ok', deps: { rpc: true } }`
 - [ ] CSP/HSTS verified on the live domain (check response headers)
 - [ ] `npm run build` passes in CI on the deployed commit
+- [ ] Browse all app pages with CSP Report-Only active; zero unexpected violations (or all documented)
 - [ ] Open security blockers (SEC-23/24/26) either fixed or formally risk-accepted
 - [ ] Subscription still mock — do not advertise paid plans
