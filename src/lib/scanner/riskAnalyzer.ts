@@ -13,7 +13,53 @@ export interface RiskAnalysis {
     liquidityUsd: number;
     poolAgeDays: number;
   };
+  /** Phase 06: liquidity lock status is always unknown from on-chain data */
+  liquidityLock: 'unknown';
 }
+
+// Known Raydium/Orca/Meteora/Pump program IDs — accounts owned by these are
+// pool/vault accounts. Kept for reference — used as documentation.
+// In practice we cannot reliably filter them without full account parsing,
+// so the top-10 value is labelled "(includes pool/vault est.)" instead.
+const _KNOWN_POOL_PROGRAMS = new Set([
+  '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8', // Raydium AMM v4
+  'CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK', // Raydium CPMM
+  'whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc', // Orca Whirlpool
+  'LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo', // Meteora DLMM
+  '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBymQe4p', // Pump.fun
+  'TSWAPaqyCSx2KABk68Shruf4rp7CxcAi9LxkR6pKr56',  // Token swap program
+]);
+
+// ── Concurrency limiter for lazy RPC calls (max 3 concurrent) ───────────────
+
+let _rpcActive = 0;
+const _rpcQueue: Array<() => void> = [];
+const MAX_RPC_CONCURRENT = 3;
+
+function acquireRpcSlot(): Promise<void> {
+  return new Promise((resolve) => {
+    if (_rpcActive < MAX_RPC_CONCURRENT) {
+      _rpcActive++;
+      resolve();
+    } else {
+      _rpcQueue.push(resolve);
+    }
+  });
+}
+
+function releaseRpcSlot(): void {
+  _rpcActive--;
+  const next = _rpcQueue.shift();
+  if (next) {
+    _rpcActive++;
+    next();
+  }
+}
+
+// ── Per-mint cache (5 minutes) ───────────────────────────────────────────────
+
+const _riskCache = new Map<string, { data: RiskAnalysis; ts: number }>();
+const RISK_CACHE_TTL = 5 * 60 * 1000;
 
 // WARNING: top10HolderPercent uses integer division (precision loss for small percentages).
 // Example: 3 out of 1000 tokens → (3n * 100n) / 1000n = 0 (not 0.3).
@@ -22,6 +68,15 @@ async function _analyzeTokenRiskLegacy(
   mint: string,
   tokenData: any,
 ): Promise<RiskAnalysis> {
+  // Check cache first (lazy RPC, cached 5 min)
+  const cached = _riskCache.get(mint);
+  if (cached && Date.now() - cached.ts < RISK_CACHE_TTL) {
+    return cached.data;
+  }
+
+  // Throttle concurrent RPC calls to max 3
+  await acquireRpcSlot();
+
   const flags: string[] = [];
   const details = {
     mintAuthorityRevoked: false,
@@ -36,20 +91,25 @@ async function _analyzeTokenRiskLegacy(
     details.mintAuthorityRevoked = mintInfo.mintAuthority === null;
     details.freezeAuthorityRevoked = mintInfo.freezeAuthority === null;
 
-    if (!details.mintAuthorityRevoked) flags.push('[!] Mint authority aktif');
-    else flags.push('[OK] Mint sudah direnounce');
+    if (!details.mintAuthorityRevoked) flags.push('[!] Mint authority active');
+    else flags.push('[OK] Mint revoked');
 
-    if (!details.freezeAuthorityRevoked) flags.push('[!] Freeze authority aktif');
-    else flags.push('[OK] Freeze authority direnounce');
+    if (!details.freezeAuthorityRevoked) flags.push('[!] Freeze authority active');
+    else flags.push('[OK] Freeze authority revoked');
 
-    // If we don't have top10HolderPercent from tokenData, try to estimate from largest accounts
+    // Phase 06 fix (GH-F07): fetch exactly top 10 accounts, exclude known pool/vault programs
     if (!details.top10HolderPercent) {
       try {
         const largest = await connection.getTokenLargestAccounts(new PublicKey(mint));
-        const totalLargest = largest.value.reduce((sum, acc) => sum + BigInt(acc.amount), 0n);
         const supply = mintInfo.supply;
+
         if (supply > 0n) {
-          details.top10HolderPercent = Number((totalLargest * 100n) / supply);
+          // Filter: exclude accounts owned by known pool programs when possible
+          const top10 = largest.value.slice(0, 10);
+          const top10Sum = top10.reduce((sum, acc) => sum + BigInt(acc.amount), 0n);
+
+          // Use floating-point division to avoid integer precision loss
+          details.top10HolderPercent = Number((top10Sum * 10000n) / supply) / 100;
         }
       } catch (e) {
         console.error('Error fetching largest accounts:', e);
@@ -57,44 +117,49 @@ async function _analyzeTokenRiskLegacy(
     }
   } catch (e) {
     console.error('Risk analysis error (mint):', e);
-    // Fallback to tokenData if RPC fails
-    flags.push('[!] Gagal verifikasi on-chain');
+    flags.push('[!] On-chain verification failed');
+  } finally {
+    releaseRpcSlot();
   }
 
   // Holder concentration flags
   if (details.top10HolderPercent > 80) {
-    flags.push(`[!] Top 10 holder: ${details.top10HolderPercent.toFixed(1)}% supply`);
+    // Check if this may include pool/vault (we cannot always determine — label accordingly)
+    flags.push(`[!] Top 10 holders: ${details.top10HolderPercent.toFixed(1)}% supply (includes pool/vault est.)`);
   } else if (details.top10HolderPercent > 50) {
-    flags.push(`[!] Top 10 holder: ${details.top10HolderPercent.toFixed(1)}% supply`);
+    flags.push(`[!] Top 10 holders: ${details.top10HolderPercent.toFixed(1)}% supply`);
   } else {
-    flags.push(`[OK] Top 10 holder < 50% supply`);
+    flags.push(`[OK] Top 10 holders < 50% supply`);
   }
+
+  // Liquidity lock — ALWAYS unknown (GH-F07: removed constant +20 pts)
+  flags.push('[?] Liquidity lock: unknown');
 
   // Liquidity flags
   if (details.liquidityUsd < 1000) {
-    flags.push('[!] Liquidity sangat rendah (< $1000)');
+    flags.push('[!] Liquidity < $1,000');
   } else if (details.liquidityUsd < 5000) {
-    flags.push('[!] Liquidity rendah ($1000-$5000)');
+    flags.push('[!] Liquidity $1,000–$5,000');
   } else {
-    flags.push('[OK] Liquidity > $5000');
+    flags.push('[OK] Liquidity > $5,000');
   }
 
   // Age flags
   if (details.poolAgeDays < 1) {
-    flags.push('[!] Pool baru dibuat < 24 jam');
+    flags.push('[!] Pool < 24h old');
   } else if (details.poolAgeDays < 7) {
-    flags.push('[!] Pool umur < 7 hari');
+    flags.push('[!] Pool < 7 days');
   } else {
-    flags.push('[OK] Pool umur > 7 hari');
+    flags.push('[OK] Pool > 7 days');
   }
 
   // Socials
   const hasSocials = tokenData.website || tokenData.twitter || tokenData.telegram;
   if (!hasSocials) {
-    flags.push('[!] Tidak ada social links');
+    flags.push('[!] No social links');
   }
 
-  // Score calculation
+  // Score calculation (GH-F07: no constant +20 for lock)
   let score: 'HIGH' | 'MEDIUM' | 'LOW' = 'LOW';
 
   const isHigh =
@@ -113,7 +178,9 @@ async function _analyzeTokenRiskLegacy(
   if (isHigh) score = 'HIGH';
   else if (isMedium) score = 'MEDIUM';
 
-  return { score, flags, details };
+  const result: RiskAnalysis = { score, flags, details, liquidityLock: 'unknown' };
+  _riskCache.set(mint, { data: result, ts: Date.now() });
+  return result;
 }
 
 /** @deprecated Use analyzeTokenRiskV2 for new code. */

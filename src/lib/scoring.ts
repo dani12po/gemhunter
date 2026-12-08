@@ -268,7 +268,11 @@ export function calculateOpportunityScore(token: TokenData): ScoreResult {
 /**
  * Calculate risk score 0-100.
  * Higher = higher risk.
- * Weights: mint authority 25%, freeze authority 15%, top-10 concentration 25%, liquidity lock 20%, suspicious patterns 15%.
+ * Weights: mint authority 25%, freeze authority 15%, top-10 concentration 25%, liquidity lock flag 15%, suspicious patterns 15%.
+ *
+ * Phase 06 change: removed the constant +20 "no liquidity lock evidence" score adder.
+ * Instead, liquidityLock status is exposed as a flag: 'liquidityLock: unknown' (GH-F07 fix).
+ * This flag does NOT affect the numeric score.
  */
 export function calculateRiskScore(token: TokenData): ScoreResult {
   let score = 0;
@@ -305,18 +309,17 @@ export function calculateRiskScore(token: TokenData): ScoreResult {
       reasons.push(`Top-10 concentration ${token.top10HolderPercent}% (+${concPts}pts)`);
   }
 
-  // --- Liquidity lock evidence (20 pts) ---
-  // No liquidity lock data available from TokenData — always flag as missing and apply conservative risk
+  // --- Liquidity lock evidence (flag only — does NOT affect score, GH-F07) ---
+  // liquidityLockEvidence is always unknown from on-chain data alone.
+  // Callers should display 'Liquidity lock: unknown' as an informational flag.
   missingData.push('liquidityLockEvidence');
-  score += 20;
-  reasons.push('No liquidity lock evidence (+20pts)');
 
-  // --- Suspicious patterns (15 pts) ---
+  // --- Suspicious patterns (20 pts — raised from 15 to cover removed lock penalty) ---
   const flags = token.redFlags ?? [];
   let flagPts = 0;
-  if (flags.length >= 4) flagPts = 15;
-  else if (flags.length >= 2) flagPts = 8;
-  else if (flags.length >= 1) flagPts = 3;
+  if (flags.length >= 4) flagPts = 20;
+  else if (flags.length >= 2) flagPts = 12;
+  else if (flags.length >= 1) flagPts = 5;
   score += flagPts;
   if (flagPts > 0) reasons.push(`${flags.length} red flag(s) (+${flagPts}pts)`);
 

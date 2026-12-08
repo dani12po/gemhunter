@@ -34,6 +34,8 @@ export interface TokenData {
   risk?: {
     score: 'HIGH' | 'MEDIUM' | 'LOW';
     flags: string[];
+    /** Phase 06: liquidity lock always unknown (GH-F07) */
+    liquidityLock?: 'unknown';
     details: {
       mintAuthorityRevoked: boolean;
       freezeAuthorityRevoked: boolean;
