@@ -1,19 +1,16 @@
 'use client';
 
 /**
- * Add Liquidity form (T4): token A/B mint + amount inputs, bidirectional
- * price calculator, pool status, transaction summary, LP-lock banner (GH-S12).
+ * Add Liquidity form (T4): token A/B mint + amount inputs, price calculator
+ * (usePairAmounts), pool status, transaction summary, LP-lock banner (GH-S12).
  */
 
-import { useEffect, useState } from 'react';
-import Decimal from 'decimal.js';
 import { Banner, Button, Input } from '@/components/ui';
 import { TRADE_CONTENT as C } from '@/content/trade';
 import { toRaw, formatAmount, poolRatio, calcLpReceived } from './utils/math';
 import { applySlippage } from './utils/slippage';
+import { usePairAmounts } from './hooks/usePairAmounts';
 import type { PoolInfo, TokenMeta } from './types';
-
-Decimal.set({ precision: 30 });
 
 const EST_NETWORK_FEE_SOL = '0.000005';
 
@@ -60,75 +57,8 @@ export function AddLiquidityForm(props: AddLiquidityFormProps) {
     addLoading = false,
   } = props;
 
-  const [amountA, setAmountA] = useState('');
-  const [amountB, setAmountB] = useState('');
-  const [targetPriceUsd, setTargetPriceUsd] = useState('');
-
-  useEffect(() => {
-    setAmountA('');
-    setAmountB('');
-  }, [amountsResetKey]);
-
-  // ─── Bidirectional calculator (Decimal.js, from the monolith) ─────────
-  const handleAmountAChange = (val: string) => {
-    setAmountA(val);
-    if (val && !isNaN(parseFloat(val)) && parseFloat(val) > 0) {
-      if (targetPriceUsd && parseFloat(targetPriceUsd) > 0) {
-        try {
-          const sol = new Decimal(val);
-          const priceUsd = new Decimal(targetPriceUsd);
-          setAmountB(sol.mul(solPrice).div(priceUsd).toFixed(0));
-        } catch {
-          /* ignore */
-        }
-      } else if (amountB && parseFloat(amountB) > 0) {
-        const price = (parseFloat(val) * solPrice) / parseFloat(amountB);
-        setTargetPriceUsd(price.toFixed(10).replace(/\.?0+$/, ''));
-      }
-    }
-  };
-
-  const handleAmountBChange = (val: string) => {
-    setAmountB(val);
-    if (val && !isNaN(parseFloat(val)) && parseFloat(val) > 0) {
-      if (targetPriceUsd && parseFloat(targetPriceUsd) > 0) {
-        try {
-          const token = new Decimal(val);
-          const priceUsd = new Decimal(targetPriceUsd);
-          setAmountA(token.mul(priceUsd).div(solPrice).toFixed(9).replace(/\.?0+$/, ''));
-        } catch {
-          /* ignore */
-        }
-      } else if (amountA && parseFloat(amountA) > 0) {
-        const price = (parseFloat(amountA) * solPrice) / parseFloat(val);
-        setTargetPriceUsd(price.toFixed(10).replace(/\.?0+$/, ''));
-      }
-    }
-  };
-
-  const handleTargetPriceChange = (val: string) => {
-    const cleanVal = val.replace(',', '.');
-    setTargetPriceUsd(cleanVal);
-    if (cleanVal && !isNaN(parseFloat(cleanVal)) && parseFloat(cleanVal) > 0) {
-      if (amountB && parseFloat(amountB) > 0) {
-        try {
-          const tokenBAmount = new Decimal(amountB);
-          const tokenPriceInSol = new Decimal(cleanVal).div(solPrice);
-          setAmountA(tokenBAmount.mul(tokenPriceInSol).toFixed(9).replace(/\.?0+$/, ''));
-        } catch {
-          /* ignore */
-        }
-      } else if (amountA && parseFloat(amountA) > 0) {
-        try {
-          const solAmount = new Decimal(amountA);
-          const priceUsd = new Decimal(cleanVal);
-          setAmountB(solAmount.mul(solPrice).div(priceUsd).toFixed(0));
-        } catch {
-          /* ignore */
-        }
-      }
-    }
-  };
+  const { amountA, amountB, targetPriceUsd, handleAmountAChange, handleAmountBChange, handleTargetPriceChange } =
+    usePairAmounts(solPrice, amountsResetKey);
 
   const rawA = tokenA ? toRaw(amountA, tokenA.decimals) : 0n;
   const rawB = tokenB ? toRaw(amountB, tokenB.decimals) : 0n;
@@ -174,7 +104,7 @@ export function AddLiquidityForm(props: AddLiquidityFormProps) {
             />
             <button
               type="button"
-              onClick={() => setAmountA(balanceA !== '—' ? balanceA : '')}
+              onClick={() => handleAmountAChange(balanceA !== '—' ? balanceA : '')}
               className="absolute right-3 top-1/2 -translate-y-1/2 border-none bg-transparent text-[11px] font-bold text-accent"
             >
               MAX
@@ -213,7 +143,7 @@ export function AddLiquidityForm(props: AddLiquidityFormProps) {
               />
               <button
                 type="button"
-                onClick={() => setAmountB(balanceB !== '—' ? balanceB : '')}
+                onClick={() => handleAmountBChange(balanceB !== '—' ? balanceB : '')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 border-none bg-transparent text-[11px] font-bold text-accent"
               >
                 MAX
@@ -246,7 +176,11 @@ export function AddLiquidityForm(props: AddLiquidityFormProps) {
                   ? C.liquidityPoolExists
                   : C.liquidityNewPool}
             </span>
-            {ratio && <span className="font-mono text-gh-text">1 {tokenA.symbol} = {ratio} {tokenB.symbol}</span>}
+            {ratio && (
+              <span className="font-mono text-gh-text">
+                1 {tokenA.symbol} = {ratio} {tokenB.symbol}
+              </span>
+            )}
           </div>
           {(amountA || amountB) && (
             <div className="flex flex-col gap-1 rounded-lg border border-gh-border bg-gh-bg p-3">
@@ -256,8 +190,7 @@ export function AddLiquidityForm(props: AddLiquidityFormProps) {
               <div className="flex justify-between">
                 <span className="text-gh-muted">{C.liquidityYouAdd}</span>
                 <span className="font-mono">
-                  {amountA || '0'} {tokenA.symbol} + {amountB || '0'}{' '}
-                  {tokenB.symbol}
+                  {amountA || '0'} {tokenA.symbol} + {amountB || '0'} {tokenB.symbol}
                 </span>
               </div>
               {lpPreview && (
