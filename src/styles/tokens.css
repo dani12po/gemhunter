@@ -1,0 +1,150 @@
+/* ═══════════════════════════════════════════════════
+   GEM HUNTER — Design Tokens
+   Single source of truth — DESIGN_SPEC §2.1
+   Values are LOCKED — do not change hex values
+   ═══════════════════════════════════════════════════ */
+
+:root {
+  /* ── Color tokens (19 tokens — DESIGN_SPEC §2.1) ── */
+
+  /* Backgrounds */
+  --gh-bg: #1a1a1a;
+  --gh-surface: #1e1e1e;
+  --gh-card: #242424;
+  --gh-card-hover: #2e2e2e;
+  --gh-raised: #383838;
+
+  /* Borders */
+  --gh-border: #444444;
+  --gh-border-subtle: #3a3a3a;
+
+  /* Text */
+  --gh-text: #e8e8e8;
+  --gh-muted: #aaaaaa;
+  --gh-subtle: #777777;
+
+  /* Accent / brand */
+  --gh-amber: #f5a623;
+  --gh-amber-dim: #c7871c;
+
+  /* Status */
+  --gh-green: #5cb85c;
+  --gh-green-dim: #449944;
+  --gh-red: #d9534f;
+  --gh-red-dim: #b03030;
+  --gh-blue: #5b9bd5;
+
+  /* Network identity */
+  --gh-purple: #9945ff;
+  --gh-sol-green: #14f195;
+
+  /* ── Spacing scale (4px grid) ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* ── Border radius ── */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ── Shadows ── */
+  --shadow-none: none;
+  --shadow-modal: 0 8px 32px rgb(0 0 0 / 0.45);
+  --shadow-overlay: 0 4px 16px rgb(0 0 0 / 0.3);
+
+  /* ── Motion ── */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --ease-default: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  /* ── Z-index scale ── */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 400;
+  --z-modal: 500;
+  --z-toast: 600;
+  --z-tooltip: 700;
+
+  /* ── Layout ── */
+  --topbar-h: 56px;
+  --sidebar-w: 248px;
+  --sidebar-collapsed-w: 72px;
+
+  /* ── RGB channels (for Tailwind alpha-value support) ──
+     Derived from the hex tokens above — kept in sync by scripts/check-contrast.mjs
+  */
+  --gh-bg-rgb: 26 26 26;
+  --gh-surface-rgb: 30 30 30;
+  --gh-card-rgb: 36 36 36;
+  --gh-card-hover-rgb: 46 46 46;
+  --gh-raised-rgb: 56 56 56;
+  --gh-border-rgb: 68 68 68;
+  --gh-border-subtle-rgb: 58 58 58;
+  --gh-text-rgb: 232 232 232;
+  --gh-muted-rgb: 170 170 170;
+  --gh-subtle-rgb: 119 119 119;
+  --gh-amber-rgb: 245 166 35;
+  --gh-amber-dim-rgb: 199 135 28;
+  --gh-green-rgb: 92 184 92;
+  --gh-green-dim-rgb: 68 153 68;
+  --gh-red-rgb: 217 83 79;
+  --gh-red-dim-rgb: 176 48 48;
+  --gh-blue-rgb: 91 155 213;
+  --gh-purple-rgb: 153 69 255;
+  --gh-sol-green-rgb: 20 241 149;
+
+  /* ── Legacy aliases (old pages use var(--gem-*) / var(--bg-*) inline) ──
+     TEMP: remove after page phases 04-08
+  */
+  --gem-bg: var(--gh-bg);
+  --gem-surface: var(--gh-surface);
+  --gem-card: var(--gh-card);
+  --gem-card-hover: var(--gh-card-hover);
+  --gem-border: var(--gh-border);
+  --gem-border-subtle: var(--gh-border-subtle);
+  --gem-amber: var(--gh-amber);
+  --gem-amber-dim: var(--gh-amber-dim);
+  --gem-text: var(--gh-text);
+  --gem-muted: var(--gh-muted);
+  --gem-subtle: var(--gh-subtle);
+  --gem-green: var(--gh-green);
+  --gem-green-dim: var(--gh-green-dim);
+  --gem-red: var(--gh-red);
+  --gem-red-dim: var(--gh-red-dim);
+  --gem-blue: var(--gh-blue);
+  --gem-purple: var(--gh-purple);
+  --gem-sol-green: var(--gh-sol-green);
+
+  --bg-dark: var(--gh-bg);
+  --bg-medium: var(--gh-card);
+  --bg-light: var(--gh-card-hover);
+  --bg-lighter: var(--gh-raised);
+  --border: var(--gh-border);
+  --border-light: var(--gh-border);
+  --text-primary: var(--gh-text);
+  --text-secondary: var(--gh-muted);
+  --text-muted: var(--gh-subtle);
+  --accent: var(--gh-amber);
+  --accent-dim: var(--gh-amber-dim);
+  --green: var(--gh-green);
+  --green-dim: var(--gh-green-dim);
+  --red: var(--gh-red);
+  --red-dim: var(--gh-red-dim);
+  --blue: var(--gh-blue);
+}

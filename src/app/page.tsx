@@ -35,19 +35,13 @@ export default function Home() {
           style={{
             marginLeft: sidebarCollapsed ? 64 : 240,
             padding: '24px 24px 60px',
-            fontFamily: 'Trebuchet MS, Verdana, sans-serif',
             fontSize: 13,
             transition: 'margin-left 200ms',
           }}
         >
           {/* Page title */}
           <div className="flex items-center gap-3 mb-6">
-            <h1
-              className="text-gem-text text-xl font-bold"
-              style={{ fontFamily: 'Trebuchet MS, Verdana, sans-serif' }}
-            >
-              GEM HUNTER — Overview
-            </h1>
+            <h1 className="text-gem-text text-xl font-bold">GEM HUNTER — Overview</h1>
             <Badge variant="warning" size="sm">
               BETA
             </Badge>

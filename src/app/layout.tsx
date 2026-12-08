@@ -1,5 +1,6 @@
-import './globals.css';
+import '../styles/globals.css';
 import '@solana/wallet-adapter-react-ui/styles.css';
+import { fontSans, fontMono } from '../styles/fonts';
 import { SolanaProvider } from '../components/shared/SolanaProvider';
 
 export const metadata = {
@@ -9,18 +10,13 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="en" className={`${fontSans.variable} ${fontMono.variable}`}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#1a1a1a" />
+        <meta name="theme-color" content="#1a1a1a" /> {/* allow-hex: matches locked token --gh-bg */}
         <meta name="color-scheme" content="dark" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap"
-          rel="stylesheet"
-        />
       </head>
-      <body style={{ background: '#1a1a1a', overflowX: 'hidden' }}>
+      <body>
         <SolanaProvider>{children}</SolanaProvider>
       </body>
     </html>

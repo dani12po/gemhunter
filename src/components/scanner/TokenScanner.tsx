@@ -141,7 +141,6 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
         maxWidth: 1280,
         margin: '0 auto',
         padding: `${HEADER_HEIGHT}px 16px 60px`,
-        fontFamily: 'Trebuchet MS, Verdana, sans-serif',
         fontSize: 13,
       }}
     >
@@ -168,7 +167,6 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               style={{
                 border: `1px solid ${caLoading ? '#f5a623' : '#444'}`,
                 outline: 'none',
-                fontFamily: 'Trebuchet MS, Verdana, sans-serif',
                 transition: 'border-color 0.2s',
               }}
             />

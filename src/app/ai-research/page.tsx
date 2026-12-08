@@ -172,7 +172,6 @@ export default function AiResearchPage() {
         minHeight: '100vh',
         background: 'var(--gem-bg)',
         color: 'var(--gem-text)',
-        fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif",
         fontSize: 13,
       }}
     >

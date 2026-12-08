@@ -52,12 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Logo */}
           <Link href="/" className="flex items-center gap-1.5 no-underline flex-shrink-0">
             <span className="text-gem-amber text-base font-bold leading-none">●</span>
-            <span
-              className="text-gem-text text-sm font-bold"
-              style={{ fontFamily: 'Trebuchet MS, Verdana, sans-serif', whiteSpace: 'nowrap' }}
-            >
-              Gem Hunter
-            </span>
+            <span className="text-gem-text text-sm font-bold whitespace-nowrap">Gem Hunter</span>
             <span className="bg-gem-card-hover border border-gem-border text-gem-muted text-[9px] px-1">
               BETA
             </span>

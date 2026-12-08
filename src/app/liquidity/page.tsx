@@ -1148,10 +1148,7 @@ export default function LiquidityPage() {
     'w-full box-border bg-[#0d0d0d] border border-gem-border text-gem-text pl-3 pr-12 py-2.5 rounded-lg text-lg font-mono outline-none focus:border-gem-amber';
 
   return (
-    <div
-      className="bg-gem-bg text-gem-text min-h-screen"
-      style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}
-    >
+    <div className="bg-gem-bg text-gem-text min-h-screen">
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div className="max-w-[840px] mx-auto px-5 pt-20 pb-16">

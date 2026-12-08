@@ -437,7 +437,6 @@ const SwapUI: React.FC<SwapUIProps> = ({ initialToToken }) => {
     <div
       style={{
         width: '100%',
-        fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif",
         position: 'relative',
       }}
     >

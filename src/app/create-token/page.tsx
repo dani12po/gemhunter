@@ -395,10 +395,7 @@ export default function CreateTokenPage() {
   };
 
   return (
-    <div
-      className="bg-gem-bg text-gem-text min-h-screen"
-      style={{ fontFamily: "'Trebuchet MS', Verdana, Geneva, sans-serif" }}
-    >
+    <div className="bg-gem-bg text-gem-text min-h-screen">
       <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div
