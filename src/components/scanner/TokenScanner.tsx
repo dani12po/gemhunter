@@ -7,9 +7,12 @@ import { TokenSkeleton } from './TokenSkeleton';
 import { SwapModal } from '../swap/SwapModal';
 import { StatCard, Button, EmptyState, ErrorState } from '../ui';
 import { PRESETS } from '../../lib/constants';
+import { classifyNarrative } from '../../lib/narrative';
+import { SCANNER_CONTENT as T } from '../../content/scanner';
 
 interface TokenScannerProps {
   tokens: TokenData[];
+  allTokens?: TokenData[];
   loading: boolean;
   error: string | null;
   searchQuery: string;
@@ -21,58 +24,41 @@ interface TokenScannerProps {
   onSwapClose: () => void;
   stats: { total: number; gems: number; mid: number; boosted: number; new: number };
   onExport: () => void;
-  onRefresh: () => void;
-  preset?: string;
+  onRefresh: () => void | Promise<void>;  preset?: string;
+  onPresetChange?: (p: string) => void;
+  scanMode?: string;
+  onScanModeChange?: (m: 'latest' | 'boosted' | 'both') => void;
   caLoading?: boolean;
+  watchlist?: string[];
+  onToggleWatch?: (address: string) => void;
+  isWatched?: (address: string) => boolean;
+  dataUpdatedAt?: number;
 }
 
 const labelMap: Partial<Record<keyof FilterData, string>> = {
-  liquidityMin: 'Liq min ($)',
-  volumeMin: 'Vol min ($)',
-  ageMaxJam: 'Umur maks (j)',
-  delta1jMin: 'Δ1j min (%)',
-  txnMin: 'Txn min',
-  mcapMax: 'MCap maks ($)',
-  liqMax: 'Liq maks ($)',
+  liquidityMin: T.filterLiqMin,
+  volumeMin: T.filterVolMin,
+  ageMaxJam: T.filterAgeMax,
+  delta1jMin: T.filterDelta1h,
+  txnMin: T.filterTxnMin,
+  mcapMax: T.filterMcapMax,
+  liqMax: T.filterLiqMax,
 };
-
-function detectNarrative(token: TokenData): string {
-  const name = token.nama?.toLowerCase() || '';
-  const symbol = token.simbol?.toLowerCase() || '';
-  if (name.includes('ai') || name.includes('agent') || symbol.includes('ai')) return 'AI Agent';
-  if (
-    name.includes('cat') ||
-    name.includes('dog') ||
-    name.includes('pepe') ||
-    name.includes('meme') ||
-    name.includes('frog')
-  )
-    return 'Meme Coin';
-  if (name.includes('depin') || name.includes('network') || name.includes('node')) return 'DePIN';
-  if (name.includes('real') || name.includes('asset') || symbol.includes('rwa')) return 'RWA';
-  if (name.includes('game') || name.includes('play') || name.includes('p2e')) return 'Gaming';
-  if (name.includes('defi') || name.includes('swap') || name.includes('yield')) return 'DeFi';
-  if (name.includes('social') || name.includes('friend')) return 'Social';
-  if (name.includes('layer') || name.includes('l2') || name.includes('rollup')) return 'Layer 2';
-  if (name.includes('launch') || name.includes('presale') || name.includes('seed'))
-    return 'Launchpad';
-  return 'New Token';
-}
 
 function getTrendingNarrative(tokenList: TokenData[]): string {
   const counts: Record<string, number> = {};
   tokenList.forEach((t) => {
-    const n = detectNarrative(t);
-    counts[n] = (counts[n] || 0) + 1;
+    const n = classifyNarrative({ name: t.nama, symbol: t.simbol });
+    counts[n.label] = (counts[n.label] || 0) + 1;
   });
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'New Token';
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Uncategorized';
 }
 
 function getUniqueNarratives(tokenList: TokenData[]): { narrative: string; count: number }[] {
   const counts: Record<string, number> = {};
   tokenList.forEach((t) => {
-    const n = detectNarrative(t);
-    counts[n] = (counts[n] || 0) + 1;
+    const n = classifyNarrative({ name: t.nama, symbol: t.simbol });
+    counts[n.label] = (counts[n.label] || 0) + 1;
   });
   const sorted = Object.entries(counts)
     .sort((a, b) => b[1] - a[1])
@@ -81,6 +67,7 @@ function getUniqueNarratives(tokenList: TokenData[]): { narrative: string; count
 }
 
 const HEADER_HEIGHT = 96;
+const PRESETS_LIST = ['gem', 'safe', 'degen', 'narrative', 'custom'];
 
 export const TokenScanner: React.FC<TokenScannerProps> = ({
   tokens,
@@ -97,40 +84,46 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
   onExport,
   onRefresh,
   preset,
+  onPresetChange,
+  scanMode,
+  onScanModeChange,
   caLoading,
+  onToggleWatch,
+  isWatched,
+  dataUpdatedAt,
 }) => {
   const [currentPage, setCurrentPage] = React.useState(1);
   const [selectedNarrative, setSelectedNarrative] = React.useState<string>('all');
-  const [lastUpdated, setLastUpdated] = React.useState<string>('');
   const tokensPerPage = 21;
-  const totalPages = Math.ceil(tokens.length / tokensPerPage);
 
   React.useEffect(() => {
     setCurrentPage(1);
   }, [tokens.length]);
 
-  React.useEffect(() => {
-    if (!loading && tokens.length > 0) {
-      const now = new Date();
-      setLastUpdated(now.toLocaleTimeString());
-    }
-  }, [tokens, loading]);
-
   const updateFilter = (key: keyof FilterData, value: number) => {
     onFilterChange({ ...filter, [key]: value });
   };
 
+  const handleResetFilters = () => {
+    onFilterChange(PRESETS['gem'] as FilterData);
+  };
+
+  // Compute top narrative from displayed tokens
+  const topNarrative = tokens.length > 0 ? getTrendingNarrative(tokens) : 'Uncategorized';
+
   const statItems = [
-    { label: 'Total', value: stats.total, accentColor: '#555' },
-    { label: 'Gems', value: stats.gems, accentColor: '#f5a623' },
-    { label: 'Mid', value: stats.mid, accentColor: '#555' },
-    { label: 'Boosted', value: stats.boosted, accentColor: '#5cb85c' },
-    { label: 'New (1h)', value: stats.new, accentColor: '#5b9bd5' },
+    { label: T.statTokens, value: stats.total },
+    { label: T.statGems, value: stats.gems },
+    { label: T.statBoosted, value: stats.boosted },
+    { label: T.statTopNarrative, value: topNarrative },
   ];
 
-  const handleResetFilters = () => {
-    onFilterChange(PRESETS['gem']);
-  };
+  // Updated time indicator
+  const updatedLabel = dataUpdatedAt
+    ? T.updatedAgo(Math.round((Date.now() - dataUpdatedAt) / 1000))
+    : '';
+
+  const totalPages = Math.ceil(tokens.length / tokensPerPage);
 
   return (
     <div
@@ -144,50 +137,89 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
         fontSize: 13,
       }}
     >
+      {/* ── Toolbar ── */}
+      <div className="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-gem-border-subtle">
+        {/* Scan mode segmented control */}
+        {onScanModeChange && (
+          <div className="flex rounded overflow-hidden border border-gem-border">
+            {(['latest', 'boosted', 'both'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => onScanModeChange(m)}
+                className={`text-xs px-3 py-1.5 cursor-pointer transition-colors ${
+                  scanMode === m
+                    ? 'bg-gem-amber text-gem-bg font-semibold'
+                    : 'bg-gem-surface text-gem-muted hover:text-gem-text'
+                }`}
+                aria-pressed={scanMode === m}
+              >
+                {m === 'latest' ? T.modeLatest : m === 'boosted' ? T.modeBoosted : T.modeBoth}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Preset tabs */}
+        {onPresetChange && (
+          <div className="flex gap-1 flex-wrap">
+            {PRESETS_LIST.map((p) => (
+              <button
+                key={p}
+                onClick={() => onPresetChange(p)}
+                className={`text-xs px-2.5 py-1 rounded border transition-colors ${
+                  preset === p
+                    ? 'bg-gem-amber text-gem-bg border-gem-amber font-semibold'
+                    : 'bg-gem-raised text-gem-muted border-gem-border hover:text-gem-text'
+                }`}
+                aria-pressed={preset === p}
+              >
+                {p.charAt(0).toUpperCase() + p.slice(1)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex-1" />
+
+        {/* Updated indicator */}
+        {updatedLabel && (
+          <span className="text-gem-subtle text-[11px]">{updatedLabel}</span>
+        )}
+
+        {/* Export + Refresh */}
+        <Button onClick={onExport} variant="secondary" size="sm" aria-label={T.exportCsv}>
+          {T.exportCsv}
+        </Button>
+        <Button onClick={onRefresh} variant="ghost" size="icon-sm" aria-label={T.refresh}>
+          ↻
+        </Button>
+      </div>
+
       {/* ── Stats Bar ── */}
       <div className="stats-bar" style={{ marginBottom: 20 }}>
         {statItems.map((s) => (
-          <StatCard key={s.label} label={s.label} value={s.value} accentColor={s.accentColor} />
+          <StatCard key={s.label} label={s.label} value={s.value} />
         ))}
       </div>
 
-      {/* ── Search + Export ── */}
+      {/* ── Search ── */}
       <div style={{ marginBottom: 14 }}>
-        <div className="text-gem-subtle text-[10px] uppercase tracking-wider mb-1">
-          Search Token
-        </div>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <input
-              type="text"
-              placeholder="Cari nama, simbol, address, atau paste CA..."
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full bg-gem-surface text-gem-text text-[12px] py-1.5 pl-9 pr-3"
-              style={{
-                border: `1px solid ${caLoading ? '#f5a623' : '#444'}`,
-                outline: 'none',
-                transition: 'border-color 0.2s',
-              }}
-            />
-            <span
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs"
-              style={{ color: caLoading ? '#f5a623' : '#555' }}
-            >
-              {caLoading ? '...' : 'S'}
+        <div className="relative">
+          <input
+            type="text"
+            placeholder={T.searchPlaceholder}
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="w-full bg-gem-surface text-gem-text text-[12px] py-2 pl-9 pr-3 rounded-md border border-gem-border focus:border-gem-amber focus:outline-none transition-colors"
+          />
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gem-subtle text-xs">
+            {caLoading ? '…' : '⌕'}
+          </span>
+          {caLoading && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gem-amber text-[11px]">
+              {T.searchFetchingCA}
             </span>
-            {caLoading && (
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gem-amber text-[10px]">
-                Fetching CA...
-              </span>
-            )}
-          </div>
-          <Button onClick={onExport} variant="secondary" size="sm" aria-label="Export tokens">
-            Export
-          </Button>
-          <Button onClick={onRefresh} variant="ghost" size="icon-sm" aria-label="Refresh">
-            ↻
-          </Button>
+          )}
         </div>
       </div>
 
@@ -200,134 +232,92 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
 
       {/* ── Filter Panel ── */}
       <div
-        className="bg-gem-surface border border-gem-border-subtle mb-4"
-        style={{ borderTop: '2px solid #555', padding: '12px 14px' }}
+        className="bg-gem-surface border border-gem-border-subtle mb-4 rounded-lg"
+        style={{ padding: '12px 14px' }}
       >
         <div className="flex justify-between items-center mb-3 border-b border-gem-border-subtle pb-2">
-          <div className="text-gem-subtle text-[10px] uppercase tracking-wider">
-            Anti-Rug Risk Filter
+          <div className="text-gem-muted text-[11px] uppercase tracking-wider">
+            {T.filterRisk}
           </div>
           <div className="flex gap-1">
             {(['ALL', 'LOW', 'MEDIUM', 'HIGH'] as const).map((level) => (
               <button
                 key={level}
                 onClick={() => onFilterChange({ ...filter, riskLevel: level })}
-                className="text-[10px] font-bold px-2.5 py-1 cursor-pointer transition-colors"
+                className={`text-[10px] font-bold px-2.5 py-1 cursor-pointer transition-colors rounded ${
+                  filter.riskLevel === level
+                    ? 'bg-gem-raised border-gem-border'
+                    : 'bg-gem-bg border-gem-border-subtle'
+                } border`}
                 style={{
-                  background: filter.riskLevel === level ? '#333' : '#1a1a1a',
-                  border: `1px solid ${filter.riskLevel === level ? '#555' : '#333'}`,
                   color:
                     filter.riskLevel === level
                       ? level === 'HIGH'
-                        ? '#ef4444'
+                        ? 'var(--gh-red)'
                         : level === 'MEDIUM'
-                          ? '#f59e0b'
+                          ? 'var(--gh-amber)'
                           : level === 'LOW'
-                            ? '#22c55e'
-                            : '#fff'
-                      : '#777',
-                  borderRadius: 2,
+                            ? 'var(--gh-green)'
+                            : 'var(--gh-text)'
+                      : 'var(--gh-subtle)',
                 }}
+                aria-pressed={filter.riskLevel === level}
               >
-                {level === 'ALL' ? 'SEMUA' : level}
+                {level === 'ALL' ? T.filterRiskAll : level}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="text-gem-subtle text-[10px] uppercase tracking-wider mb-2">
-          Numeric Filters
-        </div>
         <div className="filter-inputs">
           {(Object.entries(labelMap) as [keyof FilterData, string][]).map(([key, label]) => (
             <div key={key}>
-              <div className="text-[10px] text-gem-subtle mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
+              <div className="text-[11px] text-gem-muted mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
                 {label}
               </div>
               <input
                 type="number"
                 value={filter[key] as number}
                 onChange={(e) => updateFilter(key, parseFloat(e.target.value) || 0)}
-                className="w-full text-gem-text text-[12px] px-1.5 py-1"
-                style={{
-                  background: '#111',
-                  border: '1px solid #444',
-                  fontFamily: 'monospace',
-                  outline: 'none',
-                }}
+                className="w-full text-gem-text text-[12px] px-1.5 py-1 rounded bg-gem-bg border border-gem-border focus:border-gem-amber focus:outline-none font-mono"
               />
             </div>
           ))}
         </div>
+
+        <div className="mt-3 flex justify-end">
+          <Button variant="ghost" size="sm" onClick={handleResetFilters} aria-label={T.filterReset}>
+            {T.filterReset}
+          </Button>
+        </div>
       </div>
 
-      {/* ── Narrative Panel ── */}
+      {/* ── Narrative panel (preset=narrative only) ── */}
       {preset === 'narrative' && tokens.length > 0 && (
-        <div
-          className="bg-gem-surface border border-gem-border-subtle mb-4"
-          style={{ borderTop: '2px solid #f5a623', padding: '12px 14px' }}
-        >
-          <div className="text-gem-subtle text-[10px] uppercase tracking-wider mb-2">
+        <div className="bg-gem-surface border border-gem-border-subtle mb-4 rounded-lg" style={{ padding: '12px 14px' }}>
+          <div className="text-gem-muted text-[11px] uppercase tracking-wider mb-2">
             Narrative Detection
           </div>
-
-          <div
-            className="flex items-center gap-3 flex-wrap mb-3 px-3 py-2 rounded-lg"
-            style={{ background: '#2a1a0a', border: '1px solid #f5a623' }}
-          >
-            <span className="text-gem-amber text-xs font-bold">Trending:</span>
-            <span className="text-gem-text text-[13px] font-mono">
-              {getTrendingNarrative(tokens)}
-            </span>
-            <span className="text-gem-subtle text-[10px]">
-              {tokens.filter((t) => detectNarrative(t) === getTrendingNarrative(tokens)).length}{' '}
-              tokens
-            </span>
-          </div>
-
-          <div className="mb-3">
-            <div className="text-gem-subtle text-[10px] mb-2">Filter by Narrative:</div>
-            <div className="flex gap-2 flex-wrap">
-              {getUniqueNarratives(tokens).map(({ narrative, count }) => (
-                <button
-                  key={narrative}
-                  onClick={() => {
-                    setSelectedNarrative(narrative);
-                    setCurrentPage(1);
-                  }}
-                  className="text-[11px] font-bold px-3 py-1 rounded-full cursor-pointer inline-flex items-center gap-1.5 transition-colors"
-                  style={{
-                    background: selectedNarrative === narrative ? '#f5a623' : '#2a2a2a',
-                    border: `1px solid ${selectedNarrative === narrative ? '#f5a623' : '#444'}`,
-                    color: selectedNarrative === narrative ? '#1a1a1a' : '#e8e8e8',
-                  }}
-                >
-                  {narrative === 'all' ? 'All' : narrative}
-                  <span
-                    className="rounded-xl px-1.5 text-[9px]"
-                    style={{
-                      background: selectedNarrative === narrative ? '#1a1a1a' : '#444',
-                      color: selectedNarrative === narrative ? '#f5a623' : '#aaa',
-                    }}
-                  >
-                    {count}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div
-            className="flex items-center gap-2 px-3 py-2 rounded"
-            style={{ background: '#0a2a1a', border: '1px solid #22c55e44' }}
-          >
-            <span className="text-green-400 text-base">[!]</span>
-            <div>
-              <span className="text-green-400 text-[11px] font-bold">NEW BORN DETECTED!</span>
-              <span className="text-gem-subtle text-[10px] ml-2">
-                {tokens.filter((t) => t.ageHours < 1).length} tokens launched in last hour
-              </span>
-            </div>
+          <div className="flex gap-2 flex-wrap">
+            {getUniqueNarratives(tokens).map(({ narrative, count }) => (
+              <button
+                key={narrative}
+                onClick={() => {
+                  setSelectedNarrative(narrative);
+                  setCurrentPage(1);
+                }}
+                className={`text-[11px] font-bold px-3 py-1 rounded-full cursor-pointer inline-flex items-center gap-1.5 transition-colors border ${
+                  selectedNarrative === narrative
+                    ? 'bg-gem-amber text-gem-bg border-gem-amber'
+                    : 'bg-gem-raised text-gem-text border-gem-border hover:border-gem-muted'
+                }`}
+              >
+                {narrative === 'all' ? 'All' : narrative}
+                <span className={`rounded-xl px-1.5 text-[9px] ${selectedNarrative === narrative ? 'bg-gem-bg text-gem-amber' : 'bg-gem-bg text-gem-muted'}`}>
+                  {count}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -335,14 +325,9 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
       {/* ── Result summary ── */}
       {!loading && tokens.length > 0 && (
         <div className="flex items-center gap-2.5 mb-3">
-          <span className="text-gem-subtle text-[12px]">
-            Ditemukan&nbsp;
-            <strong className="text-gem-green">{tokens.length}</strong>
-            &nbsp;token potensial
+          <span className="text-gem-muted text-[12px]">
+            <strong className="text-gem-green">{tokens.length}</strong> tokens
           </span>
-          {lastUpdated && (
-            <span className="text-gem-subtle text-[10px]">· Last updated: {lastUpdated}</span>
-          )}
           <div className="flex-1 h-px bg-gem-card-hover" />
         </div>
       )}
@@ -350,7 +335,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
       {/* ── Loading skeletons ── */}
       {loading && (
         <>
-          <div className="text-gem-muted text-xs text-center mb-3">Scanning Solana for gems...</div>
+          <div className="text-gem-muted text-xs text-center mb-3">{T.loadingText}</div>
           <div className="token-grid">
             {[...Array(6)].map((_, i) => (
               <TokenSkeleton key={i} />
@@ -362,34 +347,38 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
       {/* ── Empty state ── */}
       {!loading && tokens.length === 0 && (
         <EmptyState
-          icon="◎"
-          title="No tokens found"
-          description="Adjust filters or wait for next scan. Try loosening filters or switching scan mode."
+          title={T.emptyTitle}
+          description={T.emptyDescription}
           action={
-            <Button variant="secondary" size="sm" onClick={handleResetFilters} aria-label="Reset filters">
-              Reset Filters
+            <Button variant="secondary" size="sm" onClick={handleResetFilters} aria-label={T.emptyAction}>
+              {T.emptyAction}
             </Button>
           }
         />
       )}
 
-      {/* ── Token Grid ── */}
+      {/* ── Token grid ── */}
       {!loading && tokens.length > 0 && (
         <>
           <div className="token-grid">
             {(preset === 'narrative' && selectedNarrative !== 'all'
-              ? tokens.filter((t) => detectNarrative(t) === selectedNarrative)
+              ? tokens.filter((t) => classifyNarrative({ name: t.nama, symbol: t.simbol }).label === selectedNarrative)
               : tokens
             )
               .slice((currentPage - 1) * tokensPerPage, currentPage * tokensPerPage)
               .map((token) => (
-                <TokenCard key={token.address} token={token} onSwap={() => onSwapOpen(token)} />
+                <TokenCard
+                  key={token.address}
+                  token={token}
+                  onSwap={() => onSwapOpen(token)}
+                  onToggleWatch={onToggleWatch ? () => onToggleWatch(token.address) : undefined}
+                  watched={isWatched ? isWatched(token.address) : false}
+                />
               ))}
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex justify-center items-center gap-2">
+            <div className="flex justify-center items-center gap-2 mt-4">
               <Button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
@@ -399,7 +388,7 @@ export const TokenScanner: React.FC<TokenScannerProps> = ({
               >
                 Prev
               </Button>
-              <span className="text-gh-subtle text-xs">
+              <span className="text-gem-muted text-xs">
                 {currentPage} / {totalPages}
               </span>
               <Button

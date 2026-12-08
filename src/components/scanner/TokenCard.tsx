@@ -3,15 +3,19 @@
 import React, { useState } from 'react';
 import type { TokenData } from '../../lib/types';
 import { formatAngka, formatHarga, formatUmur, fmtNum } from '../../lib/format';
+import { classifyNarrative } from '../../lib/narrative';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { SCANNER_CONTENT as T } from '../../content/scanner';
 
 interface TokenCardProps {
   token: TokenData;
   onSwap: (token: TokenData) => void;
+  onToggleWatch?: (address: string) => void;
+  watched?: boolean;
 }
 
-export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
+export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap, onToggleWatch, watched = false }) => {
   const [copied, setCopied] = useState(false);
   const [showRisk, setShowRisk] = useState(false);
 
@@ -22,40 +26,17 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleOpenPumpFun = (e: React.MouseEvent) => {
+  const handleOpenDex = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.open(`https://pump.fun/coin/${token.address}`, '_blank', 'noopener,noreferrer');
+    window.open(
+      `https://dexscreener.com/solana/${token.address}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   };
 
-  const getNarrativeBadge = (): { label: string; color: string } => {
-    const name = token.nama?.toLowerCase() || '';
-    const symbol = token.simbol?.toLowerCase() || '';
-    if (name.includes('ai') || name.includes('agent') || symbol.includes('ai'))
-      return { label: 'AI', color: '#9b59b6' };
-    if (
-      name.includes('cat') ||
-      name.includes('dog') ||
-      name.includes('pepe') ||
-      name.includes('meme') ||
-      name.includes('frog')
-    )
-      return { label: 'Meme', color: '#f39c12' };
-    if (name.includes('depin') || name.includes('network') || name.includes('node'))
-      return { label: 'DePIN', color: '#3498db' };
-    if (name.includes('real') || name.includes('asset') || symbol.includes('rwa'))
-      return { label: 'RWA', color: '#27ae60' };
-    if (name.includes('game') || name.includes('play') || name.includes('p2e'))
-      return { label: 'Game', color: '#e74c3c' };
-    if (name.includes('defi') || name.includes('swap') || name.includes('yield'))
-      return { label: 'DeFi', color: '#1abc9c' };
-    if (name.includes('social') || name.includes('friend'))
-      return { label: 'Social', color: '#e67e22' };
-    if (name.includes('launch') || name.includes('presale'))
-      return { label: 'Launch', color: '#8e44ad' };
-    return { label: 'New', color: '#888' };
-  };
-
-  const narrativeBadge = getNarrativeBadge();
+  // Use classifyNarrative — word-boundary safe (GH-F03 fix)
+  const narrative = classifyNarrative({ name: token.nama, symbol: token.simbol });
 
   // Score badge variant
   const scoreVariant: 'positive' | 'info' | 'negative' =
@@ -69,106 +50,121 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
         ? 'warning'
         : 'positive';
 
-  // Border top color based on score
-  const borderTopColor = token.skor >= 70 ? '#f5a623' : token.skor >= 50 ? '#5b9bd5' : '#555';
+  // Top border color based on score (using CSS variables to avoid hex)
+  const borderTopClass =
+    token.skor >= 70
+      ? 'border-t-2 border-t-gem-amber'
+      : token.skor >= 50
+        ? 'border-t-2 border-t-gem-blue'
+        : 'border-t-2 border-t-gem-border';
 
   return (
-    <div
-      className="bg-gem-card border border-gem-border"
-      style={{ borderTop: `2px solid ${borderTopColor}` }}
-    >
+    <div className={`bg-gem-card border border-gem-border rounded-lg overflow-hidden ${borderTopClass}`}>
       {/* Card header */}
-      <div className="token-card-header">
-        <div className="token-card-left">
+      <div className="flex items-center justify-between gap-2 px-3 py-2">
+        <div className="flex items-center gap-2 min-w-0">
           {token.imageUrl && (
             <img
               src={token.imageUrl}
               alt={token.nama}
-              className="border border-gem-border"
+              className="rounded-full border border-gem-border shrink-0"
               style={{ width: 28, height: 28 }}
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = 'none';
               }}
             />
           )}
-          <div>
-            <span className="font-bold text-gem-text text-[13px]">{token.nama}</span>
-            <span className="text-gem-subtle text-[11px] ml-1.5">{token.simbol}</span>
+          <div className="min-w-0">
+            <span className="font-semibold text-gem-text text-[13px] block truncate">{token.nama}</span>
+            <span className="text-gem-muted text-[11px]">{token.simbol}</span>
           </div>
           {token.isBoosted && (
-            <span
-              className="text-gem-amber text-[9px] font-bold px-1 py-0.5"
-              style={{ background: '#4a3000', border: '1px solid #f5a623' }}
-            >
-              BOOSTED
-            </span>
+            <Badge variant="warning" size="sm">BOOST</Badge>
           )}
-          {/* Narrative badge */}
-          <span
-            className="text-[9px] font-bold px-2 py-0.5 rounded-xl"
-            style={{
-              background: `${narrativeBadge.color}22`,
-              border: `1px solid ${narrativeBadge.color}`,
-              color: narrativeBadge.color,
-            }}
-          >
-            {narrativeBadge.label}
-          </span>
+          {/* Narrative badge — neutral (R5: no hex color per narrative) */}
+          {narrative.id !== 'uncategorized' && (
+            <Badge variant="info" size="sm">{narrative.label}</Badge>
+          )}
         </div>
-        <div className="token-card-right">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Badge variant={scoreVariant} size="sm">
-            SCORE {token.skor}
+            {token.skor}
           </Badge>
+          {onToggleWatch && (
+            <button
+              onClick={() => onToggleWatch(token.address)}
+              className={`text-sm px-1.5 py-0.5 rounded border transition-colors ${
+                watched
+                  ? 'text-gem-amber border-gem-amber bg-gem-amber/10'
+                  : 'text-gem-subtle border-gem-border hover:text-gem-amber'
+              }`}
+              aria-label={watched ? T.actionUnwatch : T.actionWatch}
+              title={watched ? T.actionUnwatch : T.actionWatch}
+            >
+              ★
+            </button>
+          )}
           <Button
             onClick={() => onSwap(token)}
             variant="primary"
             size="sm"
-            aria-label={`Swap ${token.simbol}`}
+            aria-label={`${T.actionSwap} ${token.simbol}`}
           >
-            SWAP
+            {T.actionSwap}
           </Button>
         </div>
       </div>
 
       {/* Risk Badge */}
       {token.risk && (
-        <div
+        <button
           onClick={() => setShowRisk(!showRisk)}
-          className={`px-3 py-1 border-b border-gem-border-subtle flex justify-between items-center cursor-pointer
-            ${
-              token.risk.score === 'HIGH'
-                ? 'bg-gem-red/10'
-                : token.risk.score === 'MEDIUM'
-                  ? 'bg-gem-amber/10'
-                  : 'bg-gem-green/10'
-            }`}
+          className={`w-full px-3 py-1 border-t border-gem-border-subtle flex justify-between items-center cursor-pointer text-left ${
+            token.risk.score === 'HIGH'
+              ? 'bg-gem-red/10'
+              : token.risk.score === 'MEDIUM'
+                ? 'bg-gem-amber/10'
+                : 'bg-gem-green/10'
+          }`}
+          aria-expanded={showRisk}
         >
           <div className="flex items-center gap-1.5">
             <span
-              className={`w-2 h-2 rounded-full
-                ${
-                  token.risk.score === 'HIGH'
-                    ? 'bg-red-500'
-                    : token.risk.score === 'MEDIUM'
-                      ? 'bg-yellow-400'
-                      : 'bg-green-400'
-                }`}
+              className={`w-2 h-2 rounded-full ${
+                token.risk.score === 'HIGH'
+                  ? 'bg-gem-red'
+                  : token.risk.score === 'MEDIUM'
+                    ? 'bg-gem-amber'
+                    : 'bg-gem-green'
+              }`}
             />
             <Badge variant={riskVariant} size="sm">
-              {token.risk.score} RISK
+              {token.risk.score === 'HIGH'
+                ? T.riskHigh
+                : token.risk.score === 'MEDIUM'
+                  ? T.riskMedium
+                  : T.riskLow}
             </Badge>
+            {/* Liquidity lock unknown flag (GH-F07) */}
+            <span className="text-gem-subtle text-[10px]">{T.detailLiqLockUnknown}</span>
           </div>
-          <span className="text-[10px] text-gem-subtle">{showRisk ? '▲ Hide' : '▼ Details'}</span>
-        </div>
+          <span className="text-[10px] text-gem-subtle">{showRisk ? '▲' : '▼'}</span>
+        </button>
       )}
 
       {/* Risk Details */}
       {showRisk && token.risk && (
-        <div className="px-3 py-2 bg-gem-bg border-b border-gem-border-subtle text-[10px] flex flex-col gap-1">
+        <div className="px-3 py-2 bg-gem-bg border-t border-gem-border-subtle text-[11px] flex flex-col gap-0.5">
           {token.risk.flags.map((flag, i) => (
             <div
               key={i}
-              className={`flex items-center gap-1 ${flag.startsWith('[OK]') ? 'text-green-400' : 'text-red-400'}`}
+              className={`${
+                flag.startsWith('[OK]')
+                  ? 'text-gem-green'
+                  : flag.startsWith('[?]')
+                    ? 'text-gem-muted'
+                    : 'text-gem-red'
+              }`}
             >
               {flag}
             </div>
@@ -177,94 +173,71 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
       )}
 
       {/* Data grid */}
-      <div
-        className="border-b border-gem-border-subtle"
-        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 0 }}
-      >
+      <div className="grid grid-cols-3 border-t border-gem-border-subtle">
         {[
-          { label: 'Price', value: `$${formatHarga(token.harga)}` },
+          { label: T.colPrice, value: `$${formatHarga(token.harga)}` },
           {
-            label: '1h Change',
-            value: `${token.priceChange1h >= 0 ? '▲' : '▼'} ${Math.abs(token.priceChange1h).toFixed(2)}%`,
-            color: token.priceChange1h >= 0 ? '#5cb85c' : '#d9534f',
+            label: T.col1h,
+            value: `${token.priceChange1h >= 0 ? '+' : ''}${token.priceChange1h.toFixed(2)}%`,
+            className: token.priceChange1h >= 0 ? 'text-gem-green' : 'text-gem-red',
           },
-          { label: 'Liquidity', value: `$${formatAngka(token.liquidity)}` },
-          { label: 'Volume 24h', value: `$${formatAngka(token.volume24h)}` },
-          { label: 'Age', value: formatUmur(token.ageHours) },
+          { label: T.colLiquidity, value: `$${formatAngka(token.liquidity)}` },
+          { label: T.colVol24h, value: `$${formatAngka(token.volume24h)}` },
+          {
+            label: T.colAge,
+            value: token.ageHours > 0 ? formatUmur(token.ageHours) : T.detailAgeUnknown,
+            className: token.ageHours <= 0 ? 'text-gem-subtle' : undefined,
+          },
           { label: 'Buy/Sell', value: `${fmtNum(token.buys24h)}/${fmtNum(token.sells24h)}` },
-        ].map(({ label, value, color }) => (
-          <div key={label} className="px-2.5 py-1.5 border-r border-gem-border-subtle">
+        ].map(({ label, value, className }) => (
+          <div key={label} className="px-2.5 py-1.5 border-r border-gem-border-subtle last:border-r-0">
             <div className="text-gem-subtle text-[10px] uppercase tracking-wider mb-0.5">
               {label}
             </div>
-            <div
-              className="font-mono text-[12px] font-bold tabular-nums"
-              style={{ color: color || '#e8e8e8' }}
-            >
+            <div className={`font-mono text-[12px] font-bold tabular-nums ${className ?? 'text-gem-text'}`}>
               {value}
             </div>
           </div>
         ))}
       </div>
 
+      {/* MCap (shown as unknown when 0) */}
+      <div className="px-2.5 py-1 border-t border-gem-border-subtle flex items-center justify-between">
+        <span className="text-gem-subtle text-[10px] uppercase tracking-wider">MCap</span>
+        <span className={`font-mono text-[12px] tabular-nums ${token.marketCap > 0 ? 'text-gem-text' : 'text-gem-subtle'}`}>
+          {token.marketCap > 0 ? `$${formatAngka(token.marketCap)}` : T.detailMcapUnknown}
+        </span>
+      </div>
+
       {/* Address + links */}
-      <div className="flex items-center justify-between px-2.5 py-1.5 bg-gem-surface">
+      <div className="flex items-center justify-between px-2.5 py-1.5 bg-gem-surface border-t border-gem-border-subtle">
         <div className="flex items-center gap-2">
           <button
             onClick={handleCopy}
-            className="text-gem-subtle font-mono text-[10px] bg-transparent border-none cursor-pointer p-0 hover:text-gem-text"
+            className="text-gem-subtle font-mono text-[10px] bg-transparent border-none cursor-pointer p-0 hover:text-gem-text transition-colors"
           >
-            {copied ? 'COPIED' : `${token.address.slice(0, 8)}...${token.address.slice(-6)}`}
+            {copied ? T.actionCopied : `${token.address.slice(0, 6)}…${token.address.slice(-4)}`}
           </button>
-          {/* Pump.fun button */}
           <button
-            onClick={handleOpenPumpFun}
-            className="text-[10px] font-bold px-2 py-0.5 rounded cursor-pointer transition-colors duration-200"
-            style={{
-              background: '#2a1a0a',
-              border: '1px solid #f5a623',
-              color: '#f5a623',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#f5a623';
-              e.currentTarget.style.color = '#1a1a1a';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#2a1a0a';
-              e.currentTarget.style.color = '#f5a623';
-            }}
+            onClick={handleOpenDex}
+            className="text-[10px] font-semibold px-2 py-0.5 rounded cursor-pointer transition-colors bg-gem-raised border border-gem-border text-gem-muted hover:text-gem-amber hover:border-gem-amber"
           >
-            Pump.fun
+            DexScreener
           </button>
         </div>
         <div className="flex gap-1.5">
           {token.website && (
-            <a
-              href={token.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gem-subtle text-[10px] hover:text-gem-amber"
-            >
+            <a href={token.website} target="_blank" rel="noopener noreferrer" className="text-gem-subtle text-[10px] hover:text-gem-amber transition-colors">
               WEB
             </a>
           )}
           {token.twitter && (
-            <a
-              href={token.twitter}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gem-subtle text-[10px] hover:text-gem-amber"
-            >
+            <a href={token.twitter} target="_blank" rel="noopener noreferrer" className="text-gem-subtle text-[10px] hover:text-gem-amber transition-colors">
               TWT
             </a>
           )}
           {token.telegram && (
-            <a
-              href={token.telegram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gem-subtle text-[10px] hover:text-gem-amber"
-            >
+            <a href={token.telegram} target="_blank" rel="noopener noreferrer" className="text-gem-subtle text-[10px] hover:text-gem-amber transition-colors">
               TG
             </a>
           )}
@@ -272,9 +245,9 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap }) => {
       </div>
 
       {/* Red flags */}
-      {token.redFlags.length > 0 && (
+      {token.redFlags && token.redFlags.length > 0 && (
         <div className="bg-gem-red/10 border-t border-gem-red/30 px-2.5 py-1 text-gem-red text-[10px]">
-          {token.redFlags.join(' • ')}
+          {token.redFlags.join(' · ')}
         </div>
       )}
     </div>

@@ -28,7 +28,7 @@ export async function LiveSnapshot() {
               Tokens scanned (24h)
             </p>
             <p className="text-2xl font-bold text-gh-text font-mono tabular-nums">
-              {summary.tokensScanned24h.toLocaleString()}
+              {(summary.tokensScanned ?? summary.tokensScanned24h ?? 0).toLocaleString()}
             </p>
           </div>
 
