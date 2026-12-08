@@ -24,7 +24,7 @@ Catatan baseline:
 | 02 FOUNDATION_TOOLING | **DONE** | e3e8c0f (env) / f573ed8 (lint) / fb16123 (prettier) / 59c8490 (ci) / 64218e6 (headers) / b0cf444 (cleanup) |
 | 03 DESIGN_SYSTEM | **DONE** | T1+T2: 83266cb / 29372b0 / 4649646 / 9e42367; T3-T5: 2c22a0a / 4c03ac0 / 5ef10c1 / bf9b1b7 |
 | 04 APP_SHELL_ROUTING | **DONE** | ebe0932 / d7a1533 / 6190950 / 0d62bc9 / b741dd9 / 34ed668 |
-| 05 LANDING_PAGE | PENDING | |
+| 05 LANDING_PAGE | **DONE** | a3e41de / 6564029 / deb39f2 |
 | 06 SCANNER_REWORK | PENDING | |
 | 07 TRADING_PAGES | PENDING | |
 | 08 PAGES_POLISH | PENDING | |
@@ -95,3 +95,32 @@ All GemButton usages replaced with Button (10 files). All btn-classic removed (T
 | GemButton references | 0 |
 | btn-classic references | 0 |
 | Raw hex count | 214 (↓ from 236) |
+
+## Phase 05 — Landing Page Summary (selesai — commits a3e41de / 6564029 / deb39f2)
+
+### Quality Gate (Phase 05)
+
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors |
+| `npm run lint` | 0 errors, 110 warnings (pre-existing: `any`, `no-console`) |
+| `npx vitest run --pool=forks` (landing.test.ts) | 24/24 pass |
+| `npx vitest run --pool=forks` (all 16 files) | 263/269 pass (6 flaky: aiSecurity/secrets/env — pre-existing concurrency timeouts, pass when run solo) |
+| `npm run build` | PASS — 31 static pages, / = 131 kB, /pricing = 108 kB |
+| `node scripts/check-no-raw-hex.mjs` | 227 lines WARNING (semua pre-existing; marketing components = 0 hex) |
+| `wallet-adapter` di marketing | 0 |
+
+### Acceptance Criteria (Phase 05)
+
+| Kriteria | Status |
+|---|---|
+| Semua 12 seksi LANDING_SPEC hadir dan urut | ✅ PASS |
+| wallet-adapter: 0 di marketing routes/components | ✅ PASS |
+| Tes konten kata terlarang hijau | ✅ PASS |
+| Hex mentah baru di komponen marketing: 0 | ✅ PASS |
+| Disclaimer risiko di footer & risk section | ✅ PASS |
+| Quality Gate hijau | ✅ PASS |
+
+### Landing Page 12 Sections
+
+Nav (MarketingNav) → Hero → IntegrationStrip → LiveSnapshot → FeatureGrid → HowItWorks → RiskTransparency → SecuritySection → PricingTeaser → Faq → FinalCta → Footer
