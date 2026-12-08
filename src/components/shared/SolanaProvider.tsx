@@ -10,7 +10,7 @@ import { IS_MAINNET, getRpcEndpoint } from '../../lib/network/defaults';
 
 // Network default is DEVNET (SEC-07): mainnet requires explicit, validated opt-in
 // via NEXT_PUBLIC_SOLANA_NETWORK (see src/lib/network/defaults.ts).
-// No fallback to extrnode or other third-party endpoints — configure NEXT_PUBLIC_SOLANA_RPC_URL.
+// No fallback to third-party public endpoints — configure NEXT_PUBLIC_SOLANA_RPC_URL.
 const network = IS_MAINNET ? WalletAdapterNetwork.Mainnet : WalletAdapterNetwork.Devnet;
 const endpoint = getRpcEndpoint();
 

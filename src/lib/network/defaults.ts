@@ -40,7 +40,7 @@ export const IS_MAINNET = DEFAULT_NETWORK === 'mainnet-beta';
  * Returns the RPC endpoint for the given network.
  * For mainnet: requires NEXT_PUBLIC_SOLANA_RPC_URL (or deprecated NEXT_PUBLIC_MAINNET_RPC_URL).
  * For devnet: returns NEXT_PUBLIC_SOLANA_RPC_URL if set, else public devnet endpoint.
- * Never silently falls back to extrnode or other third-party endpoints.
+ * Never silently falls back to third-party public endpoints.
  */
 export function getRpcEndpoint(network: SupportedNetwork = DEFAULT_NETWORK): string {
   // Primary RPC var (network-agnostic, single source)

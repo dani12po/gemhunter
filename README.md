@@ -1,8 +1,8 @@
 # GEM HUNTER — Solana Token Intelligence & Trading
 
-GEM HUNTER adalah aplikasi web (Next.js 14, App Router, TypeScript) untuk menemukan, menganalisis, dan menukar token di jaringan **Solana**: scanner token baru real-time, analisis risiko on-chain, swap via Jupiter, manajemen liquidity pool (Raydium CPMM), dan pembuatan SPL token.
+GEM HUNTER adalah aplikasi web (Next.js 15, App Router, TypeScript) untuk menemukan, menganalisis, dan menukar token di jaringan **Solana**: scanner token baru real-time, analisis risiko on-chain, swap via Jupiter, manajemen liquidity pool (Raydium CPMM), dan pembuatan SPL token.
 
-> **Status:** project internal/beta — subscription program masih MOCK, 11 dependency vulnerabilities terbuka (lihat [Known Limitations](docs/KNOWN_LIMITATIONS.md)). Network default: **devnet**.
+> **Status:** project internal/beta — subscription program masih MOCK; dependency audit: **0 critical, 4 high, 23 moderate** (keputusan risiko tertulis di [Security Findings](docs/SECURITY_FINDINGS.md); lihat [Known Limitations](docs/KNOWN_LIMITATIONS.md)). Lint & format terkonfigurasi (`npm run check`). Network default: **devnet**.
 
 ---
 

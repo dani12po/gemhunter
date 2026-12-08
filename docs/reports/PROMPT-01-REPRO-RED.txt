@@ -1,0 +1,66 @@
+﻿node.exe : npm notice run solana-gem-hunter@1.0.0 npx
+At C:\Users\qolan\scoop\apps\nodejs-lts\current\bin\npx.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/npm/bin/npx-cli.js" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...unter@1.0.0 npx:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run ^"vitest^" run src/lib/__tests__/walletAuth.test.ts
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a fut
+ure major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest packa
+ge.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+ RUN  v5.1.2 D:/gemhunter
+
+stderr | src/lib/__tests__/walletAuth.test.ts > GH-S02: wallet-bound proofs > REPRO: proof for wallet A used with walletAddress=B is reje
+cted with 401 AUTH_INVALID
+bigint: Failed to load bindings, pure JS will be used (try npm run rebuild?)
+
+ ❯ src/lib/__tests__/walletAuth.test.ts (9 tests | 2 failed) 1067ms
+   ❯ GH-S02: wallet-bound proofs (7)
+     × REPRO: proof for wallet A used with walletAddress=B is rejected with 401 AUTH_INVALID 862ms
+     × (a2) proof for wallet A without any body walletAddress still works — sub is the source of truth 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/lib/__tests__/walletAuth.test.ts > GH-S02: wallet-bound proofs > REPRO: proof for wallet A used with walletAddress=B is reject
+ed with 401 AUTH_INVALID
+AssertionError: expected 200 to be 401 // Object.is equality
+
+- Expected
++ Received
+
+- 401
++ 200
+
+ ❯ src/lib/__tests__/walletAuth.test.ts:69:24
+     67|     );
+     68|     const { res, data } = await mcpCall('chains.list_supported', {}, p…
+     69|     expect(res.status).toBe(401);
+       |                        ^
+     70|     expect((data.error as Record<string, unknown>)?.code).toBe('AUTH_I…
+     71|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/lib/__tests__/walletAuth.test.ts > GH-S02: wallet-bound proofs > (a2) proof for wallet A without any body walletAddress still 
+works — sub is the source of truth
+AssertionError: expected [ 200, 429 ] to include 400
+ ❯ src/lib/__tests__/walletAuth.test.ts:91:24
+     89|       // free plan may still call chains.list_supported (minPlan free)
+     90|     }
+     91|     expect([200, 429]).toContain(res.status);
+       |                        ^
+     92|     if (res.status === 200) {
+     93|       expect((data as Record<string, unknown>).success).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 7 passed (9)
+   Start at  03:44:12
+   Duration  2.89s (tests 65%, import 29%, transform 4%, worker 2%)
+

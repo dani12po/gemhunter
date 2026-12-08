@@ -31,13 +31,13 @@ Honest inventory of what does not work, is mock, or is degraded. Consumers of th
 
 ## Security & operations
 
-16. **11 dependency vulnerabilities remain (1 critical, 4 high, 6 moderate)** — SEC-23 (`next@14.2.35` in vulnerable range; fix requires the Next 16 migration), SEC-24 (`bigint-buffer` overflow via `@solana/spl-token` chain), SEC-26 (`@raydium-io/raydium-sdk-v2@0.2.45-alpha`). These are documented release blockers.
+16. **27 dependency vulnerabilities remain (0 critical, 4 high, 23 moderate)** — Prompt 02 upgraded `next` to 15.5.29 (closing the critical/high Next advisories). The remaining highs are the `bigint-buffer` overflow chain via `@solana/spl-token` → `@raydium-io/raydium-sdk-v2` alpha, plus deprecated-`uuid` transitives. All are accepted risk decisions with technical rationale in `docs/SECURITY_FINDINGS.md` — fixing them requires replacing the Raydium SDK, which is out of scope (R8).
 17. **Single-instance in-memory rate limiting / quotas / nonces.** On multi-instance serverless deployments, per-wallet quotas and rate limits are per-instance and not consistent across instances (SEC-25, accepted).
 18. **No database by design** (ADR-001): user preferences do not sync across devices; no durable user history; revocation relies on short-lived signed credentials.
-19. **Solscan links lack the cluster parameter** (SEC-14) — devnet tx links point to the mainnet explorer.
+19. **Explorer links now go through `src/lib/explorer.ts`** with the correct `?cluster=devnet` parameter (SEC-14 fixed in Prompt 02). Manual solscan/explorer URLs are no longer constructed outside that helper.
 20. **create-token supply is still float-parsed** (SEC-12, partial).
 21. **Open minor findings:** localStorage parsed without schema (SEC-18), console.log of transaction data (SEC-19), scan overlap race (SEC-20), notification permission without gesture (SEC-13), CSV export (SEC-11).
-22. **ESLint is not set up** — `npm run lint` has no working configuration (Phase 01 finding, still open).
+22. **`any` usage is high** — ESLint is configured (flat config, `npm run lint` → 0 errors) with `@typescript-eslint/no-explicit-any` as a warning; ~83 warnings remain and are being reduced phase by phase. `no-console` warnings in `lib/log.ts` are intentional (pino-style logger shim).
 
 ## Product gaps (planned, not present)
 
