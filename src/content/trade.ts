@@ -262,7 +262,7 @@ export const BURN_WARNINGS = [
   'The underlying pool liquidity you owned is permanently removed from your control.',
   'You will lose all future trading fee earnings from this position.',
   'You will not be able to withdraw the paired tokens via this position again.',
-  'Burning does not automatically raise the token price — scarcity effects are not guaranteed.',
+  'Burning does not automatically raise the token price — scarcity effects are not assured.',
 ] as const;
 
 export type TradeContent = typeof TRADE_CONTENT;

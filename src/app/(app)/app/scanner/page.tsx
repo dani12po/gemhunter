@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { PageHeader } from '@/components/ui';
+import { SCANNER_CONTENT as T } from '@/content/scanner';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { TokenScanner } from '@/components/scanner/TokenScanner';
 import { useScanner } from '@/hooks/useScanner';
@@ -38,6 +40,7 @@ export default function ScannerPage() {
 
   return (
     <ErrorBoundary>
+      <PageHeader title={T.pageTitle} subtitle={T.pageSubtitle} />
       <TokenScanner
         tokens={tokens}
         allTokens={allTokens}

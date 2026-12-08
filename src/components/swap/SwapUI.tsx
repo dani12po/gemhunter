@@ -13,6 +13,7 @@ import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { VersionedTransaction } from '@solana/web3.js';
 import { toast } from 'sonner';
 import { Banner, Button, TxLink } from '@/components/ui';
+import { useNetworkGuard } from '@/components/shared/TradingNetworkGuard';
 import { TRADE_CONTENT as C } from '@/content/trade';
 import { mapSolanaError } from '@/lib/errors/solana';
 import { DEFAULT_NETWORK } from '@/lib/network/defaults';
@@ -39,6 +40,7 @@ interface SwapUIProps {
 export default function SwapUI({ initialToToken }: SwapUIProps) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
+  const { txDisabled } = useNetworkGuard();
 
   const [fromToken, setFromToken] = useState<SwapToken>(SOL_TOKEN);
   const [toToken, setToToken] = useState<SwapToken>(
@@ -204,10 +206,12 @@ export default function SwapUI({ initialToToken }: SwapUIProps) {
 
       <SwapStatus status={txStatus} signature={txSignature} error={txError} />
 
+      {txDisabled && <Banner variant="warning">{C.txDisabledByNetwork}</Banner>}
+
       <Button
         variant="primary"
         className="w-full"
-        disabled={!connected || !quote || txStatus === 'pending'}
+        disabled={!connected || !quote || txStatus === 'pending' || txDisabled}
         onClick={onSwapClick}
       >
         {buttonLabel}
