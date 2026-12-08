@@ -224,6 +224,13 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap, onToggleWat
           >
             DexScreener
           </button>
+          <a
+            href={`/app/ai-research?mint=${encodeURIComponent(token.address)}`}
+            className="text-[10px] font-semibold px-2 py-0.5 rounded transition-colors bg-gem-raised border border-gem-border text-gem-muted hover:text-gem-amber hover:border-gem-amber"
+            aria-label={`Open AI research for ${token.simbol}`}
+          >
+            AI
+          </a>
         </div>
         <div className="flex gap-1.5">
           {token.website && (

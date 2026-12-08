@@ -29,6 +29,10 @@ export interface AiResponse {
   disclaimer?: string;
   /** Optional: epoch ms when this response was generated. */
   generatedAt?: number;
+  /** Server-side daily AI quota remaining AFTER this request (not approximated locally). */
+  quotaRemaining?: number;
+  /** Epoch ms when the daily quota resets (UTC midnight). */
+  quotaResetAt?: number;
 }
 
 export interface AiCapabilities {

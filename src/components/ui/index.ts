@@ -66,6 +66,8 @@ export { StaleDataBadge } from './StaleDataBadge';
 // Metrics
 export { Stat } from './Stat';
 export type { StatProps } from './Stat';
+export { CopyButton } from './CopyButton';
+export type { CopyButtonProps } from './CopyButton';
 
 // Legacy / transitional (kept for pages not yet migrated — phase 04-08)
 export { Modal } from './Modal';

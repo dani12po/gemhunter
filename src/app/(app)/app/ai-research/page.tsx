@@ -1,434 +1,390 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Button, ErrorState, Skeleton } from '@/components/ui';
-import type { AiResponse, AiCapabilities } from '@/lib/ai/types';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { AlertTriangle } from 'lucide-react';
+import {
+  PageHeader,
+  Badge,
+  Banner,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CopyButton,
+  ErrorState,
+  Input,
+  Skeleton,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui';
+import { AI_CONTENT as C, type AiMode, type AiQuotaUiState } from '@/content/ai';
+import { resolveAiQuotaUiState } from '@/content/ai';
+import type { AiResponse } from '@/lib/ai/types';
 
-function formatTimestamp(ts: number): string {
-  return new Date(ts).toLocaleString();
+const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+
+function isValidAddress(address: string): boolean {
+  return SOLANA_ADDRESS_RE.test(address) || EVM_ADDRESS_RE.test(address);
 }
 
-function ConfidenceBadge({ confidence }: { confidence: AiResponse['confidence'] }) {
-  const styles: Record<string, React.CSSProperties> = {
-    high: {
-      background: 'var(--gem-green)',
-      color: '#fff',
-      padding: '2px 8px',
-      borderRadius: 4,
-      fontSize: 11,
-      fontWeight: 700,
-    },
-    medium: {
-      background: 'var(--gem-amber)',
-      color: '#000',
-      padding: '2px 8px',
-      borderRadius: 4,
-      fontSize: 11,
-      fontWeight: 700,
-    },
-    low: {
-      background: 'var(--gem-red)',
-      color: '#fff',
-      padding: '2px 8px',
-      borderRadius: 4,
-      fontSize: 11,
-      fontWeight: 700,
-    },
-  };
-  return <span style={styles[confidence]}>{confidence.toUpperCase()}</span>;
+function formatEvidenceValue(value: unknown): string {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? String(value) : value.toFixed(6);
+  }
+  if (typeof value === 'string') return value;
+  return JSON.stringify(value);
 }
 
-function ModelBadge({
-  isModelGenerated,
-  modelId,
-}: {
-  isModelGenerated: boolean;
-  modelId?: string;
-}) {
-  const style: React.CSSProperties = {
-    background: isModelGenerated ? 'var(--gem-blue)' : 'var(--gem-card-hover)',
-    color: '#e8e8e8',
-    padding: '2px 8px',
-    borderRadius: 4,
-    fontSize: 11,
-    fontWeight: 700,
+/** Split response text into displayable key points (sentences). */
+function toKeyPoints(text: string): string[] {
+  return text
+    .split(/(?<=\.)\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 3 && !s.startsWith('AI-generated'))
+    .slice(0, 8);
+}
+
+interface AnalyzeOutcome {
+  response: AiResponse | null;
+  quotaState: AiQuotaUiState;
+  error: string | null;
+}
+
+async function callAnalyze(
+  type: 'token' | 'score',
+  tokenAddress: string,
+): Promise<AnalyzeOutcome> {
+  const res = await fetch('/api/ai/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type, tokenAddress }),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    resetAt?: number;
+    remaining?: number;
+    quotaRemaining?: number;
+  } & Partial<AiResponse>;
+
+  if (res.status === 429) {
+    return {
+      response: null,
+      quotaState: resolveAiQuotaUiState(429, data),
+      error: null,
+    };
+  }
+
+  if (!res.ok) {
+    return {
+      response: null,
+      quotaState: { kind: 'idle' },
+      error: data.error ?? `Request failed with status ${res.status}`,
+    };
+  }
+
+  return {
+    response: (data as AiResponse) ?? null,
+    quotaState: resolveAiQuotaUiState(res.status, data),
+    error: null,
   };
+}
+
+function ResultView({ response, label }: { response: AiResponse; label?: string }) {
+  const keyPoints = useMemo(() => toKeyPoints(response.text), [response.text]);
+  const marketEvidence = response.evidences.find((e) => e.source === 'dexscreener');
+  const riskFlags = marketEvidence
+    ? Object.entries(marketEvidence.data)
+        .filter(([k]) => ['redFlags', 'riskScore'].includes(k))
+        .map(([, v]) => formatEvidenceValue(v))
+    : [];
+
   return (
-    <span style={style}>
-      {isModelGenerated ? `AI Model${modelId ? ` · ${modelId}` : ''}` : 'Deterministic Analysis'}
-    </span>
+    <Card>
+      <CardHeader>
+        <CardTitle>{label ? `${label} · ${C.resultSummary}` : C.resultSummary}</CardTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={response.confidence === 'high' ? 'positive' : 'info'} size="sm">
+            {response.confidence} confidence
+          </Badge>
+          <Badge
+            variant={response.isModelGenerated ? 'info' : 'warning'}
+            size="sm"
+            title={response.isModelGenerated ? C.modeServerExplanation : C.modeOfflineExplanation}
+          >
+            {response.isModelGenerated ? C.modeServer : C.modeOffline}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Key points */}
+        <section aria-label={C.resultKeyPoints}>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-gh-muted">
+            {C.resultKeyPoints}
+          </div>
+          <ul className="list-inside list-disc space-y-1 text-sm text-gh-text">
+            {keyPoints.map((p, i) => (
+              <li key={i}>{p}</li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Risks */}
+        <section aria-label={C.resultRisks}>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-gh-muted">
+            {C.resultRisks}
+          </div>
+          <ul className="space-y-1">
+            {response.warnings.map((w, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm text-gh-text">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                <span>{w}</span>
+              </li>
+            ))}
+            {riskFlags.map((f, i) => (
+              <li key={`flag-${i}`} className="flex items-start gap-2 text-sm text-gh-text">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-negative" aria-hidden />
+                <span>{f}</span>
+              </li>
+            ))}
+            {response.warnings.length === 0 && riskFlags.length === 0 && (
+              <li className="text-sm text-gh-muted">—</li>
+            )}
+          </ul>
+        </section>
+
+        {/* Evidence */}
+        <section aria-label={C.resultEvidence}>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-gh-muted">
+            {C.resultEvidence}
+          </div>
+          <div className="overflow-x-auto rounded-md border border-gh-border-subtle">
+            <table className="w-full text-xs">
+              <tbody>
+                {response.evidences.map((ev, i) =>
+                  Object.entries(ev.data).map(([k, v]) => (
+                    <tr
+                      key={`${i}-${k}`}
+                      className="border-b border-gh-border-subtle last:border-0"
+                    >
+                      <td className="px-3 py-1.5 text-gh-muted">{k}</td>
+                      <td className="px-3 py-1.5 font-mono tabular-nums text-gh-text">
+                        {formatEvidenceValue(v)}
+                      </td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <p className="text-xs italic text-gh-muted">{C.disclaimer}</p>
+      </CardContent>
+    </Card>
   );
 }
 
-function ModeBadge({ mode }: { mode: 'server' | 'local' | 'offline' }) {
-  const styles: Record<string, React.CSSProperties> = {
-    server: {
-      background: 'var(--gem-green-dim)',
-      color: '#fff',
-      padding: '2px 8px',
-      borderRadius: 4,
-      fontSize: 11,
-      fontWeight: 700,
-    },
-    local: {
-      background: 'var(--gem-blue)',
-      color: '#fff',
-      padding: '2px 8px',
-      borderRadius: 4,
-      fontSize: 11,
-      fontWeight: 700,
-    },
-    offline: {
-      background: 'var(--gem-amber-dim)',
-      color: '#fff',
-      padding: '2px 8px',
-      borderRadius: 4,
-      fontSize: 11,
-      fontWeight: 700,
-    },
-  };
-  return <span style={styles[mode]}>{mode.toUpperCase()}</span>;
-}
-
-type AnalysisType = 'token' | 'wallet' | 'score';
-
-export default function AiResearchPage() {
+function AiResearchInner() {
+  const searchParams = useSearchParams();
   const [tokenAddress, setTokenAddress] = useState('');
-  const [analysisType, setAnalysisType] = useState<AnalysisType>('token');
+  const [compareAddress, setCompareAddress] = useState('');
+  const [mode, setMode] = useState<AiMode>('summary');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [response, setResponse] = useState<AiResponse | null>(null);
-  const [capabilities, setCapabilities] = useState<AiCapabilities | null>(null);
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [primary, setPrimary] = useState<AiResponse | null>(null);
+  const [secondary, setSecondary] = useState<AiResponse | null>(null);
+  const [quotaState, setQuotaState] = useState<AiQuotaUiState>({ kind: 'idle' });
+  const [serverAvailable, setServerAvailable] = useState<boolean | null>(null);
 
-  // Load inference mode on mount
+  // ?mint= from the scanner
+  useEffect(() => {
+    const mint = searchParams.get('mint');
+    if (mint && isValidAddress(mint)) setTokenAddress(mint);
+  }, [searchParams]);
+
+  // Inference health — determines the ModeBadge
   useEffect(() => {
     fetch('/api/ai/inference')
       .then((r) => r.json())
-      .then((data: { available?: boolean; modelId?: string }) => {
-        setCapabilities({
-          mode: data.available ? 'server' : 'offline',
-          modelId: data.modelId ?? null,
-          maxContextTokens: data.available ? 4096 : 0,
-          status: data.available ? 'ready' : 'unavailable',
-        });
-      })
-      .catch(() => {
-        setCapabilities({
-          mode: 'offline',
-          modelId: null,
-          maxContextTokens: 0,
-          status: 'unavailable',
-        });
-      });
+      .then((d: { available?: boolean }) => setServerAvailable(Boolean(d.available)))
+      .catch(() => setServerAvailable(false));
   }, []);
 
   const analyze = useCallback(async () => {
+    const address = tokenAddress.trim();
+    if (!isValidAddress(address)) return;
+
     setLoading(true);
     setError(null);
+    setPrimary(null);
+    setSecondary(null);
 
     try {
-      const res = await fetch('/api/ai/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: analysisType,
-          tokenAddress: tokenAddress.trim() || undefined,
-        }),
-      });
+      const type = mode === 'score' ? 'score' : 'token';
+      const outcome = await callAnalyze(type, address);
+      setQuotaState(outcome.quotaState);
+      setPrimary(outcome.response);
+      if (outcome.error) setError(outcome.error);
 
-      if (res.status === 429) {
-        const data = (await res.json()) as { resetAt?: number };
-        const resetDate = data.resetAt
-          ? new Date(data.resetAt).toLocaleTimeString()
-          : 'midnight UTC';
-        setError(`Daily quota exceeded. Quota resets at ${resetDate}.`);
-        setRemaining(0);
-        return;
+      if (mode === 'compare' && isValidAddress(compareAddress.trim())) {
+        const second = await callAnalyze('token', compareAddress.trim());
+        setSecondary(second.response);
+        if (second.error && !outcome.error) setError(second.error);
       }
-
-      if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        setError(data.error ?? `Request failed with status ${res.status}`);
-        return;
-      }
-
-      const aiResponse = (await res.json()) as AiResponse;
-      setResponse(aiResponse);
-      // Remaining quota may come from a future response header; approximate locally
-      setRemaining((r) => (r !== null && r > 0 ? r - 1 : null));
     } catch {
-      setError('Network error — could not reach the analysis API.');
+      setError(C.errorNetwork);
     } finally {
       setLoading(false);
     }
-  }, [tokenAddress, analysisType]);
+  }, [tokenAddress, compareAddress, mode]);
 
-  const isAnalyzeDisabled = loading || (analysisType === 'token' && tokenAddress.trim() === '');
+  const canAnalyze = isValidAddress(tokenAddress.trim()) && !loading;
+  const needsCompare = mode === 'compare';
+
+  const resultText = useMemo(() => {
+    const parts: string[] = [];
+    if (primary) parts.push(primary.text);
+    if (secondary) parts.push(`\n---\n${secondary.text}`);
+    return parts.join('\n');
+  }, [primary, secondary]);
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--gem-bg)',
-        color: 'var(--gem-text)',
-        fontSize: 13,
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          borderBottom: '1px solid var(--gem-border)',
-          padding: '16px 24px',
-          background: 'var(--gem-surface)',
-        }}
-      >
-        <h1 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>AI Research</h1>
-        <p style={{ color: 'var(--gem-muted)', fontSize: 12 }}>
-          Evidence-based token analysis — not financial advice
-        </p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title={C.pageTitle}
+        subtitle={C.pageSubtitle}
+        actions={
+          <Badge variant="warning" size="sm">
+            {C.experimentalLabel}
+          </Badge>
+        }
+      />
 
-      <div style={{ maxWidth: 800, margin: '0 auto', padding: 24 }}>
-        {/* Input Card */}
-        <div
-          style={{
-            background: 'var(--gem-card)',
-            border: '1px solid var(--gem-border)',
-            borderRadius: 6,
-            padding: 16,
-            marginBottom: 20,
-          }}
-        >
-          <div style={{ marginBottom: 12 }}>
-            <label
-              style={{
-                display: 'block',
-                marginBottom: 6,
-                color: 'var(--gem-muted)',
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: 1,
-              }}
-            >
-              Analysis Type
-            </label>
-            <select
-              value={analysisType}
-              onChange={(e) => setAnalysisType(e.target.value as AnalysisType)}
-              style={{
-                background: 'var(--gem-bg)',
-                color: 'var(--gem-text)',
-                border: '1px solid var(--gem-border)',
-                borderRadius: 4,
-                padding: '4px 8px',
-                fontSize: 12,
-                width: '100%',
-                maxWidth: 220,
-              }}
-            >
-              <option value="token">Token Analysis</option>
-              <option value="wallet">Wallet Summary</option>
-              <option value="score">Score Explanation</option>
-            </select>
+      {/* Mode explanation */}
+      <Banner variant="info">
+        <p className="text-sm">
+          {serverAvailable === null
+            ? 'Checking inference mode…'
+            : serverAvailable
+              ? C.modeServerExplanation
+              : C.modeOfflineExplanation}
+        </p>
+      </Banner>
+
+      {/* Input panel */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{C.inputLabel}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Tabs
+            value={mode}
+            onValueChange={(v) => setMode(v as AiMode)}
+          >
+            <TabsList aria-label="Analysis mode">
+              <TabsTrigger value="summary">{C.modeSummary}</TabsTrigger>
+              <TabsTrigger value="risk">{C.modeRisk}</TabsTrigger>
+              <TabsTrigger value="score">{C.modeScore}</TabsTrigger>
+              <TabsTrigger value="compare">{C.modeCompare}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          <div className="space-y-2">
+            <Input
+              value={tokenAddress}
+              onChange={(e) => setTokenAddress(e.target.value)}
+              placeholder={C.inputPlaceholder}
+              className="font-mono"
+              aria-label={C.inputLabel}
+            />
+            <p className="text-xs text-gh-muted">{C.inputHelper}</p>
+            {needsCompare && (
+              <Input
+                value={compareAddress}
+                onChange={(e) => setCompareAddress(e.target.value)}
+                placeholder={C.inputPlaceholder}
+                className="font-mono"
+                aria-label={C.compareLabel}
+              />
+            )}
           </div>
 
-          {(analysisType === 'token' || analysisType === 'wallet') && (
-            <div style={{ marginBottom: 12 }}>
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: 6,
-                  color: 'var(--gem-muted)',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: 1,
-                }}
-              >
-                {analysisType === 'token' ? 'Token Address' : 'Wallet Address'}
-              </label>
-              <input
-                type="text"
-                value={tokenAddress}
-                onChange={(e) => setTokenAddress(e.target.value)}
-                placeholder={
-                  analysisType === 'token'
-                    ? 'e.g. So11111111111111111111111111111111111111112'
-                    : 'e.g. 7xK...abc'
-                }
-                style={{
-                  background: 'var(--gem-bg)',
-                  color: 'var(--gem-text)',
-                  border: '1px solid var(--gem-border)',
-                  borderRadius: 4,
-                  padding: '6px 10px',
-                  fontSize: 12,
-                  width: '100%',
-                  fontFamily: 'monospace',
-                }}
-              />
-            </div>
-          )}
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Button variant="primary" disabled={isAnalyzeDisabled} loading={loading} onClick={analyze} aria-label="Analyze token">
-              {loading ? 'Analyzing...' : 'Analyze'}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="primary" disabled={!canAnalyze} loading={loading} onClick={analyze}>
+              {loading ? C.analyzing : C.analyzeButton}
             </Button>
-
-            {remaining !== null && (
-              <span style={{ color: 'var(--gem-muted)', fontSize: 11 }}>
-                {remaining} {remaining === 1 ? 'query' : 'queries'} remaining today
+            {quotaState.kind === 'active' && (
+              <span className="text-xs text-gh-muted">
+                {C.quotaRemaining(quotaState.remaining)}
               </span>
             )}
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Error state */}
-        {error && <ErrorState message={error} onRetry={analyze} className="mb-4" />}
-
-        {/* Loading skeleton */}
-        {loading && !response && (
-          <div
-            style={{
-              background: 'var(--gem-card)',
-              border: '1px solid var(--gem-border)',
-              borderRadius: 6,
-              padding: 16,
-              marginBottom: 20,
-            }}
-          >
-            <Skeleton variant="line" className="mb-3" />
-            <Skeleton variant="line" width="80%" className="mb-3" />
-            <Skeleton variant="line" width="60%" />
+      {/* Quota exceeded banner */}
+      {quotaState.kind === 'exceeded' && (
+        <Banner variant="warning" role="status">
+          <div>
+            <p className="text-sm font-medium">{C.quotaExceededTitle}</p>
+            <p className="text-xs text-gh-muted">
+              {C.quotaResetAt(
+                quotaState.resetAt
+                  ? new Date(quotaState.resetAt).toLocaleTimeString()
+                  : '00:00',
+              )}
+            </p>
           </div>
+        </Banner>
+      )}
+
+      {error && <ErrorState message={error} onRetry={analyze} />}
+
+      {/* Results */}
+      <div aria-live="polite" className="space-y-6">
+        {loading && (
+          <Card>
+            <CardContent className="space-y-3">
+              <Skeleton variant="line" />
+              <Skeleton variant="line" width="80%" />
+              <Skeleton variant="line" width="60%" />
+            </CardContent>
+          </Card>
         )}
 
-        {/* Response area */}
-        {response && !loading && (
-          <div
-            style={{
-              background: 'var(--gem-card)',
-              border: '1px solid var(--gem-border)',
-              borderRadius: 6,
-              padding: 16,
-            }}
-          >
-            {/* Badges */}
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-              <ConfidenceBadge confidence={response.confidence} />
-              <ModelBadge isModelGenerated={response.isModelGenerated} modelId={response.modelId} />
-            </div>
-
-            {/* Analysis text */}
-            <div
-              style={{
-                whiteSpace: 'pre-wrap',
-                lineHeight: 1.7,
-                fontSize: 13,
-                marginBottom: 16,
-                padding: '12px 14px',
-                background: 'var(--gem-surface)',
-                borderRadius: 4,
-                border: '1px solid var(--gem-border-subtle)',
-              }}
-            >
-              {response.text}
-            </div>
-
-            {/* Evidence list */}
-            {response.evidences.length > 0 && (
-              <div style={{ marginBottom: 12 }}>
-                <div
-                  style={{
-                    color: 'var(--gem-muted)',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: 1,
-                    marginBottom: 6,
-                  }}
-                >
-                  Evidence Sources
-                </div>
-                {response.evidences.map((ev, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 11,
-                      color: 'var(--gem-muted)',
-                      padding: '4px 0',
-                      borderBottom:
-                        i < response.evidences.length - 1
-                          ? '1px solid var(--gem-border-subtle)'
-                          : 'none',
-                    }}
-                  >
-                    <span>{ev.source}</span>
-                    <span>{formatTimestamp(ev.observedAt)}</span>
-                  </div>
-                ))}
+        {!loading && primary && (
+          <>
+            {mode === 'compare' ? (
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <ResultView response={primary} label="A" />
+                {secondary && <ResultView response={secondary} label="B" />}
               </div>
+            ) : (
+              <ResultView response={primary} />
             )}
-
-            {/* Warnings */}
-            {response.warnings.length > 0 && (
-              <div style={{ marginBottom: 12 }}>
-                {response.warnings.map((w, i) => (
-                  <div key={i} style={{ fontSize: 11, color: 'var(--gem-amber)' }}>
-                    ⚠ {w}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Disclaimer */}
-            <div
-              style={{
-                fontStyle: 'italic',
-                color: 'var(--gem-muted)',
-                fontSize: 11,
-                padding: '8px 12px',
-                background: 'var(--gem-bg)',
-                borderRadius: 4,
-                borderLeft: '3px solid var(--gem-border)',
-              }}
-            >
-              AI-generated analysis — not financial advice. This is not investment advice.
+            <div className="flex justify-end">
+              <CopyButton value={resultText} label={C.copyResult} copiedLabel={C.copied} />
             </div>
-          </div>
+          </>
         )}
 
-        {/* Status bar */}
-        <div
-          style={{
-            marginTop: 20,
-            padding: '10px 14px',
-            background: 'var(--gem-surface)',
-            border: '1px solid var(--gem-border-subtle)',
-            borderRadius: 4,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            fontSize: 11,
-            color: 'var(--gem-muted)',
-          }}
-        >
-          <span>Inference mode:</span>
-          {capabilities ? (
-            <>
-              <ModeBadge mode={capabilities.mode} />
-              <span>·</span>
-              <span>Model: {capabilities.modelId ?? 'No model configured'}</span>
-            </>
-          ) : (
-            <Skeleton variant="line" width="120px" height="16px" />
-          )}
-        </div>
+        {!loading && !primary && !error && quotaState.kind !== 'exceeded' && (
+          <p className="text-sm text-gh-muted">{C.errorNoData}</p>
+        )}
       </div>
     </div>
+  );
+}
+
+export default function AiResearchPage() {
+  return (
+    <Suspense fallback={<Skeleton variant="rect" className="h-40 w-full" />}>
+      <AiResearchInner />
+    </Suspense>
   );
 }
