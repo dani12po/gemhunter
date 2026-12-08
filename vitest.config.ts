@@ -10,6 +10,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    // Windows CI: dynamic imports of Next route handlers under parallel
+    // workers can exceed the 5s default and cause spurious timeouts.
+    testTimeout: 30_000,
     include: [
       'src/lib/__tests__/**/*.test.ts',
       'src/components/ui/__tests__/**/*.test.{ts,tsx}',
