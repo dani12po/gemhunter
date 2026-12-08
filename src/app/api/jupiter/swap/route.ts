@@ -15,6 +15,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getFeeParamsForMint } from '@/lib/fees/jupiterFee';
 
 const JUPITER_SWAP_URL = 'https://api.jup.ag/swap/v1/swap';
 
@@ -59,8 +60,7 @@ interface SwapRequestBody {
   quoteResponse?: unknown;
   userPublicKey?: unknown;
   wrapAndUnwrapSol?: unknown;
-  feeAccount?: unknown;
-  platformFeeBps?: unknown;
+  // feeAccount and platformFeeBps are intentionally omitted — server derives them
   dynamicComputeUnitLimit?: unknown;
   prioritizationFeeLamports?: unknown;
 }
@@ -103,28 +103,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { status: 400, headers: BASE_HEADERS },
     );
   }
-  if (
-    body.feeAccount !== undefined &&
-    (typeof body.feeAccount !== 'string' || !BASE58_RE.test(body.feeAccount))
-  ) {
-    return NextResponse.json(
-      { error: 'Invalid feeAccount' },
-      { status: 400, headers: BASE_HEADERS },
-    );
-  }
-  if (
-    body.platformFeeBps !== undefined &&
-    (typeof body.platformFeeBps !== 'number' ||
-      body.platformFeeBps < 0 ||
-      body.platformFeeBps > 1000)
-  ) {
-    return NextResponse.json(
-      { error: 'Invalid platformFeeBps' },
-      { status: 400, headers: BASE_HEADERS },
-    );
-  }
 
-  // Forward an allowlisted subset only — never echo unknown fields upstream
+  // Derive outputMint from quoteResponse to look up server-side fee params
+  const quoteResponseObj = body.quoteResponse as { outputMint?: string };
+  const outputMint = typeof quoteResponseObj.outputMint === 'string' ? quoteResponseObj.outputMint : '';
+  const feeParams = getFeeParamsForMint(outputMint);
+
+  // Forward an allowlisted subset only — never echo unknown fields upstream.
+  // feeAccount and platformFeeBps from the client are silently stripped.
   const upstreamBody: Record<string, unknown> = {
     quoteResponse: body.quoteResponse,
     userPublicKey: body.userPublicKey,
@@ -132,11 +118,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     dynamicComputeUnitLimit: body.dynamicComputeUnitLimit === true,
     prioritizationFeeLamports: body.prioritizationFeeLamports === 'auto' ? 'auto' : undefined,
   };
-  if (typeof body.feeAccount === 'string' && BASE58_RE.test(body.feeAccount)) {
-    upstreamBody.feeAccount = body.feeAccount;
-    if (typeof body.platformFeeBps === 'number') {
-      upstreamBody.platformFeeBps = body.platformFeeBps;
-    }
+  if ('feeAccount' in feeParams) {
+    upstreamBody.feeAccount = feeParams.feeAccount;
+    upstreamBody.platformFeeBps = feeParams.platformFeeBps;
   }
 
   const apiKey = process.env.JUPITER_API_KEY;
@@ -168,7 +152,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         { status: res.status, headers: BASE_HEADERS },
       );
     }
-    return NextResponse.json(data, { headers: BASE_HEADERS });
+    // Augment response with whether platform fee was applied
+    const feesApplied = 'feeAccount' in feeParams;
+    return NextResponse.json({ ...(data as object), feesApplied }, { headers: BASE_HEADERS });
   } catch {
     clearTimeout(timeoutId);
     return NextResponse.json(

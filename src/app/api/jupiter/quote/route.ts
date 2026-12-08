@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getFeeParamsForMint } from '@/lib/fees/jupiterFee';
 
 const JUPITER_QUOTE_URL = 'https://api.jup.ag/swap/v1/quote';
 
@@ -67,7 +68,19 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const outputMint = searchParams.get('outputMint') ?? '';
   const amount = searchParams.get('amount') ?? '';
   const slippageBps = searchParams.get('slippageBps');
-  const platformFeeBps = searchParams.get('platformFeeBps');
+  // Client must NOT supply platformFeeBps — server derives it from env.
+  // Return 400 for stale clients that still send it with an out-of-range value.
+  const clientPlatformFeeBps = searchParams.get('platformFeeBps');
+  if (clientPlatformFeeBps !== null) {
+    const bps = parseInt(clientPlatformFeeBps, 10);
+    if (!Number.isInteger(bps) || bps > 1000) {
+      return NextResponse.json(
+        { error: 'platformFeeBps must not be supplied by the client' },
+        { status: 400, headers: BASE_HEADERS },
+      );
+    }
+    // Silently drop valid values — server will derive the correct value below
+  }
 
   if (!BASE58_RE.test(inputMint) || !BASE58_RE.test(outputMint)) {
     return NextResponse.json(
@@ -84,12 +97,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       { status: 400, headers: BASE_HEADERS },
     );
   }
-  if (platformFeeBps !== null && !/^\d{1,4}$/.test(platformFeeBps)) {
-    return NextResponse.json(
-      { error: 'Invalid platformFeeBps' },
-      { status: 400, headers: BASE_HEADERS },
-    );
-  }
+
+  // Derive fee params server-side from env — never trust client-supplied values
+  const feeParams = getFeeParamsForMint(outputMint);
 
   // Build upstream URL from validated components only — no raw interpolation
   const upstreamUrl = new URL(JUPITER_QUOTE_URL);
@@ -97,7 +107,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   upstreamUrl.searchParams.set('outputMint', outputMint);
   upstreamUrl.searchParams.set('amount', amount);
   if (slippageBps !== null) upstreamUrl.searchParams.set('slippageBps', slippageBps);
-  if (platformFeeBps !== null) upstreamUrl.searchParams.set('platformFeeBps', platformFeeBps);
+  if ('feeAccount' in feeParams) {
+    upstreamUrl.searchParams.set('platformFeeBps', String(feeParams.platformFeeBps));
+    upstreamUrl.searchParams.set('feeAccount', feeParams.feeAccount);
+  }
 
   const apiKey = process.env.JUPITER_API_KEY;
 
@@ -123,7 +136,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         { status: res.status, headers: BASE_HEADERS },
       );
     }
-    return NextResponse.json(data, { headers: BASE_HEADERS });
+    // Augment response with whether platform fee was applied
+    const feesApplied = 'feeAccount' in feeParams;
+    return NextResponse.json({ ...(data as object), feesApplied }, { headers: BASE_HEADERS });
   } catch {
     clearTimeout(timeoutId);
     return NextResponse.json(
