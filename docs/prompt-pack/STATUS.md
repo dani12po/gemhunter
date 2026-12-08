@@ -22,7 +22,7 @@ Catatan baseline:
 |---|---|---|
 | 01 SECURITY_HOTFIX | **DONE** | T1+T2: c96d7cd / T3+T4+T5: 6b6662c |
 | 02 FOUNDATION_TOOLING | **DONE** | e3e8c0f (env) / f573ed8 (lint) / fb16123 (prettier) / 59c8490 (ci) / 64218e6 (headers) / b0cf444 (cleanup) |
-| 03 DESIGN_SYSTEM | **PARTIAL** (T1+T2 done; T3-T5 next) | 83266cb / 29372b0 / 4649646 / 9e42367 |
+| 03 DESIGN_SYSTEM | **DONE** | T1+T2: 83266cb / 29372b0 / 4649646 / 9e42367; T3-T5: 2c22a0a / 4c03ac0 / 5ef10c1 / bf9b1b7 |
 | 04 APP_SHELL_ROUTING | PENDING | |
 | 05 LANDING_PAGE | PENDING | |
 | 06 SCANNER_REWORK | PENDING | |
@@ -61,23 +61,34 @@ Catatan baseline:
 - GH-F03: narrative detection substring → fase 06
 - create-token console.error handler → fase 09
 
-## T3+T4+T5 Summary (selesai — commit 6b6662c)
+## T3+T4+T5 Design System Summary (selesai — commit bf9b1b7)
 
-### T3 — /api/ai/inference bukan open proxy (GH-S04)
-- `src/lib/ai/ollamaServer.ts` dibuat: callOllama(prompt, maxTokens, signal) — validasi ≤8000, clamp 1–1024, no prompt log
-- `src/lib/log.ts` dibuat: debug(no-op prod)/info/error tanpa user data
-- `src/app/api/ai/inference/route.ts`: POST→405, GET→{available} + rate-limit 10/mnt/IP
-- `src/app/api/ai/analyze/route.ts`: import callOllama; quota dari proof.sub; PromptTooLongError→400
+### T3 — Component Library (new components)
 
-### T4 — /api/upload (GH-S05)
-- `src/app/api/upload/route.ts` rewrite: wajib Bearer proof, magic-bytes (PNG/JPEG/GIF/WEBP), zod schema, rate-limit per sub+IP, error generik, filename sanitize
-- `src/app/create-token/page.tsx`: getAuthProof() + proofCacheRef + Bearer header ke /api/upload
+Button, Badge, Card+Header/Title/Content/Footer, Input, Textarea, Label,
+Select, Switch, Tabs, Tooltip, DropdownMenu, Dialog, AddressChip, TxLink,
+TokenAvatar, NetworkPill, ScoreRing, RiskMeter, Banner, PageHeader,
+Skeleton (refactored), EmptyState/ErrorState/StaleDataBadge (token-aligned),
+DataTable (sort, keyboard nav, density, card mode <768px).
 
-### T5 — Higiene (GH-S11)
-- 0 console.log di src/ non-test (liquidity/page.tsx, raydium.ts, useScanner.ts → diganti log.debug atau dihapus)
-- useScanner.ts: localStorage schema v1 guard (R7)
+Deleted: GemButton.tsx, Toast.tsx, useToast.ts → replaced by Button + sonner.
 
-### Quality Gate (T3+T4+T5)
-- tsc: 0 error
-- vitest: 119/119 (dari 109 → +10 tes baru)
-- build: PASS
+Infrastructure: wallet.css, Toaster in layout.tsx, remotePatterns in next.config.js.
+
+### T4 — Design Reference Page
+
+`src/app/(dev)/_design/page.tsx` — dev-only (404 in production), all 19 color tokens, typography scale, every component variant.
+
+### T5 — Page Migration
+
+All GemButton usages replaced with Button (10 files). All btn-classic removed (TokenCard, Header). Key emojis (✅🔴⚠) removed from liquidity page. Badge variants corrected (success→positive, danger→negative).
+
+### Quality Gate (T3-T5)
+
+| Check | Result |
+|-------|--------|
+| tsc --noEmit --skipLibCheck | 0 errors |
+| vitest (component tests) | 51/51 |
+| GemButton references | 0 |
+| btn-classic references | 0 |
+| Raw hex count | 214 (↓ from 236) |

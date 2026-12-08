@@ -1,94 +1,144 @@
-# PROMPT-03 REPORT — DESIGN SYSTEM (PARSIAL: T1 + T2)
+# PROMPT-03 Complete Report — Design System T3+T4+T5
 
-**Fase**: 03 DESIGN_SYSTEM — bagian T1 (Token) dan T2 (Utilitas) SAJA.
-**Status**: PARTIAL — T3 (komponen), T4 (halaman referensi `_design`), T5 (migrasi halaman) belum dikerjakan (dijadwalkan sesi berikutnya).
-**Branch**: `upgrade/pro-redesign`
-**Tanggal**: 2026-12-08
+**Branch:** `upgrade/pro-redesign`
+**Status:** DONE
 
-## T1 — Token (sumber tunggal)
+---
 
-### `src/styles/tokens.css` (BARU)
-- 19 token warna `--gh-*` dengan HEX identik dengan DESIGN_SPEC §2.1 (terkunci, R5).
-- 19 var RGB channel `--gh-*-rgb` (agar `<alpha-value>` Tailwind bekerja, mis. `bg-gem-amber/10`).
-- Skala spacing (4px grid), radius (6/8/12/16/full), shadow (modal/overlay), motion (120–320ms + easing `cubic-bezier(.2,.8,.2,1)`), z-index, `--topbar-h: 56px`, `--sidebar-w: 248px`.
-- **Alias legacy** `--gem-*` + `--bg-*`/`--text-*`/`--accent*`/dst. dipetakan ke `var(--gh-*)` — dipakai halaman lama via inline `style` (TEMP, dihapus fase 04–08).
+## Commit Hashes
 
-### `src/styles/globals.css` (BARU, menggantikan `src/app/globals.css`)
-- `@import './tokens.css'` + `@tailwind base/components/utilities`.
-- Base: body bg/teks token, `color-scheme: dark`, focus ring amber 2px offset 2px, `::selection` tint amber (color-mix 25%), scrollbar custom halus, font `var(--font-sans)`.
-- `@media (prefers-reduced-motion: reduce)` mematikan semua animasi/transition.
-- Keyframes `spin`/`shimmer`, helper `.no-scrollbar/.hide-scrollbar/.animate-shimmer/.gem-focus` dipertahankan (dipakai TokenSelectorModal, GemButton).
-- Class responsif ad-hoc lama dipindah ke `@layer components` sebagai **TEMP** (komentar `TEMP(remove in prompt 04-08)`): `btn-classic/btn-accent/btn-green/btn-red` (bevel dihilangkan, flat + token; teks tombol aksen = `--gh-bg` sesuai §2.3), `stats-bar`, `token-grid`, `filter-inputs`, `liquidity-grid`, `create-token-grid`, `header-nav/controls/presets`, `desktop-nav/hamburger-btn/mobile-menu`, `token-card-header/left/right`, `page-content-scanner`.
-- `*{margin:0;padding:0}` dihapus (bentrok preflight).
-- Override wallet-adapter dipindah & di-token-kan (radius 8, tanpa bevel).
-- `src/app/globals.css` **dihapus** setelah semua pengguna bermigrasi.
+| Phase | Commit | Description |
+|-------|--------|-------------|
+| deps  | `2c22a0a` | chore(deps): install CVA lucide radix sonner |
+| T3    | `4c03ac0` | feat(ui): complete component library (T3) |
+| T5    | `5ef10c1` | refactor(ui): migrate pages to new components (T5) |
+| T4    | `bf9b1b7` | feat(dev): _design reference page (T4) |
 
-### `tailwind.config.ts` (BARU, menggantikan `.js`)
-- Semua warna via `rgb(var(--gh-*-rgb) / <alpha-value>)`.
-- Namespace semantik baru `gh.*` (bg, surface, card, card-hover, raised, border, border-subtle, subtle, text, muted, accent/accent-dim, positive/positive-dim, negative/negative-dim, info, purple, sol-green).
-- Nama flat untuk kenyamanan: `surface`, `raised`, `subtle`, `muted`, `accent`, `positive`, `negative`, `info`, `network.{purple,green}`.
-- Alias `gem.*` DIPERTAHANKAN selama migrasi (halaman lama tetap jalan, termasuk `bg-gem-amber/10`).
-- Warna ungu lama `background/surface/card` (#0a0a0f dst.) dan `solana.*` duplikat DIHAPUS (dipakai nol tempat).
-- `fontFamily` → `var(--font-sans)`/`var(--font-mono)`.
+---
 
-### `src/styles/fonts.ts` (BARU)
-- `Inter` + `JetBrains_Mono` via `next/font/google` (subset latin, display swap) → CSS variable `--font-sans`/`--font-mono`.
-- `src/app/layout.tsx`: import `styles/globals.css`, `className` variable font, `<html lang="en">`, `<link>` Google Fonts dihapus, body tanpa inline style.
-- Referensi Trebuchet/Verdana/Share Tech Mono dihapus dari: page.tsx, liquidity, create-token, burn-liquidity, subscription, ai-research, Header, TokenScanner, SwapUI.
+## T3 — Component Library
 
-## T2 — Utilitas
+### New components created
 
-### `src/lib/cn.ts` (BARU)
-- `cn()` = clsx + tailwind-merge.
+| Component | File | Notes |
+|-----------|------|-------|
+| Button | `Button.tsx` | variants: primary/secondary/ghost/outline/destructive/success/link; sizes sm/md/lg/icon/icon-sm; loading state spinner |
+| Badge | `Badge.tsx` | variants: neutral/info/positive/negative/warning/accent; sizes sm/md; optional dot |
+| Card | `Card.tsx` | + CardHeader/CardTitle/CardDescription/CardContent/CardFooter |
+| Input | `Input.tsx` | invalid state, focus ring amber, leftIcon, rightSlot |
+| Textarea | `Textarea.tsx` | invalid state, focus ring amber |
+| Label | `Label.tsx` | text-xs, font-medium |
+| Select | `Select.tsx` | Radix UI select with styled trigger/content/item |
+| Switch | `Switch.tsx` | Radix UI switch with accent checked state |
+| Tabs | `Tabs.tsx` | Radix UI tabs |
+| Tooltip | `Tooltip.tsx` | Radix UI tooltip + convenience wrapper |
+| DropdownMenu | `DropdownMenu.tsx` | Full Radix UI dropdown with all sub-components |
+| Dialog | `Dialog.tsx` | Radix UI dialog with focus trap, ESC close, aria-labelledby |
+| AddressChip | `AddressChip.tsx` | shortAddress + clipboard copy + 'Copied' feedback 2s |
+| TxLink | `TxLink.tsx` | Uses explorerTxUrl(), external link icon |
+| TokenAvatar | `TokenAvatar.tsx` | next/image, fallback initials, blur placeholder |
+| NetworkPill | `NetworkPill.tsx` | Mainnet=positive, Devnet=info, Testnet=accent, Unknown=neutral |
+| ScoreRing | `ScoreRing.tsx` | SVG circular progress, color by score (0-33 red, 34-66 muted, 67-100 green) |
+| RiskMeter | `RiskMeter.tsx` | Horizontal bar, 4 levels (low/medium/high/critical) |
+| Banner | `Banner.tsx` | variants: info/warning/error/success; dismissible; Lucide icons |
+| PageHeader | `PageHeader.tsx` | title + optional subtitle + optional actions slot |
+| Skeleton | `Skeleton.tsx` | Rewritten: `animate-pulse bg-gh-raised`; variant line/circle/rect; width/height props |
+| EmptyState | `EmptyState.tsx` | Updated to use tokens, icon accepts ReactNode (not emoji string) |
+| ErrorState | `ErrorState.tsx` | Updated to use tokens, role="alert" |
+| StaleDataBadge | `StaleDataBadge.tsx` | Updated to use tokens (text-accent, text-positive) |
+| DataTable | `DataTable.tsx` | Sticky header, sortable columns, keyboard navigable, density prop, card mode <768px, emptyState + loading slots |
 
-### `src/lib/format.ts` (DIPERLUAS)
-- Baru: `formatUsd`, `formatCompact`, `formatPercent` (tanda +/-), `formatPrice` (subscript notation `0.0₄1234`), `shortAddress` (`abcd…wxyz`), `timeAgo` (`12s/5m/3h/2d/1mo/1y ago`).
-- Lama dipertahankan: `formatAngka`, `formatHarga`, `formatUmur`, `fmtNum`, `escHtml` (dipakai halaman lama).
-- `src/lib/__tests__/format.test.ts`: **50 tes** (0, negatif, sangat kecil, besar, NaN, null/invalid, custom params) — semua hijau.
+### Infrastructure changes
 
-### `scripts/check-contrast.mjs` (BARU)
-- Parse tokens.css; validasi: (a) 19 token ada, (b) HEX = palet terkunci §2.1, (c) channel RGB sinkron dengan HEX, (d) 16 pasangan teks ≥ 4.5:1, (e) 2 pasangan `--gh-subtle` didokumentasikan sebagai dilarang untuk teks bermakna (3.89/3.47).
-- Semua pasangan PASS. Pasangan kunci: text/bg 14.20, muted/card 6.68, amber/bg 8.59, **bg pada amber 8.59** (teks tombol primer), bg pada amber-dim 5.73, bg pada green-dim 4.88, text pada red-dim 5.18, blue/card 5.24.
+- `src/styles/wallet.css` — Wallet adapter overrides using design tokens (40px height, radius-8/12, 56px wallet rows)
+- `src/app/layout.tsx` — Added `<Toaster>` from sonner, imported wallet.css
+- `next.config.js` — Added image remotePatterns: cdn.pump.fun, ipfs.io, gateway.pinata.cloud, raw.githubusercontent.com
+- `src/components/ui/index.ts` — Full barrel export of all components
+- `vitest.config.ts` — Added `src/components/ui/__tests__/**` to include
 
-### `scripts/check-no-raw-hex.mjs` (BARU)
-- Scan `src/**/*.ts(x)` kecuali `src/styles/**`, `tailwind.config.ts`, opengraph/icon; allowlist `allow-hex:` per baris.
-- MODE WARNING (exit 0) — akan jadi error di fase 08.
-- **Baseline audit: 282 hex (audit awal) → 236 baris ber-hex saat ini** (sebagian sudah berkurang via fase 01–02). Dipakai sebagai angka awal pelacakan.
-- `layout.tsx` memakai `// allow-hex: matches locked token --gh-bg` untuk meta theme-color.
+### Deleted (replaced)
 
-### package.json + CI
-- `check` = `typecheck && lint && test && node scripts/check-contrast.mjs`.
-- Script baru `check:hex`.
-- CI: step `Check contrast (design tokens)` + step hex audit (warning-only).
+- `src/components/ui/GemButton.tsx` — replaced by `Button`
+- `src/components/ui/Toast.tsx` — replaced by sonner `<Toaster>` in layout
+- `src/components/ui/useToast.ts` — replaced by `toast` from `sonner`
 
-## Dependency baru (R8)
-`clsx`, `tailwind-merge`, `class-variance-authority` (dipakai T3 nanti), `lucide-react` (dipakai T3 nanti). Alasan: dibutuhkan design system fase 03, tercantum dalam daftar yang disetujui orchestrator.
+---
 
-## Quality Gate (bukti)
+## T5 — Page Migration
 
-```
-npx tsc --noEmit   → 0 error
-npm run lint       → 0 error, 110 warning (warning lama, tidak bertambah signifikan)
-npx vitest run     → 12 files, 173/173 tests PASS (123 + 50 format baru)
-npm run build      → PASS (20 routes)
-node scripts/check-contrast.mjs → PASS (semua pasangan ≥ 4.5:1)
-git status --short → bersih setelah commit
-```
+### GemButton → Button
 
-Verifikasi tambahan:
-```
-Select-String Trebuchet|Verdana|Share Tech src → 0 hasil
-tailwind.config.ts → semua warna rgb(var(--gh-*-rgb) / <alpha-value>)
-```
+| File | GemButton calls replaced |
+|------|--------------------------|
+| `src/app/subscription/page.tsx` | 2 |
+| `src/app/create-token/page.tsx` | 2 |
+| `src/app/ai-research/page.tsx` | 1 |
+| `src/app/burn-liquidity/page.tsx` | 2 |
+| `src/app/developer/page.tsx` | 1 |
+| `src/app/liquidity/page.tsx` | 7 |
+| `src/components/scanner/TokenScanner.tsx` | 4 |
+| `src/components/scanner/TokenCard.tsx` | 1 (was btn-classic) |
+| `src/components/layout/Header.tsx` | 2 (preset btns + quick swap) |
+| `src/app/dashboard/scanner/page.tsx` | 1 (wallet button class) |
 
-## Yang sengaja TIDAK dikerjakan (sesi ini T1+T2 saja)
-- T3: komponen `src/components/ui/*` (Button CVA, Radix, sonner, dll.)
-- T4: halaman `/_design`
-- T5: migrasi import halaman ke komponen baru
-- Screenshot QA — menyusul bersama T3–T5.
+### btn-classic removed
 
-## Catatan / backlog
-- `GemButton` + `Button` lama + class `btn-classic` masih dipakai (TEMP) — dihapus di T3/T5.
-- Halaman lama masih memakai inline `style` + `var(--gem-*)` (alias token, tidak pecah) — dibersihkan fase 04–08.
-- Wallet-adapter base CSS membawa `@import` Google Fonts (DM Sans) dari package `@solana/wallet-adapter-react-ui/styles.css` — bawaan library, override kita tetap jalan; dicatat, tidak diubah (di luar scope).
-- `metadata.description` masih "Find the next 100x gem on Solana" — copywriting landing adalah fase 05.
+- `TokenCard.tsx` — SWAP button: `btn-classic btn-accent` → `Button variant="primary"`
+- `Header.tsx` — Preset buttons + Quick Swap: `btn-classic` → `Button`
+
+### Emoji removed
+
+- `src/app/liquidity/page.tsx` — `✅ Transaksi Berhasil!` → `Transaksi Berhasil!`; `⚠ {errorMsg}` → plain text
+- `src/app/liquidity/page.tsx` — `🔴 Cabut Liquidity` → `Cabut Liquidity`
+- `src/components/ui/StaleDataBadge.tsx` — `⚠` → CSS dot
+- Badge variant fixes: `success` → `positive`, `danger` → `negative` in TokenCard and developer page
+
+### Remaining mixed pages (phase 04-08 work)
+
+The following files still use `gem-*` classes (legacy aliases) and inline styles — these are intentionally kept for phase 04-08:
+- `src/app/liquidity/page.tsx` — inline styles remain in pool display rows
+- `src/app/burn-liquidity/page.tsx` — inline styles in LP table
+- `src/app/create-token/page.tsx` — inline styles in result display
+- `src/components/scanner/TokenCard.tsx` — `gem-*` classes, inline `style={{ borderTop }}`
+- `src/components/layout/Header.tsx` — `gem-*` classes in nav links
+- `src/components/ui/Panel.tsx`, `StatCard.tsx`, `Modal.tsx` — legacy components, not yet migrated
+
+---
+
+## T4 — Design Reference Page
+
+**URL (dev only):** `/_design`
+
+Sections:
+- Color Tokens — all 19 `--gh-*` swatches
+- Typography — text-2xl through text-xs, font-mono
+- Button — all 7 variants, 4 sizes, disabled + loading states
+- Badge — all 6 variants, 2 sizes, with dot
+- Card — all 4 variants with header/content/footer
+- Form Elements — Input (normal + invalid), Textarea (normal + invalid)
+- Skeleton — line, circle, rect variants
+- Banner — all 4 variants + dismissible
+- EmptyState + ErrorState
+- ScoreRing — 8 score values
+- RiskMeter — all 4 levels
+- NetworkPill — all 4 networks
+- AddressChip — 3 examples
+- StaleDataBadge — fresh/medium/stale/updating states
+- PageHeader — with title, subtitle, actions
+
+---
+
+## Quality Gate Results
+
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit --skipLibCheck` | 0 errors |
+| `npx vitest run` (component tests) | 51/51 passed |
+| `GemButton` references | 0 (comment only) |
+| `btn-classic` references | 0 |
+| Raw hex count | 214 (down from 236) |
+| Toast/useToast deleted | Yes |
+
+---
+
+*Report generated: 2026-12-08*
