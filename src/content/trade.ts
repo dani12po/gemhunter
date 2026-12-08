@@ -167,7 +167,102 @@ export const TRADE_CONTENT = {
   burnLpFailed: 'Failed to burn LP tokens. Please try again.',
   burnLpAmountInvalid: 'Enter a valid amount to burn.',
   burnLpInsufficientBalance: 'Amount exceeds your LP token balance.',
-  burnLpSelectToken: 'Select LP token to burn.',
-} as const;
+  // ─── Network guard (T6) ─────────────────────────────────────────────────────
+
+  networkMismatchBanner: (wallet: string, app: string) =>
+    `Your wallet is connected to ${wallet} but the app is on ${app}. Switch your wallet network to continue trading.`,
+  mainnetBanner: 'Mainnet — real funds. Transactions use real SOL and cannot be undone.',
+  txDisabledByNetwork: 'Trading is disabled until the wallet network matches the app.',
+
+  // ─── Create Token wizard (T3) ─────────────────────────────────────────────
+
+  createTokenStep1Title: 'Details',
+  createTokenStep2Title: 'Options',
+  createTokenStep3Title: 'Review & Create',
+  createTokenWebsiteLabel: 'Website',
+  createTokenTwitterLabel: 'Twitter',
+  createTokenTelegramLabel: 'Telegram',
+  createTokenLogoLabel: 'Token Logo (PNG/JPG)',
+  createTokenLogoTooLarge: 'File is too large. Maximum size is 500KB.',
+  createTokenLogoInvalidType: 'Only PNG and JPG images are allowed.',
+  createTokenLogoHint: 'Logo is uploaded to IPFS and referenced by on-chain metadata.',
+  createTokenNextStep: 'Continue',
+  createTokenReviewFieldLabel: 'Field',
+  createTokenFeesTitle: 'Fee Breakdown',
+  createTokenFeeBase: 'Base creation fee',
+  createTokenFeeOptional: 'Optional metadata fields',
+  createTokenFeeSecurity: 'Security options',
+  createTokenFeeTotal: 'Total',
+  createTokenReviewWarning: 'Review carefully. The platform fee is charged in the creation transaction.',
+  createTokenImmutableInfo: 'Metadata becomes permanent — name, symbol and logo can never be changed.',
+  createTokenMissingWallet: 'Connect your wallet to create a token.',
+  createTokenFeeWalletMissing:
+    'Platform fee wallet is not configured. Set NEXT_PUBLIC_PLATFORM_FEE_WALLET in .env.local.',
+  createTokenInsufficientBalance: (required: string, balance: string) =>
+    `Insufficient SOL. Required: ~${required} SOL, your balance: ${balance} SOL.`,
+  createTokenUploadingMetadata: 'Uploading metadata to IPFS…',
+  createTokenBuildingTx: 'Building transaction…',
+  createTokenAwaitingSignature: 'Waiting for wallet signature…',
+  createTokenAwaitingConfirmation: 'Waiting for blockchain confirmation…',
+  createTokenSuccessTitle: 'Token Created',
+  createTokenMintLabel: 'Mint Address (CA)',
+  createTokenAtaLabel: 'Token Account (ATA)',
+  createTokenAddLiquidity: 'Add Liquidity',
+  createTokenOpenScanner: 'Open in Scanner',
+  createTokenCreateAnother: 'Create Another Token',
+  createTokenNetworkNote: (network: string) =>
+    `Your token will be created on Solana ${network}. Verify all details before confirming.`,
+
+  // ─── Liquidity (T4 additions) ─────────────────────────────────────────────
+
+  liquidityLockUnavailable:
+    'LP lock is not available yet (requires an audited escrow program). LP tokens stay in your wallet until an audited escrow program is integrated.',
+  liquidityTxSummaryTitle: 'Transaction Summary',
+  liquidityYouAdd: 'You add',
+  liquidityYouReceive: 'You receive (minimum)',
+  liquidityMinReceive: 'Minimum received (1% slippage)',
+  liquidityEstNetworkFee: 'Estimated network fee',
+  liquidityPoolExists: 'Existing pool detected',
+  liquidityNewPool: 'A new pool will be created',
+  liquidityCheckingPool: 'Checking pool…',
+  liquidityPoolNotFound: 'No pool found for this pair — a new one will be created.',
+  liquidityLpPreview: 'Estimated LP tokens',
+  liquiditySwitchToAdd: 'Add Liquidity',
+  liquidityPrefilledMint: (mint: string) => `Prefilled token B from mint ${mint}.`,
+
+  // ─── Burn LP (T5) ───────────────────────────────────────────────────────────
+
+  burnLpDialogTitle: 'Confirm Burn — Irreversible',
+  burnLpDialogBody: 'Type BURN to confirm. This action cannot be undone.',
+  burnLpDialogInputLabel: 'Type BURN to confirm',
+  burnLpConfirmWord: 'BURN',
+  burnLpDialogAmount: 'LP amount to burn',
+  burnLpDialogPercent: 'Share of position',
+  burnLpDialogIrreversible: 'Irreversible — this cannot be undone.',
+  burnLpConfirmButton: 'Burn LP Tokens',
+  burnLpCancelWait: 'Cancel',
+  burnLpWarningsTitle: 'Before you burn, understand:',
+  burnLpScanRequired: 'Connect your wallet to scan positions.',
+  burnLpScanButton: 'Scan Now',
+  burnLpScanning: 'Scanning…',
+  burnLpNoPositions: 'No Raydium CPMM LP tokens found in your wallet.',
+  burnLpSelectPosition: 'Select a liquidity position to continue.',
+  burnLpPercentLabel: 'Burn Percentage',
+  burnLpFullPosition: 'Full position — the LP token account will be closed.',
+  burnLpBurnButton: 'Burn Liquidity',
+  burnLpProcessing: 'Preparing burn transaction…',
+  burnLpSignatureWait: 'Waiting for wallet signature…',
+  burnLpConfirmWait: 'Confirming transaction…',
+  burnLpSelectValid: 'Select a position and connect your wallet first.',
+}
+
+/** Warnings shown in the Burn LP confirmation dialog (T5). */
+export const BURN_WARNINGS = [
+  'Burning LP tokens is irreversible. You cannot undo this action.',
+  'The underlying pool liquidity you owned is permanently removed from your control.',
+  'You will lose all future trading fee earnings from this position.',
+  'You will not be able to withdraw the paired tokens via this position again.',
+  'Burning does not automatically raise the token price — scarcity effects are not guaranteed.',
+] as const;
 
 export type TradeContent = typeof TRADE_CONTENT;
