@@ -4,9 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Header } from '../../components/layout/Header';
-import { SwapModal } from '../../components/swap/SwapModal';
-import { Button } from '../../components/ui';
+import { Button } from '@/components/ui';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, Connection, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import {
@@ -15,17 +13,17 @@ import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   getMint,
 } from '@solana/spl-token';
-import type { DexProvider } from '../../lib/dex';
+import type { DexProvider } from '@/lib/dex';
 import {
   DEX_ADAPTERS,
   executeCreatePool,
   executeAddLiquidity,
   executeRemoveLiquidity,
-} from '../../lib/dex';
+} from '@/lib/dex';
 import Decimal from 'decimal.js';
-import { useWalletNetwork } from '../../hooks/useWalletNetwork';
-import { explorerTxUrl } from '../../lib/explorer';
-import { DEFAULT_NETWORK, IS_MAINNET, getRpcEndpoint } from '../../lib/network/defaults';
+import { useWalletNetwork } from '@/hooks/useWalletNetwork';
+import { explorerTxUrl } from '@/lib/explorer';
+import { DEFAULT_NETWORK, IS_MAINNET, getRpcEndpoint } from '@/lib/network/defaults';
 
 // Set high precision for financial calculations
 Decimal.set({ precision: 30 });
@@ -384,7 +382,7 @@ export default function LiquidityPage() {
     else if (walletNetwork === 'devnet') setNetwork('devnet');
   }, [walletNetwork]);
   const [activeTab, setActiveTab] = useState<PageTab>('add');
-  const [isSwapOpen, setIsSwapOpen] = useState(false);
+  const [_isSwapOpen, _setIsSwapOpen] = useState(false); // kept for compat — SwapModal is global in AppShell
   const [selectedDex] = useState<DexProvider>('raydium');
   const [, setIsLoading] = useState(false);
 
@@ -1149,9 +1147,8 @@ export default function LiquidityPage() {
 
   return (
     <div className="bg-gem-bg text-gem-text min-h-screen">
-      <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
-      <div className="max-w-[840px] mx-auto px-5 pt-20 pb-16">
+      <div className="max-w-[840px] mx-auto px-5 pt-6 pb-16">
         {/* Title + Network */}
         <div className="flex justify-between items-center mb-5">
           <div>
@@ -1727,7 +1724,7 @@ export default function LiquidityPage() {
           </div>
         </div>
       </div>
-      {isSwapOpen && <SwapModal token={null} onClose={() => setIsSwapOpen(false)} />}
+      {/* SwapModal is global in AppShell — no local instance needed */}
 
       {/* Toast notification */}
       {toast && (

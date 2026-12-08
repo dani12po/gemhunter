@@ -1,8 +1,6 @@
 'use client';
 import React, { useState, useRef } from 'react';
-import { Header } from '../../components/layout/Header';
-import { SwapModal } from '../../components/swap/SwapModal';
-import { Button } from '../../components/ui';
+import { Button } from '@/components/ui';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import {
   Keypair,
@@ -56,7 +54,7 @@ export default function CreateTokenPage() {
   const [createdSignature, setCreatedSignature] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
-  const [isSwapOpen, setIsSwapOpen] = useState(false);
+  // SwapModal is now global in AppShell — no local instance needed
 
   const [revokeMint, setRevokeMint] = useState(true);
   const [revokeFreeze, setRevokeFreeze] = useState(true);
@@ -396,11 +394,10 @@ export default function CreateTokenPage() {
 
   return (
     <div className="bg-gem-bg text-gem-text min-h-screen">
-      <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div
         style={{
-          paddingTop: 96,
+          paddingTop: 24,
           paddingBottom: 60,
           paddingLeft: 16,
           paddingRight: 16,
@@ -877,7 +874,6 @@ export default function CreateTokenPage() {
         )}
       </div>
 
-      {isSwapOpen && <SwapModal token={null} onClose={() => setIsSwapOpen(false)} />}
     </div>
   );
 }

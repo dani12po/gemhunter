@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Header } from '../../components/layout/Header';
-import { SwapModal } from '../../components/swap/SwapModal';
-import { Button } from '../../components/ui';
+import { Button } from '@/components/ui';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey, Transaction } from '@solana/web3.js';
 import {
@@ -14,8 +12,8 @@ import {
   getMint,
   createBurnInstruction,
 } from '@solana/spl-token';
-import { explorerTxUrl } from '../../lib/explorer';
-import { DEFAULT_NETWORK } from '../../lib/network/defaults';
+import { explorerTxUrl } from '@/lib/explorer';
+import { DEFAULT_NETWORK } from '@/lib/network/defaults';
 
 // Known Raydium CPMM program IDs — a token is an LP token only if its
 // mintAuthority equals one of these addresses.
@@ -50,7 +48,7 @@ export default function BurnLiquidityPage() {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
 
-  const [isSwapOpen, setIsSwapOpen] = useState(false);
+  const [_isSwapOpen, _setIsSwapOpen] = useState(false); // kept for compat — SwapModal is global in AppShell
   const [isLoading, setIsLoading] = useState(false);
   const [positions, setPositions] = useState<LiquidityPosition[]>([]);
   const [selectedPosition, setSelectedPosition] = useState<LiquidityPosition | null>(null);
@@ -244,11 +242,10 @@ export default function BurnLiquidityPage() {
 
   return (
     <div className="bg-gem-bg text-gem-text min-h-screen">
-      <Header onSwapOpen={() => setIsSwapOpen(true)} />
 
       <div
         style={{
-          paddingTop: 96,
+          paddingTop: 24,
           paddingBottom: 60,
           paddingLeft: 16,
           paddingRight: 16,
@@ -538,7 +535,7 @@ export default function BurnLiquidityPage() {
         </div>
       </div>
 
-      {isSwapOpen && <SwapModal token={null} onClose={() => setIsSwapOpen(false)} />}
+      {/* SwapModal is global in AppShell — no local instance needed */}
     </div>
   );
 }

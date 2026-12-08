@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useWallet } from '@solana/wallet-adapter-react';
+import { useWallet, ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
+import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
+import { getRpcEndpoint, IS_MAINNET } from '@/lib/network/defaults';
+import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
+import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
+import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 import { Card } from '@/components/ui';
 import { EmptyState } from '@/components/ui';
 import { Skeleton } from '@/components/ui';
@@ -130,7 +135,7 @@ await fetch('/api/mcp/call', {
 
 // ─── Page component ───────────────────────────────────────────────────────────
 
-export default function DeveloperPage() {
+function DeveloperPageInner() {
   const { publicKey, connected } = useWallet();
   const [tools, setTools] = useState<ToolEntry[]>([]);
   const [toolsLoading, setToolsLoading] = useState(true);
@@ -315,7 +320,7 @@ export default function DeveloperPage() {
           </div>
           <p className="mt-3 text-xs text-gem-muted">
             Quota resets at UTC midnight.{' '}
-            <a href="/subscription" className="text-gem-amber hover:underline">
+            <a href="/app/subscription" className="text-gem-amber hover:underline">
               Upgrade plan →
             </a>
           </p>
@@ -412,5 +417,23 @@ export default function DeveloperPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+// Wrap with a minimal Solana provider so wallet-dependent auth panel works
+// in the marketing layout (which does not include the app-level SolanaProvider).
+const _network = IS_MAINNET ? WalletAdapterNetwork.Mainnet : WalletAdapterNetwork.Devnet;
+const _endpoint = getRpcEndpoint();
+const _wallets = [new PhantomWalletAdapter(), new SolflareWalletAdapter({ network: _network })];
+
+export default function DeveloperPage() {
+  return (
+    <ConnectionProvider endpoint={_endpoint} config={{ commitment: 'confirmed' }}>
+      <WalletProvider wallets={_wallets} autoConnect={false}>
+        <WalletModalProvider>
+          <DeveloperPageInner />
+        </WalletModalProvider>
+      </WalletProvider>
+    </ConnectionProvider>
   );
 }

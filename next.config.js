@@ -37,6 +37,19 @@ const nextConfig = {
       },
     ];
   },
+  async redirects() {
+    // Permanent redirects (308) from old URLs to new route structure (ROUTE_MAP.md)
+    return [
+      { source: '/dashboard/scanner', destination: '/app/scanner', permanent: true },
+      { source: '/create-token', destination: '/app/create-token', permanent: true },
+      { source: '/liquidity', destination: '/app/liquidity', permanent: true },
+      { source: '/burn-liquidity', destination: '/app/burn-lp', permanent: true },
+      { source: '/ai-research', destination: '/app/ai-research', permanent: true },
+      { source: '/subscription', destination: '/app/subscription', permanent: true },
+      { source: '/developer', destination: '/developers', permanent: true },
+      { source: '/settings', destination: '/app/settings', permanent: true },
+    ];
+  },
 };
 
 module.exports = nextConfig;
