@@ -1,5 +1,7 @@
 # GEM HUNTER MCP API Reference
 
+> **Disclaimer:** This is a **custom JSON HTTP gateway**, not an implementation of the official [MCP Streamable HTTP transport specification](https://spec.modelcontextprotocol.io/). It is not compatible with standard MCP clients (Claude Desktop, Cursor, etc.) without custom integration. See [ADR-008](architecture/adr/ADR-008-mcp-protocol-compliance.md) for the full compliance assessment and migration plan.
+
 ## 1. Overview
 
 The MCP (Model Context Protocol) gateway exposes GEM HUNTER data as a set of tools that AI agents can call over plain HTTP/JSON.
