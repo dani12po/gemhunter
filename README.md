@@ -89,4 +89,4 @@ Next.js 15.5.29 (App Router) · TypeScript 5 · @solana/wallet-adapter (Phantom,
 
 ## License
 
-MIT
+UNLICENSED (see package.json). Currently Solana-first, evolving toward Universal Multi-Chain Crypto Intelligence Platform.
