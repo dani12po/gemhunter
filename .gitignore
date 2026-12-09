@@ -25,3 +25,8 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+# Test coverage output
+coverage/
+# Playwright output
+playwright-report/
+test-results/
