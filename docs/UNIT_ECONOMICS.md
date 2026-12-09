@@ -31,10 +31,10 @@ Where S = Starter subscribers, P = Pro subscribers, E = Elite subscribers, using
 
 | Scenario          | Starter (S) | Pro (P) | Elite (E) | Gross MRR  |
 | ----------------- | ----------- | ------- | --------- | ---------- |
-| 100 subscribers   | 60          | 35      | 5         | $1,397.60  |
-| 500 subscribers   | 300         | 175     | 25        | $6,988.00  |
-| 1,000 subscribers | 600         | 350     | 50        | $13,976.00 |
-| 5,000 subscribers | 3,000       | 1,750   | 250       | $69,880.00 |
+| 100 subscribers   | 60          | 35      | 5         | $1,494.05  |
+| 500 subscribers   | 300         | 175     | 25        | $7,470.25  |
+| 1,000 subscribers | 600         | 350     | 50        | $14,940.50 |
+| 5,000 subscribers | 3,000       | 1,750   | 250       | $74,702.50 |
 
 **Calculation detail for 100 subscribers:**
 
@@ -97,12 +97,12 @@ At **average** usage (assume 20% of quota):
 
 | Item                                    | Amount      |
 | --------------------------------------- | ----------- |
-| Gross MRR                               | $1,397.60   |
+| Gross MRR                               | $1,494.05   |
 | Variable costs                          | −$44.46     |
 | Fixed costs (excl. FTE)                 | −$1,270.00  |
-| **Operating result (pre-FTE, pre-tax)** | **+$83.14** |
+| **Operating result (pre-FTE, pre-tax)** | **+$179.59** |
 
-**Break-even subscriber count (excl. FTE):** approximately 92 subscribers at the 60/35/5 mix.
+**Break-even subscriber count (excl. FTE):** approximately 86 subscribers at the 60/35/5 mix.
 
 **Break-even with FTE:** Add FTE cost to fixed costs and recalculate. At $5,000/month FTE: break-even requires ~460 subscribers.
 
@@ -122,10 +122,10 @@ Assumptions: 2× AI usage vs average, churn 20%, 30% lower conversion, 2× RPC c
 
 At 500 subscribers (300S/175P/25E) with 20% higher churn (net 400 active):
 
-- Gross MRR: 300×$4.99 + 175×$19.99 + 25×$99 = $5,970.00 (pre-churn) → ~$4,776 net
+- Gross MRR: 300×$4.99 + 175×$19.99 + 25×$99 = $7,470.25 (pre-churn) → ~$5,976 net
 - Variable: 300×$0.252 + 175×$1.26 + 25×$5.04 = $75.6 + $220.5 + $126 = $422.10
 - Fixed: $1,270
-- **Operating result: $4,776 − $422 − $1,270 = +$3,084 (pre-FTE)** — still profitable at this scale.
+- **Operating result: $5,976 − $422 − $1,270 = +$4,284 (pre-FTE)** — still profitable at this scale.
 
 ### 6b. Expected
 
