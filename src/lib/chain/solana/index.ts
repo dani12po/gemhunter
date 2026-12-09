@@ -672,3 +672,16 @@ export function getSolanaAdapter(network: 'mainnet-beta' | 'devnet' = 'devnet'):
   if (!_devnet) _devnet = new SolanaAdapter('devnet');
   return _devnet;
 }
+
+/**
+ * Clears module-level caches — for use in tests only.
+ * @internal
+ */
+export function __resetCachesForTest(): void {
+  _pairsCache = null;
+  _metadataCache.clear();
+  _dexState.failures = 0;
+  _dexState.openAt = null;
+  _jupState.failures = 0;
+  _jupState.openAt = null;
+}

@@ -14,6 +14,8 @@ import { checkRateLimit, getClientIp, rateLimitHeaders } from '@/lib/security/ra
 import { RATE_LIMITS } from '@/lib/security/rateLimits';
 import { log } from '@/lib/log';
 import { detectAddressNamespace } from '@/lib/chain/detectAddress';
+import { isCapabilityAvailable } from '@/lib/chain/capabilityGate';
+import { CHAIN_IDS } from '@/lib/chain/types';
 
 // Solana base58 address (32–44 chars, optional pump suffix)
 const ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,48}(pump)?$/i;
@@ -41,8 +43,28 @@ export async function GET(
   // GH-A05: check address namespace before accepting any chain-specific processing
   const namespace = detectAddressNamespace(resolvedAddress);
   if (namespace === 'evm') {
+    // Check if EVM token metadata capability is available via the capability gate
+    if (!isCapabilityAvailable(CHAIN_IDS.EVM_ETHEREUM, 'getTokenMetadata')) {
+      return NextResponse.json(
+        {
+          error: {
+            code: 'CHAIN_NOT_SUPPORTED',
+            capability: 'getTokenMetadata',
+            message: 'EVM token metadata is not yet fully supported. Please use a Solana address.',
+          },
+        },
+        { status: 422 },
+      );
+    }
+    // EVM is partial — return not supported for this endpoint (Solana-only)
     return NextResponse.json(
-      { error: 'CHAIN_NOT_SUPPORTED', message: 'EVM chains are not yet supported. This endpoint is Solana-only.' },
+      {
+        error: {
+          code: 'CHAIN_NOT_SUPPORTED',
+          capability: 'getTokenMetadata',
+          message: 'This endpoint is Solana-only. EVM token lookup is not yet supported here.',
+        },
+      },
       { status: 422 },
     );
   }
