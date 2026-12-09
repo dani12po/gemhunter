@@ -1,4 +1,4 @@
-import type { ChainId, CapabilityMap } from './types';
+import type { ChainId, CapabilityMap, ChainCapabilityMatrix, CapabilityStatus } from './types';
 import { CHAIN_IDS } from './types';
 import { SOLANA_EXPLORER_ORIGIN } from '../explorer';
 
@@ -24,7 +24,70 @@ export interface ChainRegistryEntry {
   supportsRiskAnalysis: boolean;
   /** True if smart money tracking is supported. */
   supportsSmartMoney: boolean;
+  /**
+   * Per-capability status matrix (Phase 04).
+   * null = not yet assessed.
+   */
+  capabilityMatrix: ChainCapabilityMatrix | null;
 }
+
+// ---------------------------------------------------------------------------
+// Capability matrix presets
+// ---------------------------------------------------------------------------
+
+const SOLANA_MAINNET_MATRIX: ChainCapabilityMatrix = {
+  getNativeBalance: 'active',
+  getTokenBalances: 'active',
+  getTokenMetadata: 'active',
+  discoverPairs: 'active',
+  getMarketData: 'active',
+  getTransaction: 'active',
+  buildSwap: 'active',
+  getRiskData: 'active',
+  simulateTransaction: 'active',
+};
+
+/** Solana devnet has the same code paths but DexScreener data coverage is sparse. */
+const SOLANA_DEVNET_MATRIX: ChainCapabilityMatrix = {
+  getNativeBalance: 'active',
+  getTokenBalances: 'active',
+  getTokenMetadata: 'partial', // DexScreener coverage limited on devnet
+  discoverPairs: 'partial',    // DexScreener coverage limited on devnet
+  getMarketData: 'partial',    // DexScreener coverage limited on devnet
+  getTransaction: 'active',
+  buildSwap: 'active',
+  getRiskData: 'active',
+  simulateTransaction: 'active',
+};
+
+/** EVM chains: getNativeBalance and getTokenMetadata are partial (read-only via viem). */
+const EVM_PARTIAL_MATRIX: ChainCapabilityMatrix = {
+  getNativeBalance: 'partial',   // implemented via viem, requires RPC
+  getTokenBalances: 'planned',
+  getTokenMetadata: 'partial',   // implemented via viem ERC-20 reads, requires RPC
+  discoverPairs: 'planned',
+  getMarketData: 'planned',
+  getTransaction: 'planned',
+  buildSwap: 'planned',
+  getRiskData: 'planned',
+  simulateTransaction: 'planned',
+};
+
+const ALL_PLANNED_MATRIX: ChainCapabilityMatrix = {
+  getNativeBalance: 'planned',
+  getTokenBalances: 'planned',
+  getTokenMetadata: 'planned',
+  discoverPairs: 'planned',
+  getMarketData: 'planned',
+  getTransaction: 'planned',
+  buildSwap: 'planned',
+  getRiskData: 'planned',
+  simulateTransaction: 'planned',
+};
+
+// ---------------------------------------------------------------------------
+// Registry
+// ---------------------------------------------------------------------------
 
 const REGISTRY: ChainRegistryEntry[] = [
   {
@@ -51,6 +114,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: true,
     supportsRiskAnalysis: true,
     supportsSmartMoney: false,
+    capabilityMatrix: SOLANA_MAINNET_MATRIX,
   },
   {
     chainId: CHAIN_IDS.SOLANA_DEVNET,
@@ -60,12 +124,23 @@ const REGISTRY: ChainRegistryEntry[] = [
     explorerUrl: SOLANA_EXPLORER_ORIGIN,
     rolloutPhase: 1,
     supported: true,
-    capabilities: null, // Same as mainnet but devnet data coverage differs
+    capabilities: {
+      getNativeBalance: true,
+      getTokenBalances: true,
+      getTokenMetadata: true,
+      discoverPairs: true,
+      getMarketData: true,
+      getTransaction: true,
+      simulateTransaction: true,
+      buildSwap: true,
+      getRiskData: true,
+    },
     status: 'active',
     supportsDiscover: true,
     supportsSwap: true,
     supportsRiskAnalysis: true,
     supportsSmartMoney: false,
+    capabilityMatrix: SOLANA_DEVNET_MATRIX,
   },
   {
     chainId: CHAIN_IDS.EVM_ETHEREUM,
@@ -81,6 +156,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: EVM_PARTIAL_MATRIX,
   },
   {
     chainId: CHAIN_IDS.EVM_BNB,
@@ -96,6 +172,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: EVM_PARTIAL_MATRIX,
   },
   {
     chainId: CHAIN_IDS.EVM_BASE,
@@ -111,6 +188,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: EVM_PARTIAL_MATRIX,
   },
   {
     chainId: CHAIN_IDS.EVM_ARBITRUM,
@@ -126,6 +204,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: EVM_PARTIAL_MATRIX,
   },
   {
     chainId: CHAIN_IDS.EVM_POLYGON,
@@ -141,6 +220,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: EVM_PARTIAL_MATRIX,
   },
   {
     chainId: CHAIN_IDS.SUI_MAINNET,
@@ -156,6 +236,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: ALL_PLANNED_MATRIX,
   },
   {
     chainId: CHAIN_IDS.TON_MAINNET,
@@ -171,6 +252,7 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: ALL_PLANNED_MATRIX,
   },
   {
     chainId: CHAIN_IDS.AVALANCHE,
@@ -186,8 +268,13 @@ const REGISTRY: ChainRegistryEntry[] = [
     supportsSwap: false,
     supportsRiskAnalysis: false,
     supportsSmartMoney: false,
+    capabilityMatrix: ALL_PLANNED_MATRIX,
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Lookup functions (original)
+// ---------------------------------------------------------------------------
 
 /** Look up a chain by its ChainId. Returns undefined if not in registry. */
 export function getChain(id: ChainId): ChainRegistryEntry | undefined {
@@ -212,4 +299,43 @@ export function chainHasCapability(id: ChainId, capability: keyof CapabilityMap)
   const entry = getChain(id);
   if (!entry || !entry.supported || !entry.capabilities) return false;
   return entry.capabilities[capability];
+}
+
+// ---------------------------------------------------------------------------
+// Phase 04: capability matrix query functions
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the per-capability status for a given chain.
+ * Returns 'planned' if the chain or capability is not found.
+ */
+export function getCapabilityStatus(
+  chainId: ChainId,
+  capability: keyof ChainCapabilityMatrix,
+): CapabilityStatus {
+  const entry = getChain(chainId);
+  if (!entry || !entry.capabilityMatrix) return 'planned';
+  return entry.capabilityMatrix[capability];
+}
+
+/**
+ * Returns all chains where a given capability meets or exceeds the minimum status.
+ * Status precedence: active > partial > planned > disabled.
+ *
+ * minStatus='active'  → only 'active' entries
+ * minStatus='partial' → 'active' and 'partial' entries
+ */
+export function getChainsWithCapability(
+  capability: keyof ChainCapabilityMatrix,
+  minStatus: 'active' | 'partial',
+): ChainRegistryEntry[] {
+  const accepted: Set<CapabilityStatus> =
+    minStatus === 'active'
+      ? new Set(['active'])
+      : new Set(['active', 'partial']);
+
+  return REGISTRY.filter((entry) => {
+    if (!entry.capabilityMatrix) return false;
+    return accepted.has(entry.capabilityMatrix[capability]);
+  });
 }

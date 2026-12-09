@@ -249,3 +249,51 @@ export interface CapabilityMap {
   buildSwap: boolean;
   getRiskData: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Capability matrix (Phase 04) — per-capability status
+// ---------------------------------------------------------------------------
+
+/**
+ * Fine-grained status for a single capability on a given chain.
+ * - 'active'   : implemented, tested, and production-ready
+ * - 'partial'  : implemented for read-only or limited scenarios, tests pass
+ * - 'planned'  : on the roadmap but not yet implemented
+ * - 'disabled' : intentionally turned off (e.g. testnet-only restriction)
+ */
+export type CapabilityStatus = 'active' | 'partial' | 'planned' | 'disabled';
+
+/** Per-capability status matrix for a chain registry entry. */
+export interface ChainCapabilityMatrix {
+  getNativeBalance: CapabilityStatus;
+  getTokenBalances: CapabilityStatus;
+  getTokenMetadata: CapabilityStatus;
+  discoverPairs: CapabilityStatus;
+  getMarketData: CapabilityStatus;
+  getTransaction: CapabilityStatus;
+  buildSwap: CapabilityStatus;
+  getRiskData: CapabilityStatus;
+  simulateTransaction: CapabilityStatus;
+}
+
+/**
+ * Chain namespace — matches the namespace used in ChainId and detectAddressNamespace.
+ */
+export type ChainNamespace = 'solana' | 'evm' | 'sui' | 'ton';
+
+/**
+ * Full registry entry with per-capability status matrix.
+ * This is an extended version of the existing ChainRegistryEntry in registry.ts;
+ * the registry module re-exports this type.
+ */
+export interface ChainRegistryEntryV2 {
+  id: string;
+  namespace: ChainNamespace;
+  name: string;
+  nativeCurrency: { symbol: string; decimals: number };
+  explorerUrl?: string;
+  rpcUrl?: string;
+  chainStatus: 'active' | 'partial' | 'planned' | 'disabled';
+  capabilities: ChainCapabilityMatrix;
+  isTestnet: boolean;
+}
