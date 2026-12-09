@@ -19,6 +19,10 @@ import {
   ChevronLeft,
   ChevronRight,
   MoreHorizontal,
+  Wallet,
+  Landmark,
+  Rocket,
+  Newspaper,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -44,6 +48,7 @@ interface NavItem {
   icon: LucideIcon;
   label: string;
   href: string;
+  badge?: string;
 }
 
 interface NavGroup {
@@ -70,7 +75,13 @@ const NAV: NavGroup[] = [
   },
   {
     group: 'Intelligence',
-    items: [{ icon: BrainCircuit, label: 'AI Research', href: '/app/ai-research' }],
+    items: [
+      { icon: BrainCircuit, label: 'AI Research', href: '/app/ai-research' },
+      { icon: Wallet, label: 'Wallet', href: '/app/wallet' },
+      { icon: Landmark, label: 'DeFi', href: '/app/defi', badge: 'Planned' },
+      { icon: Rocket, label: 'Opportunities', href: '/app/opportunities', badge: 'Planned' },
+      { icon: Newspaper, label: 'Research', href: '/app/research', badge: 'Planned' },
+    ],
   },
   {
     group: 'Account',
@@ -134,6 +145,11 @@ function SidebarNavItem({
     >
       <Icon size={16} strokeWidth={1.75} className="flex-shrink-0" />
       {!collapsed && <span>{item.label}</span>}
+      {!collapsed && item.badge && (
+        <span className="ml-auto rounded-sm border border-gh-border bg-raised px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-gh-subtle">
+          {item.badge}
+        </span>
+      )}
     </span>
   );
 

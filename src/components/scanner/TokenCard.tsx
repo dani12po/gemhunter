@@ -230,6 +230,13 @@ export const TokenCard: React.FC<TokenCardProps> = ({ token, onSwap, onToggleWat
           >
             AI
           </a>
+          <a
+            href={`/app/token/${encodeURIComponent(token.address)}`}
+            className="text-[10px] font-semibold px-2 py-0.5 rounded transition-colors bg-gh-raised border border-gh-border text-gh-muted hover:text-info hover:border-info"
+            aria-label={`View token detail for ${token.simbol}`}
+          >
+            Detail
+          </a>
         </div>
         <div className="flex gap-1.5">
           {token.website && (

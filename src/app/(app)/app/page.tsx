@@ -120,6 +120,9 @@ export default function AppOverviewPage() {
               </span>
             )}
           </CardTitle>
+          <Link href="/app/scanner" className="text-xs font-medium text-info hover:underline">
+            View all tokens →
+          </Link>
         </CardHeader>
         {summary.isError ? (
           <ErrorState message={C.pulseError} onRetry={() => void summary.refetch()} />
@@ -141,7 +144,7 @@ export default function AppOverviewPage() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-gh-muted">{C.pulseEmpty}</p>
+          <ErrorState message={C.pulseError} onRetry={() => void summary.refetch()} />
         )}
       </section>
 
