@@ -1,7 +1,26 @@
 // Core AI type definitions for GEM HUNTER Native AI module.
 // ZERO external AI library dependencies — all inference via fetch() only.
 
+/**
+ * AI plan identifier used throughout the AI subsystem.
+ * Still includes legacy names ('starter', 'elite') for backward compatibility
+ * with existing rate-limiter, verifier, and test code.
+ * New code should use PlanId from subscription/types instead.
+ *
+ * @see PlanId in src/lib/subscription/types.ts for the canonical set.
+ */
 export type AiPlan = 'free' | 'starter' | 'pro' | 'elite';
+
+/**
+ * Alias to make AiPlan interchangeable with the canonical PlanId type.
+ * Once all callers migrate from 'starter'/'elite' to 'intro'/'premium',
+ * this alias will be tightened to match PlanId exactly.
+ *
+ * import type { PlanId } from '../subscription/types';
+ * export type AiPlan = PlanId;  ← future state after full migration
+ */
+// Note: AiPlan is intentionally not yet narrowed to PlanId — deferred to
+// a later migration pass once the subscription contract is deployed.
 
 export interface AiRequestContext {
   plan: AiPlan;

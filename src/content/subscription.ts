@@ -46,6 +46,12 @@ export const SUBSCRIPTION_CONTENT = {
     'Paid plans will be on-chain USDC payments on Solana. No auto-renewal — each purchase is a fresh, explicitly signed transaction. On-chain payments are final.',
 } as const;
 
+/**
+ * Local PlanId for this content module — still uses legacy identifiers
+ * because PlanDefinition.id is typed as SubscriptionPlan from chain/types
+ * ('free' | 'starter' | 'pro' | 'elite'). Display names have been updated to
+ * 'Intro' and 'Premium' per ADR-009. Full type migration is deferred.
+ */
 export type PlanId = 'free' | 'starter' | 'pro' | 'elite';
 
 /** Feature row in the comparison matrix. */

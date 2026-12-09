@@ -27,7 +27,7 @@ const PLANS: PlanDefinition[] = [
   },
   {
     id: 'starter',
-    displayName: 'Starter',
+    displayName: 'Intro',
     priceUsd: '4.99',
     periodDays: 7,
     aiRequestsPerDay: 20,
@@ -62,7 +62,7 @@ const PLANS: PlanDefinition[] = [
   },
   {
     id: 'elite',
-    displayName: 'Elite',
+    displayName: 'Premium',
     priceUsd: '99',
     periodDays: 30,
     aiRequestsPerDay: 400,
