@@ -2,6 +2,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { getMint, type Mint } from '@solana/spl-token';
 import type { RiskReport, RiskFinding, RiskSeverity } from '../chain/types';
 import { CHAIN_IDS, assetId } from '../chain/types';
+import { makeProvenance } from '../domain/provenance';
 
 export interface RiskAnalysis {
   score: 'HIGH' | 'MEDIUM' | 'LOW';
@@ -250,6 +251,8 @@ export async function analyzeTokenRiskV2(
   const findings: RiskFinding[] = [];
   const now = Date.now();
 
+  const missingData: string[] = [];
+
   // Mint authority
   const mintFinding = checkMintAuthority(mintInfo);
   if (mintFinding) findings.push(mintFinding);
@@ -306,7 +309,30 @@ export async function analyzeTokenRiskV2(
     }
   } catch {
     // Non-fatal — concentration data unavailable
+    missingData.push('top10HolderPercent');
   }
+
+  // Liquidity lock — always unknown from on-chain data alone
+  missingData.push('liquidityLockEvidence');
+
+  // Derive overall confidence from finding confidences
+  const confidenceLevel: RiskReport['confidence'] =
+    missingData.filter((d) => d !== 'liquidityLockEvidence').length === 0
+      ? 'high'
+      : missingData.length <= 2
+        ? 'medium'
+        : 'low';
+
+  const provenance = [
+    makeProvenance({
+      providerId: 'solana-rpc',
+      sourceName: 'Solana RPC',
+      fetchedAt: now,
+      staleAfterMs: 300_000, // 5 minutes
+      confidence: 'high',
+      licenseClass: 'public',
+    }),
+  ];
 
   return {
     asset: assetId(CHAIN_IDS.SOLANA_MAINNET, mintAddress),
@@ -314,5 +340,8 @@ export async function analyzeTokenRiskV2(
     overallSeverity: highestSeverity(findings),
     generatedAt: now,
     sources: ['solana-rpc'],
+    provenance,
+    confidence: confidenceLevel,
+    missingData,
   };
 }

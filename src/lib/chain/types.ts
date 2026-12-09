@@ -4,6 +4,11 @@
  * Decimals are carried separately and used only for display formatting.
  */
 
+// Forward-declare DataProvenance to avoid a circular import between chain/types
+// and domain/provenance. The domain barrel exports the canonical type; this
+// import-type pulls it in without creating a runtime dependency.
+import type { DataProvenance } from '../domain/provenance';
+
 // ---------------------------------------------------------------------------
 // Chain and Asset identifiers
 // ---------------------------------------------------------------------------
@@ -154,6 +159,21 @@ export interface RiskReport {
   generatedAt: number;
   /** Data sources consulted. */
   sources: string[];
+  /**
+   * Structured provenance for each data source consulted.
+   * Optional for backward compatibility — populated by analyzeTokenRiskV2.
+   */
+  provenance?: DataProvenance[];
+  /**
+   * Overall confidence in this report (derived from finding confidences).
+   * Optional for backward compatibility.
+   */
+  confidence?: 'high' | 'medium' | 'low' | 'unknown';
+  /**
+   * Fields that could not be checked due to missing or inaccessible data.
+   * Optional for backward compatibility.
+   */
+  missingData?: string[];
 }
 
 // ---------------------------------------------------------------------------

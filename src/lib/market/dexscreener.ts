@@ -335,6 +335,189 @@ export function normalizePairToToken(
   };
 }
 
+// ── Provenance-wrapped helpers ───────────────────────────────────────────────
+// These functions return ProviderResult<NormalizedMarketSnapshot[]> so the
+// Intelligence Engine and UI can display freshness indicators.
+// The underlying fetchPairsBatch / fetchLatestProfiles APIs are unchanged.
+
+import type { ProviderResult, NormalizedMarketSnapshot } from '../domain';
+import { makeProvenance, toChainQualifiedAddress } from '../domain';
+
+const DEXSCREENER_STALE_AFTER_MS = 60_000; // 60 seconds
+
+/**
+ * Map a DexPair to NormalizedMarketSnapshot.
+ * Returns null when the pair is missing price data.
+ */
+function pairToMarketSnapshot(pair: DexPair): NormalizedMarketSnapshot | null {
+  if (!pair.baseToken?.address) return null;
+
+  const fetchedAt = Date.now();
+  const provenance = makeProvenance({
+    providerId: 'dexscreener',
+    sourceName: 'DexScreener API',
+    fetchedAt,
+    staleAfterMs: DEXSCREENER_STALE_AFTER_MS,
+    confidence: 'medium',
+    licenseClass: 'public',
+  });
+
+  return {
+    assetId: toChainQualifiedAddress('solana', 'mainnet-beta', pair.baseToken.address),
+    priceUsd: pair.priceUsd ?? '0',
+    priceNative: pair.priceUsd ?? '0', // DexScreener does not expose native price separately
+    liquidity24hUsd: String(pair.liquidity?.usd ?? 0),
+    volume24hUsd: String(pair.volume?.h24 ?? 0),
+    volume5mUsd: String(pair.volume?.m5 ?? 0),
+    priceChange5m: pair.priceChange?.m5,
+    priceChange1h: pair.priceChange?.h1,
+    priceChange24h: pair.priceChange?.h24,
+    marketCapUsd: pair.marketCap != null ? String(pair.marketCap) : undefined,
+    txCount24h: (pair.txns?.h24?.buys ?? 0) + (pair.txns?.h24?.sells ?? 0),
+    buys24h: pair.txns?.h24?.buys,
+    sells24h: pair.txns?.h24?.sells,
+    pairAddress: pair.pairAddress,
+    dexId: pair.dexId,
+    provenance,
+  };
+}
+
+/**
+ * Fetch pairs for a list of addresses and return normalized snapshots with
+ * provenance metadata. Additive wrapper over fetchPairsBatch — does not change
+ * the underlying caching or circuit breaker behavior.
+ */
+export async function fetchPairsBatchWithProvenance(
+  addresses: string[],
+): Promise<ProviderResult<NormalizedMarketSnapshot[]>> {
+  const warnings: string[] = [];
+  const missingFields: string[] = [];
+
+  let rawMap: Map<string, DexPair[]>;
+  try {
+    rawMap = await fetchPairsBatch(addresses);
+  } catch (err) {
+    return {
+      data: null,
+      provenance: [],
+      warnings: [`fetchPairsBatch failed: ${err instanceof Error ? err.message : String(err)}`],
+      missingFields: [],
+      status: 'error',
+    };
+  }
+
+  const snapshots: NormalizedMarketSnapshot[] = [];
+  const provenanceList = [
+    makeProvenance({
+      providerId: 'dexscreener',
+      sourceName: 'DexScreener API',
+      fetchedAt: Date.now(),
+      staleAfterMs: DEXSCREENER_STALE_AFTER_MS,
+      confidence: 'medium',
+      licenseClass: 'public',
+    }),
+  ];
+
+  for (const [addr, pairs] of rawMap) {
+    if (pairs.length === 0) {
+      warnings.push(`No pairs found for address ${addr}`);
+      missingFields.push(addr);
+      continue;
+    }
+    for (const pair of pairs) {
+      const snapshot = pairToMarketSnapshot(pair);
+      if (snapshot) {
+        snapshots.push(snapshot);
+      } else {
+        warnings.push(`Skipped malformed pair for ${addr}`);
+      }
+    }
+  }
+
+  const status =
+    snapshots.length === 0
+      ? 'unavailable'
+      : missingFields.length > 0
+        ? 'partial'
+        : 'ok';
+
+  return {
+    data: snapshots,
+    provenance: provenanceList,
+    warnings,
+    missingFields,
+    status,
+  };
+}
+
+/**
+ * Fetch latest Solana token profiles and return normalized snapshots with
+ * provenance metadata. Additive wrapper over fetchLatestProfiles.
+ *
+ * NOTE: Profile-only objects do not contain price/volume data, so the returned
+ * snapshots will have zeros for numeric market fields. Callers should follow
+ * up with fetchPairsBatchWithProvenance for full market data.
+ */
+export async function fetchLatestPairsWithProvenance(
+  mode: 'latest' | 'boosted' | 'both' = 'latest',
+): Promise<ProviderResult<NormalizedMarketSnapshot[]>> {
+  const warnings: string[] = [];
+
+  let profiles: DexProfile[];
+  try {
+    profiles = await fetchLatestProfiles(mode);
+  } catch (err) {
+    return {
+      data: null,
+      provenance: [],
+      warnings: [`fetchLatestProfiles failed: ${err instanceof Error ? err.message : String(err)}`],
+      missingFields: [],
+      status: 'error',
+    };
+  }
+
+  if (profiles.length === 0) {
+    return {
+      data: [],
+      provenance: [
+        makeProvenance({
+          providerId: 'dexscreener',
+          sourceName: 'DexScreener API',
+          fetchedAt: Date.now(),
+          staleAfterMs: DEXSCREENER_STALE_AFTER_MS,
+          confidence: 'medium',
+          licenseClass: 'public',
+        }),
+      ],
+      warnings: ['No profiles returned from DexScreener'],
+      missingFields: [],
+      status: 'unavailable',
+    };
+  }
+
+  // Fetch market data for all profile addresses in one batch
+  const addresses = profiles.map((p) => p.tokenAddress);
+  const batchResult = await fetchPairsBatchWithProvenance(addresses);
+
+  if (batchResult.status === 'error') {
+    warnings.push('Market data batch fetch failed; returning profile-only data');
+    // Fall through with empty snapshots
+  }
+
+  const finalData = batchResult.data ?? [];
+  if (batchResult.warnings.length > 0) {
+    warnings.push(...batchResult.warnings);
+  }
+
+  return {
+    data: finalData,
+    provenance: batchResult.provenance,
+    warnings,
+    missingFields: batchResult.missingFields,
+    status: finalData.length === 0 ? 'unavailable' : batchResult.status,
+  };
+}
+
 // ── Cache management ─────────────────────────────────────────────────────────
 
 /** Clear all cached pairs (for testing). */
