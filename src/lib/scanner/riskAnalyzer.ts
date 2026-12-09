@@ -61,8 +61,9 @@ function releaseRpcSlot(): void {
 const _riskCache = new Map<string, { data: RiskAnalysis; ts: number }>();
 const RISK_CACHE_TTL = 5 * 60 * 1000;
 
-// WARNING: top10HolderPercent uses integer division (precision loss for small percentages).
-// Example: 3 out of 1000 tokens → (3n * 100n) / 1000n = 0 (not 0.3).
+// WARNING: top10HolderPercent in this legacy path uses floating-point division
+// (since the main RPC path uses basis-points). Values below 1% are now preserved
+// (e.g. 3 out of 1000 tokens → 0.30%, not 0).
 async function _analyzeTokenRiskLegacy(
   connection: Connection,
   mint: string,
@@ -234,8 +235,8 @@ export function checkMintAuthority(mintInfo: Mint): RiskFinding | null {
 /**
  * Adapter-style risk analysis returning a structured RiskReport.
  *
- * NOTE: top10HolderPercent uses integer division (precision loss for small percentages).
- * Example: 3 out of 1000 → (3n * 100n) / 1000n = 0 (not 0.3).
+ * NOTE: top10HolderPercent uses basis-points math (multiply 10000n before integer div)
+ * to preserve 2-decimal precision. Example: 1/1000 → 0.10% (not 0).
  *
  * @param mintAddress - Solana mint address string
  * @param connection - Solana RPC connection (must NOT be a mainnet connection in tests — mock instead)
@@ -275,8 +276,9 @@ export async function analyzeTokenRiskV2(
       const top10Sum = largest.value
         .slice(0, 10)
         .reduce((sum, acc) => sum + BigInt(acc.amount), 0n);
-      // Integer division — precision loss for small percentages (documented above)
-      const top10Pct = Number((top10Sum * 100n) / supply);
+      // GH-A07: use basis-points (×10000, then ÷100) to avoid integer precision loss.
+      // Example: 1/1000 supply → (1n * 10000n) / 1000n = 10 → 10/100 = 0.10% (not 0).
+      const top10Pct = Number((top10Sum * 10000n) / supply) / 100;
 
       if (top10Pct > 80) {
         findings.push({
@@ -284,7 +286,7 @@ export async function analyzeTokenRiskV2(
           severity: 'high',
           category: 'holder',
           title: 'High top-10 holder concentration',
-          description: `Top 10 wallets hold approximately ${top10Pct}% of supply.`,
+          description: `Top 10 wallets hold approximately ${top10Pct.toFixed(2)}% of supply.`,
           evidence: { top10HolderPercent: top10Pct },
           confidence: 0.9,
           observedAt: now,
@@ -295,7 +297,7 @@ export async function analyzeTokenRiskV2(
           severity: 'medium',
           category: 'holder',
           title: 'Elevated top-10 holder concentration',
-          description: `Top 10 wallets hold approximately ${top10Pct}% of supply.`,
+          description: `Top 10 wallets hold approximately ${top10Pct.toFixed(2)}% of supply.`,
           evidence: { top10HolderPercent: top10Pct },
           confidence: 0.9,
           observedAt: now,
