@@ -36,6 +36,9 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   'market/token': { max: 200, windowMs: 60_000 },
   'market/summary': { max: 60, windowMs: 60_000 },
 
+  // Wallet
+  'wallet/address': { max: 20, windowMs: 60_000 },
+
   // AI
   'ai/analyze': { max: 30, windowMs: 60_000 },
   'ai/inference': { max: 10, windowMs: 60_000 },
