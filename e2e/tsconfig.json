@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "moduleResolution": "node",
+    "noEmit": true
+  },
+  "include": ["./**/*.ts"],
+  "exclude": []
+}
