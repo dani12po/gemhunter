@@ -55,12 +55,20 @@ const SYSTEM_INSTRUCTION =
   'You are a crypto analytics assistant. Never predict prices, never recommend buying or selling. ' +
   "Cite only the provided data. If asked about anything outside the provided evidence, say you don't have that information.";
 
+export interface TokenSocialFields {
+  website?: string;
+  twitter?: string;
+  telegram?: string;
+  description?: string;
+}
+
 export function buildTokenAnalysisPrompt(
   tokenAddress: string,
   tokenName: string,
   tokenSymbol: string,
   marketData: Record<string, unknown>,
   riskFindings: Array<{ id: string; severity: string; title: string; description: string }>,
+  socialFields?: TokenSocialFields,
 ): string {
   const safeName = InputSanitizer.sanitize(tokenName, 100);
   const safeSymbol = InputSanitizer.sanitize(tokenSymbol, 50);
@@ -77,11 +85,35 @@ export function buildTokenAnalysisPrompt(
     )
     .join('\n');
 
-  return [
+  const socialLines: string[] = [];
+  if (socialFields) {
+    if (socialFields.website) {
+      socialLines.push(`  Website: ${InputSanitizer.sanitize(socialFields.website, 200)}`);
+    }
+    if (socialFields.twitter) {
+      socialLines.push(`  Twitter: ${InputSanitizer.sanitize(socialFields.twitter, 100)}`);
+    }
+    if (socialFields.telegram) {
+      socialLines.push(`  Telegram: ${InputSanitizer.sanitize(socialFields.telegram, 100)}`);
+    }
+    if (socialFields.description) {
+      socialLines.push(`  Description: ${InputSanitizer.sanitize(socialFields.description, 500)}`);
+    }
+  }
+
+  const lines = [
     SYSTEM_INSTRUCTION,
     '',
     `Token: ${safeSymbol} (${safeName})`,
     `Address: ${safeAddress}`,
+  ];
+
+  if (socialLines.length > 0) {
+    lines.push('', 'Social/Links:');
+    lines.push(...socialLines);
+  }
+
+  lines.push(
     '',
     'Market Data:',
     marketLines || '  (no market data available)',
@@ -90,7 +122,9 @@ export function buildTokenAnalysisPrompt(
     riskLines || '  (no risk findings)',
     '',
     'Provide a concise analysis of this token based solely on the data above.',
-  ].join('\n');
+  );
+
+  return lines.join('\n');
 }
 
 export function buildWalletSummaryPrompt(
