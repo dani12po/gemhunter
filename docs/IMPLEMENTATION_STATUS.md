@@ -24,11 +24,24 @@ Laporan fase berada di `docs/reports/PROMPT-0X-*.md`; laporan fase lama diarsipk
 | ---- | ------------------- | -------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P01  | SECURITY_HOTFIX     | **DONE** | `docs/archive/phase-reports/PROMPT-01-PLAN.md`, `PROMPT-01-REPORT.md` | GH-S02/S10 wallet-bound auth, GH-S04/S05/S11 proxy/upload/log hygiene, package.json jujur, next 14→15.5.29 (audit 27→0 critical), bs58/zod/@noble/curves dideklarasikan eksplisit.                                                                                                                                                                                                                                  |
 | P02  | FOUNDATION_TOOLING  | **DONE** | `docs/reports/PROMPT-02-REPORT.md` | Env satu sumber (`src/lib/env/*`, zod) + alias deprecated; extrnode fallback dihapus; fee wallet dari env (alamat hardcode dihapus dari src); `lib/explorer.ts` (cluster=devnet benar); ESLint flat config (0 error, ±83 warning `any`) + prettier; CI GitHub Actions; security headers pindah ke next.config.js; laporan lama diarsipkan; README/KNOWN_LIMITATIONS diselaraskan. 123/123 tests PASS, tsc PASS, build PASS. |
+| P03  | DESIGN_SYSTEM       | **DONE** | `docs/reports/PROMPT-03-REPORT.md` | Inter+JetBrains Mono via next/font; design tokens `--gh-*`; 19 UI components; GemButton+btn-classic dihapus; raw hex=0; 51/51 component tests. |
+| P04  | APP_SHELL_ROUTING   | **DONE** | `docs/reports/PROMPT-04-REPORT.md` | Unified AppShell (sidebar+topbar+bottombar); redirect 308; favicon/OG/robots/sitemap; SEO metadata. |
+| P05  | LANDING_PAGE        | **DONE** | `docs/reports/PROMPT-05-REPORT.md` | 12 seksi landing; marketing routes tanpa wallet-adapter; risk disclosure; 263/269 tests. |
+| P06  | SCANNER_REWORK      | **DONE** | `docs/reports/PROMPT-06-REPORT.md` | scoring edge cases; narrative word-boundary; scanner tanpa wallet gate; React Query feed; 397 tests. |
+| P07  | TRADING_PAGES       | **DONE** | `docs/reports/PROMPT-07-REPORT.md` | Fee ATA server-side; 1 RPC batch balances; liquidity/create-token/burn refactor; alert(=0; 397 tests. |
+| P08  | PAGES_POLISH        | **DONE** | `docs/reports/PROMPT-08-REPORT.md` | Overview real data; AI Research; PlanComparison; Developers 2-col; Settings; design tokens final. |
+| P09  | BACKEND_HARDENING   | **DONE** | `docs/reports/PROMPT-09-REPORT.md` | Unified rateLimit (Upstash+in-memory); CSP nonce middleware; PII redaction log; respond.ts; 427 tests. |
+| P10  | QA_RELEASE_GATE     | **DONE** | `docs/reports/PROMPT-10-REPORT.md` | tsc 0 / lint 0 / vitest 427/427 / build PASS / scan-secrets 0 / check-no-raw-hex 0. E2E test files created. Verdict: READY FOR INTERNAL BETA ONLY. |
 
-## Blocker lintas fase (dari audit 01)
+## Blocker Status (dari audit awal, diperbarui P10)
 
-1. **SEC-01 (CRITICAL)**: `/burn-liquidity` membakar token apa pun (isLPToken selalu true, decimals 6 hardcode, mock-token button di produksi). Wajib diperbaiki/dihapus sebelum rilis apa pun.
-2. **SEC-02 (CRITICAL)**: `lockLpTokens` mengirim LP ke PDA SystemProgram — dana tidak dapat ditarik. Hapus/replace dengan lock program nyata.
-3. Install rusak di Windows dengan scripts aktif (`@stellar/stellar-sdk` postinstall) — perlu pruning `wallet-adapter-wallets` (SEC-06).
-4. Tidak ada test/CI sama sekali — fase 02 harus menambah harness test sebelum refactor besar.
-5. **Phase 06 subscription program adalah MOCK ONLY** — program yang sudah diaudit diperlukan sebelum billing mainnet.
+| Blocker | Status Final |
+|---------|-------------|
+| SEC-01: burn-liquidity membakar token apa pun | **FIXED** (fase 07: guard mint-authority CPMM) |
+| SEC-02: lockLpTokens → unrecoverable PDA | **FIXED** (fase 07: guard throws, UI dihapus) |
+| SEC-23: Next.js CVE critical | **FIXED** (fase P01: upgrade ke 15.5.29) |
+| SEC-24: bigint-buffer high | OPEN (accepted: mengganti Raydium SDK di luar scope) |
+| SEC-26: raydium-sdk-v2 alpha | OPEN (accepted: no stable replacement) |
+| Subscription program MOCK | OPEN (needs on-chain program audit + deploy) |
+| ESLint tidak dikonfigurasi | **FIXED** (fase P02: flat config, 0 error) |
+

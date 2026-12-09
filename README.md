@@ -2,7 +2,7 @@
 
 GEM HUNTER adalah aplikasi web (Next.js 15, App Router, TypeScript) untuk menemukan, menganalisis, dan menukar token di jaringan **Solana**: scanner token baru real-time, analisis risiko on-chain, swap via Jupiter, manajemen liquidity pool (Raydium CPMM), dan pembuatan SPL token.
 
-> **Status:** project internal/beta — subscription program masih MOCK; dependency audit: **0 critical, 4 high, 23 moderate** (keputusan risiko tertulis di [Security Findings](docs/SECURITY_FINDINGS.md); lihat [Known Limitations](docs/KNOWN_LIMITATIONS.md)). Lint & format terkonfigurasi (`npm run check`). Network default: **devnet**.
+> **Status:** internal/beta — semua 10 fase upgrade selesai; 427/427 tests hijau; build PASS; tsc 0; lint 0 error; audit 0 critical/4 high/23 moderate (accepted, lihat [Security Findings](docs/SECURITY_FINDINGS.md)). Subscription program masih MOCK. Lighhouse & E2E Playwright membutuhkan browser UI — lihat instruksi di [PROMPT-10-REPORT](docs/reports/PROMPT-10-REPORT.md). Network default: **devnet**. Lihat [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
 ---
 
@@ -49,7 +49,7 @@ npm run dev
 
 Buka http://localhost:3000. Prasyarat: Node.js 18+, npm, wallet Phantom/Solflare. Detail: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-Verifikasi yang sudah dijalankan di repo ini: `tsc --noEmit` PASS, `npx vitest run` 97/97 PASS, `npm run build` PASS.
+Verifikasi yang sudah dijalankan di repo ini: `tsc --noEmit` PASS, `npx vitest run` **427/427** PASS, `npm run build` PASS, `scan-secrets.mjs` PASS, `check-no-raw-hex.mjs` PASS.
 
 ## Screenshots
 
@@ -76,11 +76,12 @@ Setiap swap dikenakan platform fee **0.5% (50 bps)**, dikirim ke fee wallet via 
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)               | Vercel, Ollama, RPC, monitoring, rollback |
 | [docs/API_REFERENCE.md](docs/API_REFERENCE.md)         | Semua API endpoint                        |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | Daftar jujur keterbatasan                 |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md)                 | Riwayat perubahan fase 01-09              |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md)                 | Riwayat perubahan: original fase 01-09 + upgrade prompt pack P01-P10 |
+| [docs/FINAL_RELEASE_REPORT.md](docs/FINAL_RELEASE_REPORT.md) | Verdict rilis & tindakan manual sebelum go-live |
 
 ## Tech Stack
 
-Next.js 14 (App Router) · TypeScript 5 · @solana/wallet-adapter (Phantom, Solflare) · Jupiter Aggregator API v1 (server proxy) · Raydium SDK v2 CPMM · DexScreener API · Vitest.
+Next.js 15.5.29 (App Router) · TypeScript 5 · @solana/wallet-adapter (Phantom, Solflare) · Jupiter Aggregator API v1 (server proxy) · Raydium SDK v2 CPMM · DexScreener API · React Query · Vitest 427 tests · ESLint (0 error).
 
 ## Disclaimer
 
