@@ -13,6 +13,7 @@ import { hitungSkor, hitungGemScore, deteksiRedFlag } from '@/lib/scoring';
 import { checkRateLimit, getClientIp, rateLimitHeaders } from '@/lib/security/rateLimit';
 import { RATE_LIMITS } from '@/lib/security/rateLimits';
 import { log } from '@/lib/log';
+import { detectAddressNamespace } from '@/lib/chain/detectAddress';
 
 // Solana base58 address (32–44 chars, optional pump suffix)
 const ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,48}(pump)?$/i;
@@ -36,6 +37,15 @@ export async function GET(
   const { address } = await context.params;
 
   const resolvedAddress = (address ?? '').trim();
+
+  // GH-A05: check address namespace before accepting any chain-specific processing
+  const namespace = detectAddressNamespace(resolvedAddress);
+  if (namespace === 'evm') {
+    return NextResponse.json(
+      { error: 'CHAIN_NOT_SUPPORTED', message: 'EVM chains are not yet supported. This endpoint is Solana-only.' },
+      { status: 422 },
+    );
+  }
 
   if (!ADDRESS_RE.test(resolvedAddress)) {
     return NextResponse.json({ error: 'Invalid Solana address' }, { status: 400 });
