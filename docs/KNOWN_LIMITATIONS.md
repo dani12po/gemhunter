@@ -19,11 +19,11 @@ Last updated: Prompt Pack P10 (QA Gate). Removed: items fixed in P01-P09. Added:
 
 ## Risk & data quality
 
-8. **`top10HolderPercent` uses integer division.** Values below 1% truncate to 0 (e.g. 3/1000 → 0, not 0.3%) — documented in `src/lib/scanner/riskAnalyzer.ts`.
+8. **`top10HolderPercent` precision fixed (GH-A07, Phase 01).** The previous integer-division calculation truncated small percentages to 0 (e.g. 3/1000 → 0, not 0.3%). Fixed in Phase 01 by using basis-points arithmetic (multiply 10000n before integer div, then ÷100). Values below 1% now display correctly to 2 decimal places.
 9. **Liquidity lock evidence is never available** — the risk score unconditionally adds 20 conservative points to every token.
 10. **Wallet history is partial** — basic RPC-based activity only; no indexer-grade history, no internal transfers.
 11. **DexScreener data can be stale or manipulated** (wash trading inflates volume ratios, the main scanner scoring input). Scanner rate-limit exposure is client-side (SEC-08, open).
-12. **CSV export does not sanitize formula injection** (SEC-11, open).
+12. **CSV export formula injection escape (GH-A09, FIXED P06).** `sanitizeCsvCell()` in `src/hooks/useScanner.ts` prefixes cells starting with `= + - @ \t \r` with an apostrophe. Fixed in Phase 06 (P06).
 13. **`API_PUMPFUN_GRADUATED`** points to the same DexScreener endpoint as `API_LATEST_PROFILES` — no separate "graduated" data is available from DexScreener API; label is cosmetic (GH-F06, partial).
 
 ## AI
@@ -42,6 +42,13 @@ Last updated: Prompt Pack P10 (QA Gate). Removed: items fixed in P01-P09. Added:
 22. **Coverage below 85% for:** `format.ts` (70%), `scoring.ts` (60%), `storage.ts` (62%), `lib/api/respond.ts` (46%). These are pre-existing gaps, not regressions.
 23. **Playwright E2E and Lighthouse not run.** Test files exist in `e2e/` but require a Chromium browser download to execute. Lighthouse requires a running production server.
 24. **`create-token` supply float-parsed in some paths** (SEC-12, partial) — wizard UI uses BigInt but some validation paths still parse float.
+
+## Evolution Phase 01 additions (GH-A03, GH-A04, GH-A10, GH-A11)
+
+25. **AI/MCP quota in-memory per-instance (GH-A03).** AI quota (`src/lib/ai/rateLimiter.ts`) and MCP quota are stored in separate in-memory Maps, reset on cold start, and are not consistent across Vercel instances. The final architecture requires a canonical on-chain quota ledger; this implementation is a placeholder. Do not advertise quota enforcement as globally consistent.
+26. **Subscription program still mock (GH-A04).** No subscription contract is deployed on-chain. All users resolve to free tier. Paid plans MUST NOT be activated or advertised as live before the program is audited and deployed. See `docs/SUBSCRIPTION.md` and the `MOCK_SUBSCRIPTION_PROGRAM_ID` env flag.
+27. **CSP still Report-Only (GH-A10).** `Content-Security-Policy-Report-Only` header is set in middleware. It is not enforced. Monitor CSP reports at the `/api/csp-report` endpoint on staging before switching to enforcement mode.
+28. **E2E and Lighthouse not in CI (GH-A11).** Playwright E2E tests exist in `e2e/` but Chromium is not installed in the CI environment and no step runs them. Lighthouse requires a live server. Neither is a release gate today — this is a known gap that must be closed before production launch.
 
 ## Product gaps (planned, not present)
 
