@@ -10,6 +10,7 @@
 
 import { NextResponse } from 'next/server';
 import { log } from '@/lib/log';
+import { getProviderStatusSummary } from '@/lib/providers/status';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -81,12 +82,17 @@ export async function GET(): Promise<NextResponse> {
 
     const status = hasConfiguredDeps && !rpc ? 'degraded' : 'ok';
 
+    // Provider status — best-effort ephemeral circuit breaker state.
+    // No API keys or sensitive URLs are included.
+    const providers = getProviderStatusSummary();
+
     return NextResponse.json(
       {
         status,
         version: process.env.npm_package_version ?? '1.0.0',
         uptime: Math.floor((Date.now() - START_TIME) / 1000),
         deps: { rpc, redis, ollama },
+        providers,
       },
       {
         headers: {
