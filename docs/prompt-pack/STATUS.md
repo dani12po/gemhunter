@@ -29,7 +29,7 @@ Catatan baseline:
 | 07 TRADING_PAGES | **DONE** | 231275d / 65b9090 / b3ae6cc / 27c4ab5 / 58862dc / 878cef9 / 8ca878b / 62827eb |
 | 08 PAGES_POLISH | **DONE** | T1: 3e94e31 / T2: 3ca286e / T3: b902771 / T4: 164c24c / T5: a13810b / T6: 139c56c |
 | 09 BACKEND_HARDENING | **DONE** | (see below) |
-| 10 QA_RELEASE_GATE | **DONE** | (see commit below) |
+| 10 QA_RELEASE_GATE | **DONE** | 03e00d4 |
 
 ## Phase 10 — QA & Release Gate Summary (selesai)
 
