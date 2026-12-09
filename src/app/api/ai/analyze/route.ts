@@ -16,6 +16,7 @@ import { fetchPairsBatch, normalizePairToToken } from '@/lib/market/dexscreener'
 import { hitungSkor, deteksiRedFlag } from '@/lib/scoring';
 import { log } from '@/lib/log';
 import { getRequestId } from '@/lib/api/respond';
+import { getClientIp } from '@/lib/security/rateLimit';
 import type { AiRequestContext, AiEvidence, AiResponse } from '@/lib/ai/types';
 
 export const runtime = 'nodejs';
@@ -24,14 +25,6 @@ const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 // DexScreener pair lookup accepts base58 with optional pump suffix
 const LOOKUP_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,48}(pump)?$/i;
-
-function getClientIpForAnalyze(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-  return 'unknown';
-}
 
 function isValidAddress(address: string): boolean {
   return SOLANA_ADDRESS_RE.test(address) || EVM_ADDRESS_RE.test(address);
@@ -139,22 +132,26 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   // Quota key: prefer proof.sub (wallet-bound), fall back to IP.
-  // This endpoint allows unauthenticated access but downgrades to IP-based quota.
-  let identifier: string = getClientIpForAnalyze(request) ?? 'unknown';
+  // GH-A01: use getClientIp() with explicit trust model (not naive x-forwarded-for[0]).
+  // GH-A02: if Bearer is present but invalid/expired → reject 401; never downgrade silently.
+  let identifier: string = getClientIp(request) ?? 'unknown';
   let plan: AiRequestContext['plan'] = 'free';
 
   const authHeader = request.headers.get('authorization');
   if (authHeader?.startsWith('Bearer ')) {
     const proof = authHeader.slice(7);
     const verified = verifyProof(proof);
-    if (verified?.sub) {
-      identifier = verified.sub;
-      plan = verified.plan ?? 'free';
+    if (!verified || !verified.sub) {
+      // Invalid or expired proof — reject with 401 (GH-A02)
+      return NextResponse.json(
+        { error: 'invalid_or_expired_proof' },
+        { status: 401, headers },
+      );
     }
-  } else {
-    // No auth — fall back to walletAddress if valid (backward-compat)
-    if (walletAddress) identifier = walletAddress;
+    identifier = verified.sub;
+    plan = verified.plan ?? 'free';
   }
+  // No auth header → use IP quota only. walletAddress body is NOT used as quota key (GH-A02).
 
   const context: AiRequestContext = {
     plan,
