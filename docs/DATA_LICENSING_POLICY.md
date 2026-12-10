@@ -90,6 +90,49 @@ This document records the data licensing status and usage rules for every extern
 
 ---
 
+### 1.5 GeckoTerminal
+
+| Field | Value |
+|---|---|
+| API type | Public REST API (no key required on free tier) |
+| Base URL | https://api.geckoterminal.com/api/v2 |
+| Cost | Free (rate-limited) |
+| Terms URL | https://www.geckoterminal.com/terms *(owner must review for commercial use)* |
+| Data rights assumed | `public` — displaying OHLCV/pool data to GEM HUNTER users |
+| Redistribution status | **UNVERIFIED** — do not redistribute raw API responses to third parties until terms are reviewed |
+| Rate limit | 30 requests/minute on free public tier |
+| Caching policy | 60 seconds (matches `defaultStaleAfterMs` in registry) |
+| Review status | Unverified as of P04 integration date |
+
+**Usage rules:**
+- Allowed: Fetching OHLCV candle data to display price charts to authenticated GEM HUNTER users.
+- Not allowed until reviewed: Re-exporting raw GeckoTerminal responses via any GEM HUNTER API endpoint or MCP tool that serves third-party clients.
+- Action required: Owner must review https://www.geckoterminal.com/terms and confirm commercial-display rights, then update this entry to `approvalState: 'approved'`.
+- Attribution note: GeckoTerminal is operated by CoinGecko. The chart footer displays "Source: GeckoTerminal" per their attribution expectations.
+
+---
+
+### 1.6 Lightweight Charts (TradingView)
+
+| Field | Value |
+|---|---|
+| Package | `lightweight-charts` v5.4.0 |
+| Repository | https://github.com/tradingview/lightweight-charts |
+| License | Apache 2.0 |
+| Maintained by | TradingView |
+| Attribution required | No strict attribution requirement under Apache 2.0, but charts display "Powered by lightweight-charts (Apache 2.0)" in the footer as good practice |
+| Redistribution | Permitted under Apache 2.0 (source modifications must be noted) |
+| Commercial use | Permitted under Apache 2.0 |
+| Review status | **Approved** — Apache 2.0 is a standard OSS license permitting commercial use |
+
+**Usage rules:**
+- Allowed: Using lightweight-charts in GEM HUNTER to render candlestick and volume charts.
+- Allowed: Distributing the app with lightweight-charts included.
+- Required: Retain the Apache 2.0 license notice in the package (this is handled automatically by npm/bundler).
+- Note: The chart footer in `CandleChart.tsx` displays "Powered by lightweight-charts (Apache 2.0)" as attribution.
+
+---
+
 ## 2. Platform Policy Rules
 
 These rules apply to all providers integrated into GEM HUNTER, present and future.
