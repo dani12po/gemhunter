@@ -96,6 +96,42 @@ input[type='number'] {
   0%,  100% { opacity: 0.4; }
   50%        { opacity: 0.7; }
 }
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.85); }
+}
+@keyframes flash-green {
+  0%   { background-color: color-mix(in srgb, var(--gh-green) 20%, transparent); }
+  100% { background-color: transparent; }
+}
+@keyframes flash-red {
+  0%   { background-color: color-mix(in srgb, var(--gh-red) 20%, transparent); }
+  100% { background-color: transparent; }
+}
+@keyframes flash-amber {
+  0%   { background-color: color-mix(in srgb, var(--gh-amber) 20%, transparent); }
+  100% { background-color: transparent; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(100%); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
 /* ── Utility helpers ── */
 .tabular-nums {
@@ -113,10 +149,66 @@ input[type='number'] {
 .animate-shimmer {
   animation: shimmer 1.4s ease-in-out infinite;
 }
+.animate-pulse-dot {
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+.animate-flash-green {
+  animation: flash-green 600ms ease-out forwards;
+}
+.animate-flash-red {
+  animation: flash-red 600ms ease-out forwards;
+}
+.animate-flash-amber {
+  animation: flash-amber 600ms ease-out forwards;
+}
+.animate-fade-in {
+  animation: fade-in var(--duration-normal) var(--ease-out) both;
+}
+.animate-fade-up {
+  animation: fade-up var(--duration-slow) var(--ease-out) both;
+}
+.animate-scale-in {
+  animation: scale-in var(--duration-normal) var(--ease-out) both;
+}
+.animate-slide-up {
+  animation: slide-up var(--duration-slow) var(--ease-out) both;
+}
+.animate-slide-down {
+  animation: slide-down var(--duration-normal) var(--ease-out) both;
+}
 /* Focus ring helper (keep for GemButton compatibility) */
 .gem-focus:focus-visible {
   outline: 2px solid var(--gh-amber);
   outline-offset: 2px;
+}
+/* Radix Dialog animation via data-state */
+[data-state='open'] .dialog-content {
+  animation: scale-in var(--duration-normal) var(--ease-out) both;
+}
+[data-state='closed'] .dialog-content {
+  animation: scale-in var(--duration-fast) var(--ease-in) both reverse;
+}
+/* Mobile sheet slide-up */
+[data-state='open'].sheet-content {
+  animation: slide-up var(--duration-slow) var(--ease-out) both;
+}
+[data-state='closed'].sheet-content {
+  animation: slide-up var(--duration-normal) var(--ease-in) both reverse;
+}
+/* Dropdown slide-down */
+[data-state='open'].dropdown-content {
+  animation: slide-down var(--duration-fast) var(--ease-out) both;
+}
+[data-state='closed'].dropdown-content {
+  animation: slide-down var(--duration-fast) var(--ease-in) both reverse;
+}
+/* Surface gradient helpers */
+.surface-grad-1 { background-image: var(--surface-grad-1); }
+.surface-grad-2 { background-image: var(--surface-grad-2); }
+.surface-grad-3 { background-image: var(--surface-grad-3); }
+/* Border top highlight */
+.border-top-highlight {
+  border-top: var(--border-highlight);
 }
 
 /* ── Wallet adapter overrides ── */

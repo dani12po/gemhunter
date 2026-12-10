@@ -79,6 +79,12 @@ const config: Config = {
         modal: '0 8px 32px rgb(0 0 0 / 0.45)',
         overlay: '0 4px 16px rgb(0 0 0 / 0.3)',
         none: 'none',
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
+        'glow-amber': 'var(--glow-amber)',
+        'glow-green': 'var(--glow-green)',
+        'glow-red': 'var(--glow-red)',
       },
       transitionTimingFunction: {
         smooth: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
