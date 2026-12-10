@@ -36,6 +36,14 @@ export const ScoreRing: React.FC<ScoreRingProps> = ({
   const color = ringColor(clamped);
   const fontSize = Math.max(8, Math.round(size * 0.26));
 
+  // Animate from full offset (0%) to target offset on mount
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const animatedOffset = mounted ? offset : circumference;
+
   return (
     <span
       role="img"
@@ -65,9 +73,10 @@ export const ScoreRing: React.FC<ScoreRingProps> = ({
           strokeWidth={strokeWidth}
           stroke={color}
           strokeDasharray={circumference}
-          strokeDashoffset={offset}
+          strokeDashoffset={animatedOffset}
           strokeLinecap="round"
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ transition: 'stroke-dashoffset 600ms cubic-bezier(0.2,0.8,0.2,1)' }}
         />
         <text
           x={size / 2}

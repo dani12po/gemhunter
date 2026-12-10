@@ -92,6 +92,39 @@ export async function verifyEntitlement(
 ): Promise<EntitlementResult> {
   const now = Math.floor(Date.now() / 1000);
 
+  // ── Dev mock: MOCK_WALLET_PLAN_MAP overrides plan per wallet ──────────────
+  // Only active when NODE_ENV !== 'production' AND MOCK_SUBSCRIPTION_PROGRAM_ID is set.
+  const isMockMode =
+    process.env.NODE_ENV !== 'production' &&
+    Boolean(process.env.MOCK_SUBSCRIPTION_PROGRAM_ID);
+
+  if (isMockMode) {
+    const mapStr = process.env.MOCK_WALLET_PLAN_MAP;
+    if (mapStr) {
+      try {
+        const planMap = JSON.parse(mapStr) as Record<string, unknown>;
+        const rawPlan = planMap[walletAddress];
+        const validPlans: AiPlan[] = ['free', 'starter', 'pro', 'elite'];
+        const plan: AiPlan =
+          typeof rawPlan === 'string' && (validPlans as string[]).includes(rawPlan)
+            ? (rawPlan as AiPlan)
+            : 'free';
+        const periodDays =
+          plan === 'starter' ? 7 : plan === 'pro' || plan === 'elite' ? 30 : 0;
+        const expiryTs = periodDays > 0 ? now + periodDays * 24 * 60 * 60 : 0;
+        return {
+          plan,
+          expiryTs,
+          isActive: true,
+          source: 'fallback_free',
+          verifiedAt: now,
+        };
+      } catch {
+        // malformed JSON — fall through to normal flow
+      }
+    }
+  }
+
   try {
     const programIdStr =
       process.env.MOCK_SUBSCRIPTION_PROGRAM_ID ?? 'GemHunterSubXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';

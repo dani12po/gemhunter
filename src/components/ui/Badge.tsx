@@ -19,6 +19,8 @@ const badgeVariants = cva(
         negative: 'border-negative/30 bg-negative/12 text-danger-bright',
         warning: 'border-accent/30 bg-accent/12 text-accent',
         accent: 'border-accent/30 bg-accent/12 text-accent',
+        /** pulse — for 'live' status indicators */
+        pulse: 'border-positive/30 bg-positive/12 text-positive',
       },
       size: {
         sm: 'px-1.5 py-0.5 text-xs',
@@ -42,7 +44,10 @@ const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       {dot && (
         <span
           aria-hidden="true"
-          className="inline-block h-1.5 w-1.5 rounded-full bg-current"
+          className={cn(
+            'inline-block h-1.5 w-1.5 rounded-full bg-current',
+            variant === 'pulse' && 'animate-pulse-dot',
+          )}
         />
       )}
       {children}

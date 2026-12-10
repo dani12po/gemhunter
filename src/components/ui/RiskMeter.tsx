@@ -28,6 +28,13 @@ export const RiskMeter: React.FC<RiskMeterProps> = ({
 }) => {
   const cfg = LEVEL_CONFIG[level];
 
+  // Animate from 0 to target width on mount
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   return (
     <span
       role="meter"
@@ -39,8 +46,11 @@ export const RiskMeter: React.FC<RiskMeterProps> = ({
     >
       <span className="relative h-1.5 w-full overflow-hidden rounded-full bg-gh-raised">
         <span
-          className={cn('absolute inset-y-0 left-0 rounded-full transition-all duration-300', cfg.barClass)}
-          style={{ width: `${cfg.fill}%` }}
+          className={cn('absolute inset-y-0 left-0 rounded-full', cfg.barClass)}
+          style={{
+            width: mounted ? `${cfg.fill}%` : '0%',
+            transition: 'width 500ms cubic-bezier(0.2,0.8,0.2,1)',
+          }}
           aria-hidden="true"
         />
       </span>

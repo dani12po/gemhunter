@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/cn';
+import { HoverLift } from '@/components/motion/HoverLift';
 
 const cardVariants = cva('rounded-lg text-gh-text', {
   variants: {
@@ -19,12 +20,32 @@ const cardVariants = cva('rounded-lg text-gh-text', {
 
 export interface CardProps
   extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof cardVariants> {}
+    VariantProps<typeof cardVariants> {
+  /** Wrap with HoverLift animation */
+  hover?: boolean;
+  /** Show top-edge border highlight */
+  highlight?: boolean;
+}
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
-  ({ className, variant, ...props }, ref) => (
-    <div ref={ref} className={cn(cardVariants({ variant }), className)} {...props} />
-  ),
+  ({ className, variant, hover = false, highlight = false, ...props }, ref) => {
+    const inner = (
+      <div
+        ref={ref}
+        className={cn(
+          cardVariants({ variant }),
+          highlight && 'border-top-highlight',
+          className,
+        )}
+        {...props}
+      />
+    );
+
+    if (hover) {
+      return <HoverLift>{inner}</HoverLift>;
+    }
+    return inner;
+  },
 );
 Card.displayName = 'Card';
 
