@@ -4,7 +4,7 @@
 
 import type { AiEvidence, AiResponse, AiRequestContext } from './types';
 
-const DISCLAIMER = 'AI-generated analysis — not financial advice. This is not investment advice.';
+const DISCLAIMER = 'Deterministic analysis — not AI-generated. This is not financial advice.';
 
 export function generateTokenSummary(
   tokenAddress: string,

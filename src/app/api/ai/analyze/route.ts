@@ -269,6 +269,9 @@ export async function POST(request: Request): Promise<NextResponse> {
         tokensUsed: 0,
         quotaRemaining: remainingAfter,
         quotaResetAt: quota.resetAt,
+        evidenceSources: evidence.map((e) => e.source),
+        promptVersion: '2',
+        generatedAt: Date.now(),
       };
     } else {
       // Offline fallback — deterministic rules over the SAME real evidence
@@ -291,6 +294,9 @@ export async function POST(request: Request): Promise<NextResponse> {
           evidences: evidence,
           quotaRemaining: remainingAfter,
           quotaResetAt: quota.resetAt,
+          evidenceSources: evidence.map((e) => e.source),
+          promptVersion: '2',
+          generatedAt: Date.now(),
         };
       } else if (type === 'score') {
         aiResponse = {
@@ -303,6 +309,9 @@ export async function POST(request: Request): Promise<NextResponse> {
           evidences: evidence,
           quotaRemaining: remainingAfter,
           quotaResetAt: quota.resetAt,
+          evidenceSources: evidence.map((e) => e.source),
+          promptVersion: '2',
+          generatedAt: Date.now(),
         };
       } else {
         aiResponse = {
@@ -310,6 +319,9 @@ export async function POST(request: Request): Promise<NextResponse> {
           evidences: evidence,
           quotaRemaining: remainingAfter,
           quotaResetAt: quota.resetAt,
+          evidenceSources: evidence.map((e) => e.source),
+          promptVersion: '2',
+          generatedAt: Date.now(),
         };
       }
     }
@@ -324,6 +336,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       evidences: evidence,
       quotaRemaining: remainingAfter,
       quotaResetAt: quota.resetAt,
+      evidenceSources: evidence.map((e) => e.source),
+      promptVersion: '2',
+      generatedAt: Date.now(),
     };
   }
 

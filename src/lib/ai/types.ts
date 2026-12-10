@@ -52,6 +52,13 @@ export interface AiResponse {
   quotaRemaining?: number;
   /** Epoch ms when the daily quota resets (UTC midnight). */
   quotaResetAt?: number;
+  /**
+   * List of evidence source ids included in the prompt (provenance tracing).
+   * Present when real server-side evidence was fetched.
+   */
+  evidenceSources?: string[];
+  /** Prompt schema version — incremented when the prompt structure changes. */
+  promptVersion?: string;
 }
 
 export interface AiCapabilities {
