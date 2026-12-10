@@ -1,0 +1,118 @@
+GEM HUNTER — PHASE 10 QUALITY GATE RESULTS
+Branch: upgrade/pro-redesign
+Date: 2026-12-10
+Environment: Windows / PowerShell / Node.js
+
+═══════════════════════════════════════════════════════════════
+1. git log --oneline -5
+═══════════════════════════════════════════════════════════════
+42c8100 (HEAD -> upgrade/pro-redesign) docs(report): Phase 08 evolution report
+c85a38a test: procurement and ROI scoring tests
+abf3185 feat(admin): procurement admin page (dev only)
+91efb8b feat(providers): provider ROI scoring
+0697783 docs(revenue): revenue allocation framework
+
+═══════════════════════════════════════════════════════════════
+2. npx tsc --noEmit 2>&1
+═══════════════════════════════════════════════════════════════
+(no output — 0 errors)
+
+Exit code: 0
+
+═══════════════════════════════════════════════════════════════
+3. npm run lint 2>&1 | Select-Object -Last 5
+═══════════════════════════════════════════════════════════════
+  71:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+✖ 86 problems (0 errors, 86 warnings)
+  0 errors and 2 warnings potentially fixable with the --fix option.
+
+Exit code: 0 (warnings only, 0 errors)
+
+═══════════════════════════════════════════════════════════════
+4. npx vitest run 2>&1 | Select-Object -Last 10
+═══════════════════════════════════════════════════════════════
+ RUN  v5.1.2 D:/gemhunter
+{"level":"info","msg":"ai/inference: health check","ts":"2026-12-10T00:09:02.646Z"}
+{"level":"info","msg":"upload: completed successfully","ts":"2026-12-10T00:09:04.776Z"}
+ Test Files  43 passed (43)
+      Tests  705 passed (705)
+   Start at  07:08:59
+   Duration  8.81s (tests 45%, import 31%, worker 16%, environment 6%, transform 4%)
+
+Exit code: 0 (--pool=vmForks required on Windows; see PHASE-08-REPORT.md note)
+
+═══════════════════════════════════════════════════════════════
+5. npm run build 2>&1 | Select-Object -Last 15
+═══════════════════════════════════════════════════════════════
+├ ○ /legal/privacy                         207 B         103 kB
+├ ○ /legal/risk                            207 B         103 kB
+├ ○ /legal/terms                           207 B         103 kB
+├ ○ /manifest.webmanifest                  207 B         103 kB
+├ ƒ /opengraph-image                       207 B         103 kB
+├ ○ /pricing                               182 B         180 kB
+├ ○ /robots.txt                            207 B         103 kB
+├ ○ /security                            1.55 kB         104 kB
+└ ○ /sitemap.xml                           207 B         103 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/1255-d8a1861c775d9bcc.js      46.3 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
+  └ other shared chunks (total)          2.11 kB
+ƒ Middleware                             35.1 kB
+
+Exit code: 0 (build PASS — /legal/terms and /legal/privacy build correctly;
+  "pre-existing build issue" from earlier report was misleading —
+  lucide-react barrel issue was resolved in Phase 02 upgrade to Next 15.5.29)
+
+═══════════════════════════════════════════════════════════════
+6. npm audit 2>&1 | Select-Object -Last 8
+═══════════════════════════════════════════════════════════════
+# npm audit report
+bigint-buffer  *
+Severity: high
+bigint-buffer Vulnerable to Buffer Overflow via toBigIntLE() Function
+...
+27 vulnerabilities (23 moderate, 4 high)
+To address all issues possible (including breaking changes), run:
+  npm audit fix --force
+Some issues need review, and may require choosing a different dependency.
+
+Exit code: 1 (non-zero by design — vulnerabilities present, accepted in SECURITY_FINDINGS.md)
+Summary: 0 critical, 4 high, 23 moderate — same as Phase 02 baseline
+
+═══════════════════════════════════════════════════════════════
+7. node scripts/scan-secrets.mjs
+═══════════════════════════════════════════════════════════════
+No secrets detected.
+
+Exit code: 0
+
+═══════════════════════════════════════════════════════════════
+8. node scripts/check-no-raw-hex.mjs 2>&1 | Select-Object -Last 5
+═══════════════════════════════════════════════════════════════
+GEM HUNTER — Raw Hex Literal Check
+Files scanned: 293
+PASS: no raw hex literals found
+
+Exit code: 0
+
+═══════════════════════════════════════════════════════════════
+9. node scripts/check-contrast.mjs 2>&1 | Select-Object -Last 5
+═══════════════════════════════════════════════════════════════
+  ✓ Info text on card (#5b9bd5 on #242424): 5.24:1 (min 4.5:1)
+  ○ Subtle on page bg (decorative only): 3.89:1 — must not be used for meaningful text
+  ○ Subtle on card (decorative only): 3.47:1 — must not be used for meaningful text
+PASS: all required text pairs meet WCAG contrast thresholds
+
+Exit code: 0
+
+═══════════════════════════════════════════════════════════════
+GATE SUMMARY
+═══════════════════════════════════════════════════════════════
+tsc --noEmit          PASS    0 errors
+npm run lint          PASS    0 errors (86 warnings, pre-existing)
+vitest run            PASS    705/705 tests passing (43 test files)
+npm run build         PASS    compiled successfully
+scan-secrets          PASS    0 findings
+check-no-raw-hex      PASS    293 files scanned, 0 raw hex
+check-contrast        PASS    all required pairs pass WCAG AA
+npm audit             NOTE    0 critical, 4 high, 23 moderate (accepted risk — SECURITY_FINDINGS.md)
