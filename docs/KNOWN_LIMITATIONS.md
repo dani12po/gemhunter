@@ -2,7 +2,7 @@
 
 Honest inventory of what does not work, is mock, or is degraded. Consumers of this documentation should read this before trusting any feature.
 
-Last updated: Prompt Pack P10 (QA Gate). Removed: items fixed in P01-P09. Added: open items discovered or confirmed in P10.
+Last updated: Evolution Pack Phase 09-10 (Deployment + QA Gate). Removed: items fixed in Phases 01-09. Added: open items confirmed in Phase 10.
 
 ## Chains & trading
 
@@ -50,6 +50,34 @@ Last updated: Prompt Pack P10 (QA Gate). Removed: items fixed in P01-P09. Added:
 27. **CSP still Report-Only (GH-A10).** `Content-Security-Policy-Report-Only` header is set in middleware. It is not enforced. Monitor CSP reports at the `/api/csp-report` endpoint on staging before switching to enforcement mode.
 28. **E2E and Lighthouse not in CI (GH-A11).** Playwright E2E tests exist in `e2e/` but Chromium is not installed in the CI environment and no step runs them. Lighthouse requires a live server. Neither is a release gate today — this is a known gap that must be closed before production launch.
 
+## Deployment (new in Phase 09)
+
+29. **Vercel Free tier function limit.** Vercel Hobby plan allows approximately 12 serverless function slots. GEM HUNTER has approximately 15–17 API routes. Upgrade to Vercel Pro or consolidate routes before deploying to Hobby. Verify exact limit against current Vercel docs at deployment time.
+30. **No always-on worker on Vercel.** Continuous monitoring features (alerts, smart-money tracking, portfolio snapshots) cannot run on Vercel serverless. A separate self-hosted worker would be required. See `docs/OPTIONAL_WORKER.md`. No worker is implemented yet.
+31. **In-memory caches reset on cold start.** The DexScreener LRU cache (500 entries, 5-min TTL) is per-instance. Cold-start requests always fetch from DexScreener. This is acceptable for current load but means the first request after a cold start is slower.
+32. **Vercel Free tier limits must be re-verified at deployment time.** Values listed in `docs/DEPLOYMENT_CHECKLIST.md` are approximations. Verify function count, timeout, and bandwidth limits against current Vercel documentation before deploying.
+
 ## Product gaps (planned, not present)
 
 Smart money tracking, alerts/webhooks, portfolio snapshot, market overview — all exist only as MCP catalogue stubs. No notifications beyond browser gem alerts. No mobile app.
+
+## Items fixed in Evolution Phases 01-09 (removed from limitations)
+
+- **ESLint not configured** — fixed in Phase 02 (foundation/tooling).
+- **TypeScript strict mode not enabled** — fixed in Phase 02.
+- **No `tsconfig.json` paths** — configured in Phase 02.
+- **DexScreener called directly from browser** — fixed in Phase 03 (server-side proxy via `/api/market/`).
+- **No address namespace detection** — fixed in Phase 01 (`src/lib/chain/detectAddress.ts`).
+- **No provenance on market data** — fixed in Phase 03 (`DataProvenance` type).
+- **`top10HolderPercent` integer truncation** — fixed in Phase 01 (basis-points arithmetic).
+- **CSV formula injection** — pre-fixed in P06, confirmed in Phase 01.
+- **MRR arithmetic errors in UNIT_ECONOMICS.md** — fixed in Phase 01.
+- **MIT license claim in README** — fixed in Phase 01.
+- **next@14 critical CVEs** — fixed in Phase 02 (upgraded to next@15.5.29).
+- **No auth replay protection** — fixed in Phase 02 (nonce-based auth).
+- **No CORS policy** — fixed in Phase 02.
+- **No Zod schema validation** — fixed in Phase 03.
+- **No request timeouts** — fixed in Phase 03 (8s timeout on DexScreener).
+- **No circuit breaker** — fixed in Phase 03 (DexScreener circuit breaker).
+- **No MCP server** — implemented in Phase 06 (`/api/mcp`).
+- **No chain capability matrix** — implemented in Phase 04 (`docs/CHAIN_SUPPORT_MATRIX.md`).
