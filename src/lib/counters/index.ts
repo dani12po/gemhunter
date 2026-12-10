@@ -45,6 +45,16 @@ function createCounterStore(): CounterStore {
 export const counterStore: CounterStore = createCounterStore();
 
 /**
+ * Create a NEW counter store instance (same env-based selection).
+ * Used by the daily-quota ledgers (P06 Task 7) so their test resets never
+ * clear the shared trial counters, while production still gets the
+ * durable Upstash backend.
+ */
+export function createCounterStoreInstance(): CounterStore {
+  return createCounterStore();
+}
+
+/**
  * Returns the active counter store.
  * Prefer using the `counterStore` singleton directly; use this function when
  * you need to check durability or swap stores in tests.
