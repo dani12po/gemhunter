@@ -232,7 +232,8 @@ describe('calculateRiskScore', () => {
     });
 
     const result = calculateRiskScore(token);
-    // liquidityLockEvidence always adds 20; with no other risk → score = 20
+    // liquidityLockEvidence is listed in missingData (flag only, no score impact — GH-F07).
+    // Clean token with all authorities revoked and low concentration → score = 0.
     expect(result.score).toBeLessThanOrEqual(30);
   });
 

@@ -56,6 +56,25 @@ const serverSchema = z.object({
   MOCK_SUBSCRIPTION_PROGRAM_ID: z.string().optional(),
   MOCK_WALLET_PLAN_MAP: z.string().optional(),
   SUBSCRIPTION_PROGRAM_ID: z.string().optional(),
+
+  // ─── Visitor ID cookie signing (P01) ──────────────────────────────────────
+  // HMAC secret for signing the vh_id httpOnly cookie.
+  // - Optional in development (cookie is issued unsigned in dev).
+  // - Required in production: without it, visitor ID falls back to IP hash.
+  // Generate: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  VISITOR_COOKIE_SECRET: z
+    .string()
+    .min(32, 'VISITOR_COOKIE_SECRET must be at least 32 characters')
+    .optional(),
+
+  // ─── CSP enforce flag (P01) ───────────────────────────────────────────────
+  // Set to "true" to switch from Content-Security-Policy-Report-Only to
+  // enforced Content-Security-Policy. Only enable after /api/csp-report
+  // shows clean traffic in production. See docs/DEPLOYMENT_CHECKLIST.md.
+  CSP_ENFORCE: z
+    .string()
+    .optional()
+    .transform((val) => val === 'true'),
 });
 
 function parseServerEnv() {

@@ -169,7 +169,7 @@ describe('offlineAnalyzer', () => {
       72,
       ['Buy pressure 70% (+15pts)', 'Age 0.5h (+15pts)'],
       45,
-      ['No liquidity lock evidence (+20pts)'],
+      ['Liquidity lock: unknown (flag only, no score impact)'],
     );
 
     expect(result.isModelGenerated).toBe(false);

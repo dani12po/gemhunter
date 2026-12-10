@@ -23,7 +23,8 @@
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm test && node scripts/check-contrast.mjs && node scripts/check-no-raw-hex.mjs",
     "check:hex": "node scripts/check-no-raw-hex.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "pack:clean": "node scripts/make-clean-zip.mjs"
   },
   "dependencies": {
     "@metaplex-foundation/mpl-token-metadata": "^3.4.0",

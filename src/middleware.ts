@@ -107,11 +107,18 @@ export function middleware(req: NextRequest): NextResponse {
   // Pass nonce to layout via response header (layout reads via headers())
   response.headers.set('x-nonce', nonce);
 
-  // CSP in Report-Only mode
-  response.headers.set('Content-Security-Policy-Report-Only', buildCsp(nonce));
-
-  // Remove old CSP set by next.config.js (middleware takes over)
-  response.headers.delete('Content-Security-Policy');
+  // CSP: enforced or report-only depending on CSP_ENFORCE env flag.
+  // Set CSP_ENFORCE=true only after /api/csp-report shows clean traffic.
+  // See docs/DEPLOYMENT_CHECKLIST.md § CSP enforcement.
+  const cspEnforce = process.env.CSP_ENFORCE === 'true';
+  if (cspEnforce) {
+    response.headers.set('Content-Security-Policy', buildCsp(nonce));
+    response.headers.delete('Content-Security-Policy-Report-Only');
+  } else {
+    response.headers.set('Content-Security-Policy-Report-Only', buildCsp(nonce));
+    // Remove old CSP set by next.config.js (middleware takes over)
+    response.headers.delete('Content-Security-Policy');
+  }
 
   // CORS
   const origin = req.headers.get('origin');

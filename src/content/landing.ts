@@ -152,7 +152,7 @@ export const RISK_TRANSPARENCY = {
   limitations: [
     'Scores are not financial advice or buy/sell signals',
     'DexScreener data may be stale or manipulated by wash trading',
-    'Liquidity lock evidence is not verifiable on-chain (20-point conservative penalty applied)',
+    'Liquidity lock evidence is not verifiable on-chain (shown as "unknown" flag, no score impact)',
     'Wallet history is partial — no indexer-grade data',
     'On-chain data can be gamed by token creators',
     'A high score does not indicate safety or future performance',

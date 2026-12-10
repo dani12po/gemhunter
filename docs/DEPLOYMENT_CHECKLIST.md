@@ -82,7 +82,9 @@ Optional for full feature set:
 |---|---|
 | `PINATA_JWT` | Token creation (IPFS upload) |
 | `JUPITER_API_KEY` | Higher Jupiter API rate limits |
-| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Consistent cross-instance rate limiting |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Consistent cross-instance rate limiting and durable quota counters |
+| `VISITOR_COOKIE_SECRET` | Signed httpOnly cookie for anonymous visitor ID; falls back to IP hash without it |
+| `CSP_ENFORCE` | Switch CSP from Report-Only to enforced; set `true` only after clean CSP report traffic |
 | `OLLAMA_BASE_URL` | Live AI inference (not available on Vercel) |
 
 ---
@@ -155,6 +157,23 @@ Expected: token data loads with source and fetchedAt timestamp.
 GET https://your-domain.vercel.app/api/csp-report (or monitor logs)
 ```
 Check for any CSP violations in first 24 hours before switching to enforce mode.
+
+---
+
+## CSP Enforcement Switch Procedure
+
+The middleware ships with `Content-Security-Policy-Report-Only` (default, `CSP_ENFORCE=false`).
+Violations are logged to `/api/csp-report` but not blocked.
+
+To promote to enforced mode:
+
+1. Deploy to production with `CSP_ENFORCE=false` (default).
+2. Monitor `/api/csp-report` logs for 24–48 hours.
+3. Resolve all reported violations (inline scripts, external resources, fonts, etc.).
+4. Set `CSP_ENFORCE=true` in Vercel Environment Variables.
+5. Redeploy. The middleware will now use `Content-Security-Policy` (enforced).
+
+**Do not set `CSP_ENFORCE=true` without a clean CSP report log — it will break the app for users.**
 
 ---
 
