@@ -211,6 +211,12 @@ export default function SwapUI({ initialToToken }: SwapUIProps) {
         <Banner variant="error">{C.swapQuoteError}</Banner>
       )}
 
+      {quote && impact > 5 && (
+        <Banner variant="error">
+          Price impact is <strong>{impact.toFixed(2)}%</strong> — this trade will significantly move the market price. Proceed with caution.
+        </Banner>
+      )}
+
       <SwapStatus status={txStatus} signature={txSignature} error={txError} />
 
       {txDisabled && <Banner variant="warning">{C.txDisabledByNetwork}</Banner>}

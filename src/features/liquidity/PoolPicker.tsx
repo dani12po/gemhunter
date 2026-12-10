@@ -2,9 +2,11 @@
 
 /**
  * Detected LP positions list (Remove tab) — extracted from the monolith (T4).
+ * Pool cards wrapped with HoverLift for P07 UX polish.
  */
 
 import { Button, Skeleton } from '@/components/ui';
+import { HoverLift } from '@/components/motion/HoverLift';
 import { TRADE_CONTENT as C } from '@/content/trade';
 import { formatAmount, shortAddr, copyToClipboard } from './utils/math';
 import type { DetectedLpPool } from './types';
@@ -73,8 +75,8 @@ export function PoolPicker({
       ) : (
         <div className="flex flex-col gap-2">
           {detectedPools.map((lp) => (
+            <HoverLift key={lp.poolId} glow="amber">
             <div
-              key={lp.poolId}
               onClick={() => onSelect(lp)}
               role="button"
               tabIndex={0}
@@ -123,6 +125,7 @@ export function PoolPicker({
                 </div>
               )}
             </div>
+            </HoverLift>
           ))}
         </div>
       )}

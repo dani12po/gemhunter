@@ -3,8 +3,10 @@
 /**
  * Typed-confirmation dialog for burning LP tokens (T5).
  * The destructive button stays disabled until the user types "BURN".
+ * Wrong input triggers a shake animation; ready-to-burn button pulses amber.
  */
 
+import { useEffect, useRef, useState } from 'react';
 import {
   Button,
   Dialog,
@@ -42,6 +44,20 @@ export function BurnConfirmDialog({
   isLoading,
   onConfirm,
 }: BurnConfirmDialogProps) {
+  const [shake, setShake] = useState(false);
+  const prevConfirmRef = useRef('');
+
+  // Trigger shake when user types wrong input (not empty, not matching BURN)
+  useEffect(() => {
+    const prev = prevConfirmRef.current;
+    prevConfirmRef.current = confirmText;
+    if (confirmText.length > 0 && confirmText !== C.burnLpConfirmWord && prev !== confirmText) {
+      setShake(true);
+      const t = setTimeout(() => setShake(false), 450);
+      return () => clearTimeout(t);
+    }
+  }, [confirmText]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -82,7 +98,7 @@ export function BurnConfirmDialog({
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder="BURN"
               autoComplete="off"
-              className="font-mono"
+              className={`font-mono ${shake ? 'animate-shake' : ''}`}
             />
           </div>
         </DialogBody>
@@ -96,6 +112,7 @@ export function BurnConfirmDialog({
             loading={isLoading}
             onClick={onConfirm}
             aria-label={C.burnLpConfirmButton}
+            className={canBurn && !isLoading ? 'animate-pulse-amber' : ''}
           >
             {C.burnLpConfirmButton}
           </Button>

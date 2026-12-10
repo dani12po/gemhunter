@@ -3,6 +3,7 @@
 /**
  * SwapStatus — transaction progress / success / failure display.
  * Success links to the explorer via TxLink with the correct cluster.
+ * Success state shows amber CSS confetti particles.
  */
 
 import React from 'react';
@@ -18,6 +19,34 @@ interface SwapStatusProps {
   signature?: string;
   error?: string | null;
   amountLabel?: string;
+}
+
+/** Generate N amber confetti particles with random transforms. */
+function ConfettiParticles({ count = 12 }: { count?: number }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      {Array.from({ length: count }).map((_, i) => {
+        const tx = `${(Math.random() - 0.5) * 60}px`;
+        const rot = `${Math.random() * 360}deg`;
+        const delay = `${i * 0.06}s`;
+        const hue = Math.random() > 0.5 ? '#f5a623' : '#fff';
+        return (
+          <span
+            key={i}
+            className="confetti-particle"
+            style={{
+              left: `${10 + Math.random() * 80}%`,
+              top: `${10 + Math.random() * 60}%`,
+              background: hue,
+              '--tx': tx,
+              '--rot': rot,
+              animationDelay: delay,
+            } as React.CSSProperties}
+          />
+        );
+      })}
+    </div>
+  );
 }
 
 export const SwapStatus: React.FC<SwapStatusProps> = ({
@@ -40,10 +69,11 @@ export const SwapStatus: React.FC<SwapStatusProps> = ({
   if (status === 'success' && signature) {
     return (
       <div
-        className="flex flex-wrap items-center gap-2 rounded-lg border border-positive/30 bg-positive/12 px-3 py-2 text-sm"
+        className="relative flex flex-wrap items-center gap-2 overflow-hidden rounded-lg border border-positive/30 bg-positive/12 px-3 py-2 text-sm"
         role="status"
       >
-        <span className="font-medium text-positive">
+        <ConfettiParticles count={14} />
+        <span className="relative font-medium text-positive">
           {amountLabel ? `${C.successText} ${amountLabel}` : C.successText}
         </span>
         <TxLink signature={signature} network={DEFAULT_NETWORK} />

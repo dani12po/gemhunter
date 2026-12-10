@@ -1,9 +1,10 @@
 'use client';
 
 import { Badge } from '@/components/ui';
+import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import type { CreateTokenFormData } from './types';
 
-/** Live token preview card (kept from the original page, restyled). */
+/** Live token preview card with AnimatedNumber for supply count. */
 export function TokenPreview({
   formData,
   logoPreview,
@@ -11,6 +12,8 @@ export function TokenPreview({
   formData: CreateTokenFormData;
   logoPreview: string;
 }) {
+  const supplyNum = Number(formData.totalSupply?.replace(/[^0-9.]/g, '') || 0);
+
   return (
     <div className="rounded-xl border border-gh-border-subtle bg-gh-card p-6">
       <div className="mb-6 flex items-start justify-between">
@@ -45,7 +48,11 @@ export function TokenPreview({
             Total Supply
           </div>
           <div className="font-mono text-base font-bold text-gh-text">
-            {formData.totalSupply || '0'}
+            {supplyNum > 0 ? (
+              <AnimatedNumber value={supplyNum} flash={false} />
+            ) : (
+              formData.totalSupply || '0'
+            )}
           </div>
         </div>
         <div className="rounded-xl border border-gh-border-subtle/40 bg-gh-surface p-3">

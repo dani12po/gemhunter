@@ -211,6 +211,64 @@ input[type='number'] {
   border-top: var(--border-highlight);
 }
 
+/* ── Print styles — token report ── */
+@media print {
+  nav, aside, header, footer,
+  [data-print-hide],
+  .print\:hidden { display: none !important; }
+
+  .print\:block { display: block !important; }
+
+  body {
+    background: #fff !important;
+    color: #111 !important;
+    font-size: 12px !important;
+  }
+
+  /* Show only the report content */
+  #__next > * > *:not([data-print-report]) { display: none !important; }
+
+  /* Keyframes for confetti particles */
+  @keyframes confetti-fall {
+    0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--tx), 60px) rotate(var(--rot)); opacity: 0; }
+  }
+}
+
+/* ── Confetti particle (SwapStatus success) ── */
+@keyframes confetti-fall {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--tx, 0px), 60px) rotate(var(--rot, 180deg)); opacity: 0; }
+}
+.confetti-particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  animation: confetti-fall 0.8s ease-out forwards;
+}
+
+/* ── Shake animation (burn confirm wrong input) ── */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-6px); }
+  40%       { transform: translateX(6px); }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(4px); }
+}
+.animate-shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+/* ── Pulse amber (burn confirm button) ── */
+@keyframes pulse-amber {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gh-amber) 40%, transparent); }
+  50%       { box-shadow: 0 0 0 6px color-mix(in srgb, var(--gh-amber) 0%, transparent); }
+}
+.animate-pulse-amber {
+  animation: pulse-amber 1.4s ease-in-out infinite;
+}
+
 /* ── Wallet adapter overrides ── */
 .wallet-adapter-button {
   background: var(--gh-raised) !important;
