@@ -49,6 +49,9 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   'ai/analyze': { max: 30, windowMs: 60_000 },
   'ai/inference': { max: 10, windowMs: 60_000 },
 
+  // Trial engine (P06)
+  'trial/consume': { max: 20, windowMs: 60_000 },
+
   // CSP report (strict to prevent flooding)
   'csp-report': { max: 20, windowMs: 60_000 },
 };

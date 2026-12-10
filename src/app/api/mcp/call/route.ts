@@ -168,7 +168,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // ── 7. Quota check ─────────────────────────────────────────────────────────
-  const quota = mcpQuotaManager.check(walletAddress, plan, toolDef.quotaCost);
+  const quota = await mcpQuotaManager.check(walletAddress, plan, toolDef.quotaCost);
   if (!quota.allowed) {
     const retryAfter = Math.ceil((quota.resetAt - Date.now()) / 1000);
     return errorResponse(tool, 'QUOTA_EXCEEDED', 'Daily MCP quota exceeded', 429, {
@@ -200,8 +200,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   // ── 10. Consume quota ──────────────────────────────────────────────────────
-  mcpQuotaManager.consume(walletAddress, plan, toolDef.quotaCost);
-  const updatedQuota = mcpQuotaManager.getStatus(walletAddress, plan);
+  await mcpQuotaManager.consume(walletAddress, plan, toolDef.quotaCost);
+  const updatedQuota = await mcpQuotaManager.getStatus(walletAddress, plan);
 
   // ── 11. Build McpRequest ───────────────────────────────────────────────────
   const params =

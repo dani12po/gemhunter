@@ -1,47 +1,19 @@
-// In-memory per-wallet/IP rate limiter with UTC midnight daily reset.
-// No database, no localStorage — module-level Map only.
-// Entries older than 24 h are pruned on access.
+// AI daily rate limiter (P06 Task 7) — now backed by the unified
+// DailyQuotaLedger (P01 counter store) instead of a private Map.
+// Daily reset: UTC midnight. No database, no localStorage.
+//
+// Key convention: quota:ai:{identifier}:{yyyy-mm-dd}
 
-import type { AiPlan, AiRequestContext } from './types';
+import type { AiRequestContext } from './types';
 import { AI_DAILY_QUOTAS } from '../quota-limits';
+import { DailyQuotaLedger } from '../quota/dailyLedger';
 
 export const DAILY_QUOTAS = AI_DAILY_QUOTAS;
 
-interface QuotaEntry {
-  used: number;
-  resetAt: number; // next UTC midnight in ms
-}
+const ledger = new DailyQuotaLedger();
 
-const store = new Map<string, QuotaEntry>();
-
-/** Returns the next UTC midnight timestamp in ms. */
-function nextUtcMidnight(): number {
-  const now = new Date();
-  const midnight = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
-  );
-  return midnight.getTime();
-}
-
-/** Prune entries that have already passed their reset time. */
-function prune(): void {
-  const now = Date.now();
-  for (const [key, entry] of store.entries()) {
-    if (now >= entry.resetAt) {
-      store.delete(key);
-    }
-  }
-}
-
-function getOrCreate(identifier: string, _plan: AiPlan): QuotaEntry {
-  prune();
-  const now = Date.now();
-  let entry = store.get(identifier);
-  if (!entry || now >= entry.resetAt) {
-    entry = { used: 0, resetAt: nextUtcMidnight() };
-    store.set(identifier, entry);
-  }
-  return entry;
+function keyBase(identifier: string): string {
+  return `quota:ai:${identifier}`;
 }
 
 export interface QuotaResult {
@@ -53,34 +25,32 @@ export interface QuotaResult {
 /**
  * Check whether the identifier is within quota WITHOUT consuming.
  */
-export function checkQuota(context: AiRequestContext, identifier: string): QuotaResult {
-  const plan = context.plan;
-  const limit = DAILY_QUOTAS[plan];
-  const entry = getOrCreate(identifier, plan);
-  const remaining = Math.max(limit - entry.used, 0);
-  return {
-    allowed: entry.used < limit,
-    remaining,
-    resetAt: entry.resetAt,
-  };
+export async function checkQuota(
+  context: AiRequestContext,
+  identifier: string,
+): Promise<QuotaResult> {
+  const limit = DAILY_QUOTAS[context.plan];
+  const s = await ledger.check(keyBase(identifier), limit, 1);
+  return { allowed: s.allowed, remaining: s.remaining, resetAt: s.resetAt };
 }
 
 /**
  * Consume one quota unit. Call only after checkQuota confirms allowed.
  */
-export function consumeQuota(context: AiRequestContext, identifier: string): void {
-  const plan = context.plan;
-  const entry = getOrCreate(identifier, plan);
-  entry.used += 1;
+export async function consumeQuota(
+  context: AiRequestContext,
+  identifier: string,
+): Promise<void> {
+  await ledger.consume(keyBase(identifier), DAILY_QUOTAS[context.plan], 1);
 }
 
 export class RateLimiter {
-  checkQuota(context: AiRequestContext, identifier: string): QuotaResult {
+  async checkQuota(context: AiRequestContext, identifier: string): Promise<QuotaResult> {
     return checkQuota(context, identifier);
   }
 
-  consumeQuota(context: AiRequestContext, identifier: string): void {
-    consumeQuota(context, identifier);
+  async consumeQuota(context: AiRequestContext, identifier: string): Promise<void> {
+    await consumeQuota(context, identifier);
   }
 }
 
@@ -89,5 +59,5 @@ export const rateLimiter = new RateLimiter();
 
 /** TEST-ONLY: clears all quota state for test isolation. */
 export function _resetAll(): void {
-  store.clear();
+  ledger.reset();
 }

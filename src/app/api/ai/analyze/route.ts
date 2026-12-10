@@ -159,7 +159,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     // walletAddress deliberately omitted — NEVER sent to model
   };
 
-  const quota = checkQuota(context, identifier);
+  const quota = await checkQuota(context, identifier);
   if (!quota.allowed) {
     return NextResponse.json(
       { error: 'quota_exceeded', remaining: 0, resetAt: quota.resetAt },
@@ -168,8 +168,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   // Consume quota — remaining AFTER this request
-  consumeQuota(context, identifier);
-  const remainingAfter = Math.max(checkQuota(context, identifier).remaining, 0);
+  await consumeQuota(context, identifier);
+  const remainingAfter = Math.max((await checkQuota(context, identifier)).remaining, 0);
 
   // ── Evidence assembly (real market data, GH-F10/KNOWN_LIMITATIONS #13-14) ──
   const evidence: AiEvidence[] = [];
