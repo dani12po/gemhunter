@@ -18,6 +18,60 @@ import type { ChainQualifiedAddress } from './identity';
 import type { DataProvenance } from './provenance';
 
 // ---------------------------------------------------------------------------
+// Timeframe
+// ---------------------------------------------------------------------------
+
+export type Timeframe = '1m' | '5m' | '15m' | '1h' | '4h' | '1d';
+
+// ---------------------------------------------------------------------------
+// Candle / OHLCV
+// ---------------------------------------------------------------------------
+
+/**
+ * Normalized OHLCV candle. All price/volume values are decimal-safe strings.
+ * Never use number for prices — floating-point imprecision corrupts tiny prices.
+ */
+export interface NormalizedCandle {
+  /** Unix milliseconds (not seconds) for the candle open time. */
+  timestamp: number;
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+  volume: string;
+  provenance: DataProvenance;
+}
+
+// ---------------------------------------------------------------------------
+// Liquidity snapshot
+// ---------------------------------------------------------------------------
+
+/**
+ * Point-in-time liquidity reading for a pool.
+ * reserve0/reserve1 may be '0' when the provider does not expose them (D6).
+ */
+export interface LiquiditySnapshot {
+  /** Unix milliseconds. */
+  timestamp: number;
+  liquidityUsd: string;
+  reserve0: string;
+  reserve1: string;
+  provenance: DataProvenance;
+}
+
+// ---------------------------------------------------------------------------
+// Price series
+// ---------------------------------------------------------------------------
+
+/** A complete OHLCV series for one pair at one timeframe. */
+export interface PriceSeries {
+  candles: NormalizedCandle[];
+  timeframe: Timeframe;
+  pairAddress: string;
+  provenance: DataProvenance[];
+}
+
+// ---------------------------------------------------------------------------
 // Token entity
 // ---------------------------------------------------------------------------
 

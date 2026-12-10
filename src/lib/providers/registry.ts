@@ -113,6 +113,25 @@ const RAYDIUM_CONFIG: ProviderConfig = {
   docsUrl: 'https://docs.raydium.io',
 };
 
+const GECKOTERMINAL_CONFIG: ProviderConfig = {
+  id: 'geckoterminal',
+  displayName: 'GeckoTerminal API',
+  domains: ['market', 'ohlcv'],
+  chainCoverage: ['solana'],
+  capabilities: {
+    ...noCapabilities(),
+    marketData: true,
+  },
+  pricingClass: 'free-public',
+  authType: 'none',
+  rateLimit: { requestsPerMinute: 30 },
+  timeoutMs: 8_000,
+  defaultStaleAfterMs: 60_000,
+  licenseClass: 'public',
+  docsUrl: 'https://www.geckoterminal.com/dex-api',
+  termsUrl: 'https://www.geckoterminal.com/terms',
+};
+
 // ---------------------------------------------------------------------------
 // Registry map
 // ---------------------------------------------------------------------------
@@ -122,6 +141,7 @@ const REGISTRY = new Map<string, ProviderConfig>([
   [SOLANA_RPC_CONFIG.id, SOLANA_RPC_CONFIG],
   [JUPITER_CONFIG.id, JUPITER_CONFIG],
   [RAYDIUM_CONFIG.id, RAYDIUM_CONFIG],
+  [GECKOTERMINAL_CONFIG.id, GECKOTERMINAL_CONFIG],
 ]);
 
 // ---------------------------------------------------------------------------
