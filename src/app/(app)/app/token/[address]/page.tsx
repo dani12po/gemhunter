@@ -1,7 +1,8 @@
 'use client';
 
-import { use } from 'react';
+import { use, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
 import {
   PageHeader,
@@ -19,9 +20,32 @@ import {
   TokenAvatar,
   NetworkPill,
   StaleDataBadge,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
 } from '@/components/ui';
 import { ScoreBreakdown } from '@/components/intelligence/ScoreBreakdown';
+import { ChartSkeleton } from '@/components/charts/ChartSkeleton';
+import { BuySellBar } from '@/components/charts/BuySellBar';
+import { PriceImpactCurve } from '@/components/charts/PriceImpactCurve';
 import type { TokenData } from '@/lib/types';
+
+// ── Lazy-loaded heavy chart components ───────────────────────────────────────
+// These are excluded from First Load JS via next/dynamic ssr:false.
+const CandleChart = dynamic(
+  () => import('@/components/charts/CandleChart').then((m) => m.CandleChart),
+  { ssr: false, loading: () => <ChartSkeleton height={300} /> },
+);
+
+const LiquidityChart = dynamic(
+  () => import('@/components/charts/LiquidityChart').then((m) => m.LiquidityChart),
+  { ssr: false, loading: () => <ChartSkeleton height={180} /> },
+);
+
+// ── Tab IDs ──────────────────────────────────────────────────────────────────
+const TAB_IDS = ['overview', 'chart', 'liquidity', 'holders', 'trades', 'risk'] as const;
+type TabId = typeof TAB_IDS[number];
 
 // ── API response shapes ──────────────────────────────────────────────────────
 
@@ -29,6 +53,17 @@ interface TokenDetailResponse {
   token: TokenData;
   marketData: Record<string, unknown>;
   updatedAt: number;
+}
+
+interface DepthEstimate {
+  amount: number;
+  priceImpactPct: string;
+}
+
+interface DepthResponse {
+  data?: DepthEstimate[];
+  status?: string;
+  warnings?: string[];
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -49,7 +84,6 @@ function fmtUsd(n: number | undefined | null): string {
 function fmtPrice(n: number): string {
   if (n === 0) return '$0.00';
   if (n >= 1) return `$${n.toFixed(4)}`;
-  // show significant digits for tiny prices
   return `$${n.toPrecision(4)}`;
 }
 
@@ -68,6 +102,24 @@ function fmtDelta(v: number | undefined): string {
 export default function TokenDetailPage({ params }: { params: Promise<{ address: string }> }) {
   const { address } = use(params);
 
+  // Active tab — synced with URL hash (?tab=chart)
+  const [activeTab, setActiveTab] = useState<TabId>('overview');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab') as TabId | null;
+    if (tab && TAB_IDS.includes(tab as TabId)) {
+      setActiveTab(tab as TabId);
+    }
+  }, []);
+
+  const handleTabChange = useCallback((tab: string) => {
+    setActiveTab(tab as TabId);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    window.history.replaceState(null, '', url.toString());
+  }, []);
+
   const query = useQuery<TokenDetailResponse, Error>({
     queryKey: ['token-detail', address],
     queryFn: async () => {
@@ -85,7 +137,20 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
     refetchInterval: 30_000,
   });
 
+  // Depth estimate — only fetch if we have token pair address
   const token = query.data?.token;
+  const depthQuery = useQuery<DepthResponse, Error>({
+    queryKey: ['market-depth', token?.pairAddress],
+    queryFn: async () => {
+      if (!token?.pairAddress) return {};
+      const res = await fetch(`/api/market/liquidity/${token.pairAddress}`);
+      if (!res.ok) return { status: 'unavailable', warnings: [`HTTP ${res.status}`] };
+      return res.json() as Promise<DepthResponse>;
+    },
+    enabled: !!token?.pairAddress,
+    staleTime: 60_000,
+  });
+
   const updatedAt = query.data?.updatedAt ?? 0;
   const isChainNotSupported = query.error?.message?.includes('CHAIN_NOT_SUPPORTED') ||
     query.error?.message?.includes('EVM');
@@ -156,6 +221,7 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
   if (!token) return null;
 
   const riskDetails = token.risk?.details;
+  const pairAddress = token.pairAddress;
 
   return (
     <div className="space-y-6">
@@ -165,7 +231,7 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
         <div className="flex-1 min-w-0">
           <PageHeader
             title={`${token.simbol} — ${token.nama}`}
-            subtitle={`Token detail on Solana`}
+            subtitle="Token detail on Solana"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <NetworkPill network="mainnet-beta" />
@@ -191,9 +257,7 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
       <Card>
         <CardHeader>
           <CardTitle>Price &amp; Market</CardTitle>
-          {updatedAt > 0 && (
-            <StaleDataBadge timestamp={updatedAt} />
-          )}
+          {updatedAt > 0 && <StaleDataBadge timestamp={updatedAt} />}
         </CardHeader>
         <CardContent>
           <div className="mb-4">
@@ -201,7 +265,8 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
               {fmtPrice(token.harga)}
             </div>
             <div className="mt-1 text-xs text-gh-muted">
-              Source: DexScreener · Pair: <code className="font-mono">{token.pairAddress}</code>
+              Source: DexScreener · Pair:{' '}
+              <code className="font-mono">{token.pairAddress}</code>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4 border-t border-gh-border-subtle pt-4 sm:grid-cols-6">
@@ -215,94 +280,212 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
         </CardContent>
       </Card>
 
-      {/* ── Score breakdown ─────────────────────────────────────────────── */}
-      <ScoreBreakdown token={token} />
+      {/* ── Tabs ────────────────────────────────────────────────────────── */}
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="chart">Chart</TabsTrigger>
+          <TabsTrigger value="liquidity">Liquidity</TabsTrigger>
+          <TabsTrigger value="holders">Holders</TabsTrigger>
+          <TabsTrigger value="trades">Trades</TabsTrigger>
+          <TabsTrigger value="risk">Risk</TabsTrigger>
+        </TabsList>
 
-      {/* ── Risk report ─────────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Risk Indicators</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Banner variant="warning">
-            Risk indicators are heuristic signals derived from on-chain data. They are not
-            investment advice. &apos;Unknown&apos; means the data could not be determined — it does
-            not mean safe.
-          </Banner>
+        {/* ── Overview ─────────────────────────────────────────────────── */}
+        <TabsContent value="overview" className="mt-4 space-y-4">
+          <ScoreBreakdown token={token} />
 
-          {/* Authority flags */}
-          <div>
-            <h3 className="mb-2 text-sm font-semibold text-gh-text">Token Permissions</h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <PermissionRow
-                label="Mint authority"
-                value={
-                  riskDetails == null
-                    ? 'unknown'
-                    : riskDetails.mintAuthorityRevoked
-                    ? 'revoked'
-                    : 'active'
-                }
-              />
-              <PermissionRow
-                label="Freeze authority"
-                value={
-                  riskDetails == null
-                    ? 'unknown'
-                    : riskDetails.freezeAuthorityRevoked
-                    ? 'revoked'
-                    : 'active'
-                }
-              />
-              <PermissionRow label="Liquidity lock" value="unknown" />
-              {token.top10HolderPercent != null && (
-                <PermissionRow
-                  label="Top-10 holder %"
-                  value={`${fmt(token.top10HolderPercent, 1)}%`}
-                  numeric
-                  risk={
-                    token.top10HolderPercent > 80
-                      ? 'high'
-                      : token.top10HolderPercent > 60
-                      ? 'medium'
-                      : 'low'
-                  }
+          {/* Buy/sell pressure */}
+          {(token.buys24h != null || token.sells24h != null) && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Buy / Sell Pressure (24h)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <BuySellBar
+                  buys={token.buys24h ?? 0}
+                  sells={token.sells24h ?? 0}
                 />
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Price impact */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Price Impact Estimate</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PriceImpactCurve
+                estimates={depthQuery.data?.data}
+                unavailable={!depthQuery.data?.data || depthQuery.data.data.length === 0}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Chart ────────────────────────────────────────────────────── */}
+        <TabsContent value="chart" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Price Chart</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {pairAddress ? (
+                <CandleChart pairAddress={pairAddress} initialTimeframe="1h" />
+              ) : (
+                <p className="text-sm text-gh-muted">
+                  Pair address unavailable — chart cannot be loaded.
+                </p>
               )}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-          {/* Red flags */}
-          {token.redFlags && token.redFlags.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-gh-text">Findings</h3>
-              <ul className="space-y-1">
-                {token.redFlags.map((flag, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm">
-                    <Badge variant="warning" size="sm">flag</Badge>
-                    <span className="text-gh-text">{flag}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+        {/* ── Liquidity ────────────────────────────────────────────────── */}
+        <TabsContent value="liquidity" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Liquidity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {pairAddress ? (
+                <LiquidityChart pairAddress={pairAddress} />
+              ) : (
+                <p className="text-sm text-gh-muted">Pair address unavailable.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-          {/* No findings */}
-          {(!token.redFlags || token.redFlags.length === 0) && riskDetails != null && (
-            <p className="text-sm text-gh-muted">
-              No automated red flags detected. This does not indicate the token is safe — always
-              do your own research.
-            </p>
-          )}
+        {/* ── Holders — Coming in P05 ───────────────────────────────────── */}
+        <TabsContent value="holders" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Holders</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col items-center gap-3 py-8 text-center">
+                <span className="text-2xl">📊</span>
+                <p className="text-sm font-medium text-gh-text">
+                  Holder analysis coming in P05
+                </p>
+                <p className="max-w-xs text-xs text-gh-muted">
+                  Detailed holder distribution, whale tracking, and bubble map
+                  visualization are planned for the next upgrade pack.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-          {/* No risk data */}
-          {riskDetails == null && (
-            <p className="text-sm text-gh-muted">
-              Detailed risk data unavailable for this token.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+        {/* ── Trades — Coming in P05 ────────────────────────────────────── */}
+        <TabsContent value="trades" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Trades</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-col items-center gap-3 py-8 text-center">
+                <span className="text-2xl">📋</span>
+                <p className="text-sm font-medium text-gh-text">
+                  Trade feed coming in P05
+                </p>
+                <p className="max-w-xs text-xs text-gh-muted">
+                  Live and recent trade history, whale transaction alerts, and
+                  on-chain activity feed are planned for the next upgrade pack.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Risk ─────────────────────────────────────────────────────── */}
+        <TabsContent value="risk" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Risk Indicators</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Banner variant="warning">
+                Risk indicators are heuristic signals derived from on-chain data. They are not
+                investment advice. &apos;Unknown&apos; means the data could not be determined — it
+                does not mean safe.
+              </Banner>
+
+              {/* Authority flags */}
+              <div>
+                <h3 className="mb-2 text-sm font-semibold text-gh-text">Token Permissions</h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <PermissionRow
+                    label="Mint authority"
+                    value={
+                      riskDetails == null
+                        ? 'unknown'
+                        : riskDetails.mintAuthorityRevoked
+                        ? 'revoked'
+                        : 'active'
+                    }
+                  />
+                  <PermissionRow
+                    label="Freeze authority"
+                    value={
+                      riskDetails == null
+                        ? 'unknown'
+                        : riskDetails.freezeAuthorityRevoked
+                        ? 'revoked'
+                        : 'active'
+                    }
+                  />
+                  <PermissionRow label="Liquidity lock" value="unknown" />
+                  {token.top10HolderPercent != null && (
+                    <PermissionRow
+                      label="Top-10 holder %"
+                      value={`${fmt(token.top10HolderPercent, 1)}%`}
+                      numeric
+                      risk={
+                        token.top10HolderPercent > 80
+                          ? 'high'
+                          : token.top10HolderPercent > 60
+                          ? 'medium'
+                          : 'low'
+                      }
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Red flags */}
+              {token.redFlags && token.redFlags.length > 0 && (
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold text-gh-text">Findings</h3>
+                  <ul className="space-y-1">
+                    {token.redFlags.map((flag, i) => (
+                      <li key={i} className="flex items-center gap-2 text-sm">
+                        <Badge variant="warning" size="sm">flag</Badge>
+                        <span className="text-gh-text">{flag}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {(!token.redFlags || token.redFlags.length === 0) && riskDetails != null && (
+                <p className="text-sm text-gh-muted">
+                  No automated red flags detected. This does not indicate the token is safe — always
+                  do your own research.
+                </p>
+              )}
+
+              {riskDetails == null && (
+                <p className="text-sm text-gh-muted">
+                  Detailed risk data unavailable for this token.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* ── Back link ───────────────────────────────────────────────────── */}
       <div>
