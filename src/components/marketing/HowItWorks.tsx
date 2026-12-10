@@ -1,17 +1,30 @@
+'use client';
+
+/**
+ * HowItWorks — connected stepper with a line that 'draws' on scroll.
+ * P03 Task 4: SVG path animation via CSS stroke-dashoffset,
+ * triggered when section enters viewport via IntersectionObserver.
+ */
+
 import * as React from 'react';
 import { HOW_IT_WORKS } from '@/content/landing';
 
-function StepUI({ step }: { step: (typeof HOW_IT_WORKS)[0] }) {
+function StepUI({
+  step,
+}: {
+  step: (typeof HOW_IT_WORKS)[0];
+  isLast?: boolean;
+}) {
   const isFirst = step.number === 1;
   const isSecond = step.number === 2;
   const isThird = step.number === 3;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 relative">
       {/* Step number badge */}
       <div className="flex items-center gap-3">
         <span
-          className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 relative z-10"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--gh-amber) 15%, transparent)',
             color: 'var(--gh-amber)',
@@ -109,9 +122,45 @@ function StepUI({ step }: { step: (typeof HOW_IT_WORKS)[0] }) {
 }
 
 export function HowItWorks() {
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const [drawProgress, setDrawProgress] = React.useState(0);
+
+  React.useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+
+    // Animate stroke-dashoffset as section enters viewport
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          // Animate progress from 0 → 1
+          let start: number | null = null;
+          const duration = 900;
+          function step(ts: number) {
+            if (!start) start = ts;
+            const elapsed = ts - start;
+            const progress = Math.min(elapsed / duration, 1);
+            setDrawProgress(progress);
+            if (progress < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Connector line length (approximate)
+  const totalLength = 200;
+  const dashOffset = totalLength * (1 - drawProgress);
+
   return (
     <section
       id="how-it-works"
+      ref={sectionRef}
       aria-labelledby="how-heading"
       className="py-16 md:py-20 border-t border-gh-border-subtle"
     >
@@ -125,9 +174,60 @@ export function HowItWorks() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {HOW_IT_WORKS.map((step) => (
-            <StepUI key={step.number} step={step} />
+        {/* Desktop: horizontal stepper with animated connector */}
+        <div className="hidden md:block relative mb-8">
+          {/* Connector SVG */}
+          <svg
+            className="absolute top-4 left-0 w-full"
+            height="2"
+            aria-hidden="true"
+            preserveAspectRatio="none"
+            style={{ overflow: 'visible' }}
+          >
+            {/* Track */}
+            <line
+              x1="16.67%"
+              y1="1"
+              x2="83.33%"
+              y2="1"
+              stroke="var(--gh-border-subtle)"
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+            />
+            {/* Animated fill */}
+            <line
+              x1="16.67%"
+              y1="1"
+              x2="83.33%"
+              y2="1"
+              stroke="var(--gh-amber)"
+              strokeWidth="1.5"
+              strokeDasharray={totalLength}
+              strokeDashoffset={dashOffset}
+              vectorEffect="non-scaling-stroke"
+              style={{ transition: 'stroke-dashoffset 0s' }}
+            />
+          </svg>
+
+          <div className="grid grid-cols-3 gap-8">
+            {HOW_IT_WORKS.map((step, i) => (
+              <StepUI
+                key={step.number}
+                step={step}
+                isLast={i === HOW_IT_WORKS.length - 1}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Mobile: vertical stack */}
+        <div className="md:hidden grid grid-cols-1 gap-8">
+          {HOW_IT_WORKS.map((step, i) => (
+            <StepUI
+              key={step.number}
+              step={step}
+              isLast={i === HOW_IT_WORKS.length - 1}
+            />
           ))}
         </div>
       </div>

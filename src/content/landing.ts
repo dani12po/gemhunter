@@ -29,12 +29,19 @@ export const PLAN_QUOTAS = {
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
 export const HERO = {
-  eyebrow: 'Solana · Beta',
-  h1: 'Spot early Solana tokens. Read the risk before you trade.',
-  sub: 'Real-time scanner, on-chain risk signals, and one-click swaps — non-custodial, no sign-up.',
-  ctaPrimary: 'Launch Scanner',
+  eyebrow: 'Solana First · Multi-chain Planned',
+  h1: 'Crypto intelligence terminal. Spot early. Analyze deeply. Act wisely.',
+  sub: 'Real-time token scanner, on-chain risk signals, price charts and non-custodial swaps — no signup, your keys stay in your wallet.',
+  ctaPrimary: 'Open the terminal',
   ctaSecondary: 'How it works',
   trust: 'Free to use · No account · Your keys stay in your wallet',
+} as const;
+
+// ── Trial CTA ─────────────────────────────────────────────────────────────────
+export const TRIAL_CTA = {
+  headline: 'Try premium features free',
+  body: 'Every visitor gets 2 free uses of the most powerful analysis tools. No signup.',
+  cta: 'Open the terminal',
 } as const;
 
 // ── Integration strip ────────────────────────────────────────────────────────
@@ -280,7 +287,7 @@ export const FAQ_ITEMS: FaqItem[] = [
 export const FINAL_CTA = {
   heading: 'Start scanning in seconds',
   sub: 'No account. No wallet needed to scan. Free to use.',
-  cta: 'Launch Scanner',
+  cta: 'Open the terminal',
 } as const;
 
 // ── Footer ────────────────────────────────────────────────────────────────────

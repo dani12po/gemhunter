@@ -1,4 +1,13 @@
+'use client';
+
+/**
+ * FeatureGrid — landing section listing product features.
+ * P03 Task 4: each card uses StaggerItem with animated icon scale-in.
+ * Uses HoverLift from P02 motion system.
+ */
+
 import * as React from 'react';
+import { motion } from 'motion/react';
 import {
   Search,
   ShieldAlert,
@@ -11,6 +20,8 @@ import {
 } from 'lucide-react';
 import { FEATURES } from '@/content/landing';
 import type { Feature } from '@/content/landing';
+import { Stagger, StaggerItem, HoverLift } from '@/components/motion';
+import { useReducedMotionSafe } from '@/lib/motion';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Search,
@@ -22,60 +33,83 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Code2,
 };
 
+function AnimatedIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const reduced = useReducedMotionSafe();
+  if (reduced) {
+    return (
+      <span
+        className="p-2 rounded-md"
+        style={{ backgroundColor: 'color-mix(in srgb, var(--gh-amber) 10%, transparent)' }}
+      >
+        <Icon size={18} strokeWidth={1.75} style={{ color: 'var(--gh-amber)' }} />
+      </span>
+    );
+  }
+  return (
+    <motion.span
+      className="p-2 rounded-md inline-flex"
+      style={{ backgroundColor: 'color-mix(in srgb, var(--gh-amber) 10%, transparent)' }}
+      variants={{
+        hidden: { scale: 0.7, opacity: 0 },
+        visible: {
+          scale: 1,
+          opacity: 1,
+          transition: { type: 'spring', stiffness: 300, damping: 20 },
+        },
+      }}
+    >
+      <Icon size={18} strokeWidth={1.75} style={{ color: 'var(--gh-amber)' }} />
+    </motion.span>
+  );
+}
+
 function FeatureCard({ feature }: { feature: Feature }) {
   const Icon: LucideIcon = ICON_MAP[feature.icon] ?? Search;
 
   return (
-    <div
-      className="rounded-lg border p-5 flex flex-col gap-3"
-      style={{
-        backgroundColor: 'var(--gh-card)',
-        borderColor: 'var(--gh-border-subtle)',
-      }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span
-          className="p-2 rounded-md"
-          style={{ backgroundColor: 'color-mix(in srgb, var(--gh-amber) 10%, transparent)' }}
-        >
-          <Icon
-            size={18}
-            strokeWidth={1.75}
-            style={{ color: 'var(--gh-amber)' }}
-          />
-        </span>
+    <HoverLift glow="amber">
+      <div
+        className="rounded-lg border p-5 flex flex-col gap-3 h-full"
+        style={{
+          backgroundColor: 'var(--gh-card)',
+          borderColor: 'var(--gh-border-subtle)',
+        }}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <AnimatedIcon icon={Icon} />
 
-        {feature.status === 'experimental' && (
-          <span
-            className="text-xs font-semibold px-2 py-0.5 rounded-full border"
-            style={{
-              color: 'var(--gh-amber)',
-              borderColor: 'color-mix(in srgb, var(--gh-amber) 30%, transparent)',
-              backgroundColor: 'color-mix(in srgb, var(--gh-amber) 10%, transparent)',
-            }}
-          >
-            Experimental
-          </span>
-        )}
-        {feature.status === 'planned' && (
-          <span
-            className="text-xs font-semibold px-2 py-0.5 rounded-full border"
-            style={{
-              color: 'var(--gh-blue)',
-              borderColor: 'color-mix(in srgb, var(--gh-blue) 30%, transparent)',
-              backgroundColor: 'color-mix(in srgb, var(--gh-blue) 10%, transparent)',
-            }}
-          >
-            Planned
-          </span>
-        )}
-      </div>
+          {feature.status === 'experimental' && (
+            <span
+              className="text-xs font-semibold px-2 py-0.5 rounded-full border"
+              style={{
+                color: 'var(--gh-amber)',
+                borderColor: 'color-mix(in srgb, var(--gh-amber) 30%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--gh-amber) 10%, transparent)',
+              }}
+            >
+              Experimental
+            </span>
+          )}
+          {feature.status === 'planned' && (
+            <span
+              className="text-xs font-semibold px-2 py-0.5 rounded-full border"
+              style={{
+                color: 'var(--gh-blue)',
+                borderColor: 'color-mix(in srgb, var(--gh-blue) 30%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--gh-blue) 10%, transparent)',
+              }}
+            >
+              Planned
+            </span>
+          )}
+        </div>
 
-      <div>
-        <h3 className="text-sm font-semibold text-gh-text mb-1">{feature.title}</h3>
-        <p className="text-sm text-gh-muted leading-relaxed">{feature.description}</p>
+        <div>
+          <h3 className="text-sm font-semibold text-gh-text mb-1">{feature.title}</h3>
+          <p className="text-sm text-gh-muted leading-relaxed">{feature.description}</p>
+        </div>
       </div>
-    </div>
+    </HoverLift>
   );
 }
 
@@ -99,11 +133,13 @@ export function FeatureGrid() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {FEATURES.map((feature) => (
-            <FeatureCard key={feature.id} feature={feature} />
+            <StaggerItem key={feature.id}>
+              <FeatureCard feature={feature} />
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </div>
     </section>
   );

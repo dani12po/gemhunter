@@ -202,15 +202,26 @@ describe('Marketing components — no @solana/* imports', () => {
 // ── HERO content ──────────────────────────────────────────────────────────────
 
 describe('HERO content', () => {
-  it('h1 matches LANDING_SPEC exactly', async () => {
+  it('h1 is the P03 crypto intelligence headline', async () => {
     const { HERO } = await import('@/content/landing');
-    expect(HERO.h1).toBe('Spot early Solana tokens. Read the risk before you trade.');
+    expect(HERO.h1).toBe(
+      'Crypto intelligence terminal. Spot early. Analyze deeply. Act wisely.',
+    );
   });
 
-  it('eyebrow contains Solana and Beta', async () => {
+  it('eyebrow contains Solana', async () => {
     const { HERO } = await import('@/content/landing');
     expect(HERO.eyebrow).toContain('Solana');
-    expect(HERO.eyebrow).toContain('Beta');
+  });
+
+  it('eyebrow says Multi-chain Planned (not Beta)', async () => {
+    const { HERO } = await import('@/content/landing');
+    expect(HERO.eyebrow).toContain('Multi-chain Planned');
+  });
+
+  it('sub mentions real-time token scanner', async () => {
+    const { HERO } = await import('@/content/landing');
+    expect(HERO.sub.toLowerCase()).toContain('real-time token scanner');
   });
 });
 
@@ -234,5 +245,142 @@ describe('FAQ_ITEMS', () => {
     const item = FAQ_ITEMS.find((f) => f.id === 'wallet-needed');
     expect(item).toBeDefined();
     expect(item?.answer.toLowerCase()).toContain('no');
+  });
+});
+
+// ── P03: TRIAL_CTA ────────────────────────────────────────────────────────────
+
+describe('TRIAL_CTA (P03)', () => {
+  it('exists and has headline, body, cta keys', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    expect(TRIAL_CTA).toBeDefined();
+    expect(typeof TRIAL_CTA.headline).toBe('string');
+    expect(typeof TRIAL_CTA.body).toBe('string');
+    expect(typeof TRIAL_CTA.cta).toBe('string');
+  });
+
+  it('headline is not empty', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    expect(TRIAL_CTA.headline.length).toBeGreaterThan(0);
+  });
+
+  it('body is not empty', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    expect(TRIAL_CTA.body.length).toBeGreaterThan(0);
+  });
+
+  it('cta is not empty', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    expect(TRIAL_CTA.cta.length).toBeGreaterThan(0);
+  });
+
+  it('body mentions 2 free uses and no signup', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    expect(TRIAL_CTA.body.toLowerCase()).toContain('2 free');
+    expect(TRIAL_CTA.body.toLowerCase()).toContain('no signup');
+  });
+});
+
+// ── P03: Forbidden words in new content ───────────────────────────────────────
+
+describe('P03 content — no forbidden marketing words', () => {
+  it('TRIAL_CTA has no "100x"', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    const text = JSON.stringify(TRIAL_CTA);
+    expect(/\b100x\b/i.test(text)).toBe(false);
+  });
+
+  it('TRIAL_CTA has no "guaranteed"', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    const text = JSON.stringify(TRIAL_CTA);
+    expect(/\bguaranteed\b/i.test(text)).toBe(false);
+  });
+
+  it('TRIAL_CTA has no "risk-free"', async () => {
+    const { TRIAL_CTA } = await import('@/content/landing');
+    const text = JSON.stringify(TRIAL_CTA);
+    expect(/\brisk-free\b/i.test(text)).toBe(false);
+  });
+
+  it('HERO has no "100x"', async () => {
+    const { HERO } = await import('@/content/landing');
+    const text = JSON.stringify(HERO);
+    expect(/\b100x\b/i.test(text)).toBe(false);
+  });
+});
+
+// ── P03: Sample/DEMO labels ───────────────────────────────────────────────────
+
+describe('P03 sample data labels', () => {
+  it('SAMPLE_TOKENS symbols all use SMPL- prefix (fictional)', async () => {
+    const { SAMPLE_TOKENS } = await import('@/content/sample-tokens');
+    for (const token of SAMPLE_TOKENS) {
+      expect(token.symbol.startsWith('SMPL-')).toBe(true);
+    }
+  });
+
+  it('ProductPreview component file contains "Sample data" label text', () => {
+    const filePath = path.resolve(
+      process.cwd(),
+      'src/components/marketing/ProductPreview.tsx',
+    );
+    const text = fs.readFileSync(filePath, 'utf-8');
+    expect(text).toContain('Sample data');
+  });
+
+  it('TerminalShowcase component file contains "DEMO" label', () => {
+    const filePath = path.resolve(
+      process.cwd(),
+      'src/components/marketing/TerminalShowcase.tsx',
+    );
+    const text = fs.readFileSync(filePath, 'utf-8');
+    expect(text).toContain('DEMO');
+  });
+});
+
+// ── P03: HeroBackground static fallback ──────────────────────────────────────
+
+describe('P03 HeroBackground', () => {
+  it('HeroBackground file exists', () => {
+    const filePath = path.resolve(
+      process.cwd(),
+      'src/components/marketing/HeroBackground.tsx',
+    );
+    expect(fs.existsSync(filePath)).toBe(true);
+  });
+
+  it('Hero.tsx uses next/dynamic with ssr:false for HeroBackground', () => {
+    const filePath = path.resolve(process.cwd(), 'src/components/marketing/Hero.tsx');
+    const text = fs.readFileSync(filePath, 'utf-8');
+    expect(text).toContain('ssr: false');
+  });
+
+  it('HeroBackground uses requestAnimationFrame (not setInterval)', () => {
+    const filePath = path.resolve(
+      process.cwd(),
+      'src/components/marketing/HeroBackground.tsx',
+    );
+    const text = fs.readFileSync(filePath, 'utf-8');
+    expect(text).toContain('requestAnimationFrame');
+    expect(text).not.toContain('setInterval');
+  });
+
+  it('HeroBackground pauses on visibility change', () => {
+    const filePath = path.resolve(
+      process.cwd(),
+      'src/components/marketing/HeroBackground.tsx',
+    );
+    const text = fs.readFileSync(filePath, 'utf-8');
+    expect(text).toContain('visibilitychange');
+  });
+
+  it('HeroBackground caps DPR at 2', () => {
+    const filePath = path.resolve(
+      process.cwd(),
+      'src/components/marketing/HeroBackground.tsx',
+    );
+    const text = fs.readFileSync(filePath, 'utf-8');
+    expect(text).toContain('Math.min');
+    expect(text).toContain(', 2)');
   });
 });
