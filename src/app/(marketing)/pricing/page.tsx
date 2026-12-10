@@ -25,7 +25,7 @@ const BILLING_FAQ = [
   },
   {
     q: 'What happens when my plan expires?',
-    a: 'Your account reverts to the Free tier. The Starter plan is a one-time 7-day pass and does not renew automatically.',
+    a: 'Your account reverts to the Free tier. The Intro plan is a one-time 7-day pass and does not renew automatically.',
   },
   {
     q: 'Can I get a refund?',

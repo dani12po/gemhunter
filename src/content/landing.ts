@@ -20,11 +20,13 @@ export const FEATURE_STATUS = {
 export type FeatureStatusValue = (typeof FEATURE_STATUS)[keyof typeof FEATURE_STATUS];
 
 // ── Plan quotas (from /api/subscription/plans source of truth) ───────────────
+// Internal ids (free/starter/pro/elite) are kept for compatibility with
+// quota-limits.ts; display names (Free/Intro/Pro/Premium) come from plans.ts.
 export const PLAN_QUOTAS = {
   free: { aiPerDay: 3, mcpPerDay: 10, watchlistAssets: 10 },
-  starter: { aiPerDay: 20, mcpPerDay: 100, watchlistAssets: 50 },
+  intro: { aiPerDay: 20, mcpPerDay: 100, watchlistAssets: 50 },
   pro: { aiPerDay: 100, mcpPerDay: 1000, watchlistAssets: 250 },
-  elite: { aiPerDay: 400, mcpPerDay: 5000, watchlistAssets: 1000 },
+  premium: { aiPerDay: 400, mcpPerDay: 5000, watchlistAssets: 1000 },
 } as const;
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
@@ -199,27 +201,36 @@ export const PRICING_TEASER = {
       highlights: ['Basic scanner', '3 AI requests/day', '10 watchlist assets'],
     },
     {
-      id: 'starter',
-      name: 'Starter',
+      id: 'intro',
+      name: 'Intro',
       status: 'coming_soon' as const,
-      aiPerDay: PLAN_QUOTAS.starter.aiPerDay,
-      mcpPerDay: PLAN_QUOTAS.starter.mcpPerDay,
+      price: '$4.99',
+      period: '7-day pass',
+      note: 'Planned — payments not live',
+      aiPerDay: PLAN_QUOTAS.intro.aiPerDay,
+      mcpPerDay: PLAN_QUOTAS.intro.mcpPerDay,
       highlights: ['7-day pass', '20 AI requests/day', '100 MCP calls/day'],
     },
     {
       id: 'pro',
       name: 'Pro',
       status: 'coming_soon' as const,
+      price: '$19.99',
+      period: '30 days',
+      note: 'Planned — payments not live',
       aiPerDay: PLAN_QUOTAS.pro.aiPerDay,
       mcpPerDay: PLAN_QUOTAS.pro.mcpPerDay,
       highlights: ['30-day plan', '100 AI requests/day', '1,000 MCP calls/day'],
     },
     {
-      id: 'elite',
-      name: 'Elite',
+      id: 'premium',
+      name: 'Premium',
       status: 'coming_soon' as const,
-      aiPerDay: PLAN_QUOTAS.elite.aiPerDay,
-      mcpPerDay: PLAN_QUOTAS.elite.mcpPerDay,
+      price: '$99',
+      period: '30 days',
+      note: 'Planned — payments not live',
+      aiPerDay: PLAN_QUOTAS.premium.aiPerDay,
+      mcpPerDay: PLAN_QUOTAS.premium.mcpPerDay,
       highlights: ['30-day plan', '400 AI requests/day', '5,000 MCP calls/day'],
     },
   ],
