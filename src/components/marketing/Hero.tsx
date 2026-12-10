@@ -1,19 +1,56 @@
+'use client';
+
+/**
+ * Hero — landing hero section.
+ * 'use client' is required because we use next/dynamic with ssr:false for HeroBackground.
+ */
 import * as React from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { HERO } from '@/content/landing';
 import { ProductPreview } from './ProductPreview';
+
+/**
+ * HeroBackground is loaded only on the client, after the static CSS fallback
+ * renders. This keeps LCP clean — the gradient mesh is CSS and shows immediately.
+ * ssr:false prevents hydration mismatch for canvas.
+ */
+const HeroBackground = dynamic(
+  () =>
+    import('./HeroBackground').then((m) => ({ default: m.HeroBackgroundCanvas })),
+  { ssr: false },
+);
 
 export function Hero() {
   return (
     <section
       aria-labelledby="hero-heading"
       className="relative overflow-hidden"
-      style={{
-        background:
-          'radial-gradient(ellipse 60% 40% at 70% 50%, color-mix(in srgb, var(--gh-amber) 6%, transparent), transparent)',
-      }}
     >
-      <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-16 md:py-24 lg:py-28">
+      {/*
+        Static CSS fallback (visible immediately, before JS, for no-JS / reduced-motion).
+        HeroBackgroundCanvas replaces / overlays this once hydrated.
+      */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: [
+            'radial-gradient(ellipse 60% 50% at 20% 50%, color-mix(in srgb, var(--gh-amber) 6%, transparent), transparent)',
+            'radial-gradient(ellipse 50% 60% at 80% 30%, color-mix(in srgb, var(--gh-green) 4%, transparent), transparent)',
+            'radial-gradient(ellipse 40% 40% at 50% 80%, color-mix(in srgb, var(--gh-purple) 5%, transparent), transparent)',
+          ].join(', '),
+          zIndex: 0,
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Animated canvas background — lazy loaded, no SSR */}
+      <HeroBackground />
+
+      <div
+        className="relative max-w-[1200px] mx-auto px-4 md:px-6 py-16 md:py-24 lg:py-28"
+        style={{ zIndex: 1 }}
+      >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           {/* Left: copy */}
           <div className="flex flex-col gap-6">
@@ -32,7 +69,7 @@ export function Hero() {
             <h1
               id="hero-heading"
               className="text-gh-text font-bold leading-tight tracking-tight"
-              style={{ fontSize: 'clamp(32px, 5vw, 48px)', lineHeight: 1.15 }}
+              style={{ fontSize: 'clamp(28px, 4.5vw, 46px)', lineHeight: 1.15 }}
             >
               {HERO.h1}
             </h1>
@@ -60,8 +97,15 @@ export function Hero() {
             <p className="text-xs text-gh-subtle">{HERO.trust}</p>
           </div>
 
-          {/* Right: product preview */}
-          <div className="lg:flex lg:justify-end">
+          {/* Right: product preview — cursor parallax applied via CSS var */}
+          <div
+            className="lg:flex lg:justify-end"
+            style={{
+              transform:
+                'translate(var(--parallax-x, 0px), var(--parallax-y, 0px))',
+              transition: 'transform 60ms linear',
+            }}
+          >
             <ProductPreview />
           </div>
         </div>
