@@ -20,9 +20,8 @@ import {
   ChevronRight,
   MoreHorizontal,
   Wallet,
-  Landmark,
-  Rocket,
-  Newspaper,
+  Monitor,
+  Hourglass,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -30,6 +29,7 @@ import { NetworkPill } from '@/components/ui/NetworkPill';
 import { useWalletNetwork } from '@/hooks/useWalletNetwork';
 import { SwapModal } from '@/components/swap/SwapModal';
 import { useAppContext } from '@/lib/context/AppContext';
+import { CommandBar } from '@/components/terminal/CommandBar';
 
 const WalletMultiButtonDynamic = dynamic(
   async () => (await import('@solana/wallet-adapter-react-ui')).WalletMultiButton,
@@ -60,6 +60,7 @@ const NAV: NavGroup[] = [
   {
     group: '',
     items: [
+      { icon: Monitor, label: 'Terminal', href: '/app/terminal' },
       { icon: LayoutDashboard, label: 'Overview', href: '/app' },
       { icon: ScanLine, label: 'Scanner', href: '/app/scanner' },
     ],
@@ -78,11 +79,11 @@ const NAV: NavGroup[] = [
     items: [
       { icon: BrainCircuit, label: 'AI Research', href: '/app/ai-research' },
       { icon: Wallet, label: 'Wallet', href: '/app/wallet' },
-      { icon: Landmark, label: 'DeFi', href: '/app/defi', badge: 'Planned' },
-      { icon: Rocket, label: 'Opportunities', href: '/app/opportunities', badge: 'Planned' },
-      { icon: Newspaper, label: 'Research', href: '/app/research', badge: 'Planned' },
     ],
   },
+  // P05: DeFi / Opportunities / Research removed from the active nav list.
+  // Their routes still exist; they are grouped behind the single
+  // "Coming soon" entry rendered below (roadmap pages, not advertised).
   {
     group: 'Account',
     items: [
@@ -236,6 +237,29 @@ function SidebarContent({
             ))}
           </div>
         ))}
+
+        {/* Single "Coming soon" entry for the former Planned pages (P05).
+            Routes remain reachable; the nav no longer advertises empty pages. */}
+        <div className="mt-3">
+          {!collapsed && (
+            <div className="text-gh-subtle text-[10px] font-semibold uppercase tracking-widest px-4 mb-1">
+              Coming soon
+            </div>
+          )}
+          <Tooltip
+            content="DeFi, Opportunities, Research — in the roadmap. Pages not yet connected."
+            side="right"
+          >
+            <span
+              className={`flex items-center gap-3 px-3 py-2 mx-1 my-0.5 rounded-md text-sm font-medium text-gh-subtle cursor-default border border-transparent ${
+                collapsed ? 'justify-center' : ''
+              }`}
+            >
+              <Hourglass size={16} strokeWidth={1.75} className="flex-shrink-0" />
+              {!collapsed && <span>Coming soon</span>}
+            </span>
+          </Tooltip>
+        </div>
       </div>
 
       {/* Collapse toggle (desktop only) */}
@@ -405,6 +429,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex-1" />
 
         <div className="flex items-center gap-2">
+          <CommandBar />
+
           {mounted && <NetworkPillConnected />}
 
           <button
