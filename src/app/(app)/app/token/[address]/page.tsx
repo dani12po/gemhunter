@@ -4,6 +4,8 @@ import { use, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
+import { Star, Copy, Terminal, Check, Printer } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   PageHeader,
   Banner,
@@ -13,6 +15,7 @@ import {
   CardContent,
   Badge,
   Button,
+  CopyButton,
   Skeleton,
   EmptyState,
   ErrorState,
@@ -29,10 +32,14 @@ import { ScoreBreakdown } from '@/components/intelligence/ScoreBreakdown';
 import { ChartSkeleton } from '@/components/charts/ChartSkeleton';
 import { BuySellBar } from '@/components/charts/BuySellBar';
 import { PriceImpactCurve } from '@/components/charts/PriceImpactCurve';
+import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
+import { Stagger, StaggerItem } from '@/components/motion/Stagger';
+import { TrialGate } from '@/components/entitlements/TrialGate';
+import { explorerAddressUrl } from '@/lib/explorer';
+import { fadeUp } from '@/lib/motion';
 import type { TokenData } from '@/lib/types';
 
 // ── Lazy-loaded heavy chart components ───────────────────────────────────────
-// These are excluded from First Load JS via next/dynamic ssr:false.
 const CandleChart = dynamic(
   () => import('@/components/charts/CandleChart').then((m) => m.CandleChart),
   { ssr: false, loading: () => <ChartSkeleton height={300} /> },
@@ -44,11 +51,16 @@ const LiquidityChart = dynamic(
 );
 
 // ── Tab IDs ──────────────────────────────────────────────────────────────────
-const TAB_IDS = ['overview', 'chart', 'liquidity', 'holders', 'trades', 'risk'] as const;
+const TAB_IDS = ['overview', 'chart', 'liquidity', 'holders', 'trades', 'risk', 'ai'] as const;
 type TabId = typeof TAB_IDS[number];
 
-// ── API response shapes ──────────────────────────────────────────────────────
+// ── Disclaimer text ──────────────────────────────────────────────────────────
+const DISCLAIMER =
+  'GEM HUNTER provides market data and analysis tools, not financial advice. Crypto assets are highly volatile.';
+const RISK_DISCLAIMER =
+  'Risk indicators are based on observable on-chain data. They do not guarantee safety or predict outcomes.';
 
+// ── API shapes ───────────────────────────────────────────────────────────────
 interface TokenDetailResponse {
   token: TokenData;
   marketData: Record<string, unknown>;
@@ -66,8 +78,25 @@ interface DepthResponse {
   warnings?: string[];
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
+interface AiEvidence {
+  source: string;
+  observedAt: number;
+  data: Record<string, unknown>;
+}
 
+interface AiAnalysisResponse {
+  text: string;
+  evidences: AiEvidence[];
+  confidence: 'high' | 'medium' | 'low';
+  isModelGenerated: boolean;
+  warnings: string[];
+  quotaRemaining?: number;
+  modelId?: string;
+  generatedAt?: number;
+  evidenceSources?: string[];
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
 function fmt(n: number | undefined | null, decimals = 2): string {
   if (n == null || !Number.isFinite(n)) return '—';
   return n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -97,27 +126,95 @@ function fmtDelta(v: number | undefined): string {
   return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
 }
 
-// ── Page ─────────────────────────────────────────────────────────────────────
+// ── Watchlist helpers ─────────────────────────────────────────────────────────
+const WL_KEY = 'gem_watchlist';
+function getWatchlist(): string[] {
+  try { return JSON.parse(localStorage.getItem(WL_KEY) ?? '[]') as string[]; }
+  catch { return []; }
+}
+function toggleWatchlist(address: string): boolean {
+  const list = getWatchlist();
+  const idx = list.indexOf(address);
+  if (idx === -1) { list.push(address); } else { list.splice(idx, 1); }
+  localStorage.setItem(WL_KEY, JSON.stringify(list));
+  return idx === -1;
+}
 
+// ── Copy-report helper ────────────────────────────────────────────────────────
+function buildMarkdownReport(token: TokenData, updatedAt: number): string {
+  const lines: string[] = [];
+  const ts = updatedAt ? new Date(updatedAt).toISOString() : new Date().toISOString();
+  lines.push(`# Token Report: ${token.simbol} — ${token.nama}`);
+  lines.push(`**Address:** ${token.address}`);
+  lines.push(`**Chain:** Solana (mainnet-beta)`);
+  lines.push(`**Timestamp:** ${ts}`);
+  lines.push('');
+  lines.push('## Price & Market');
+  lines.push(`- Price: ${fmtPrice(token.harga)}`);
+  lines.push(`- Liquidity: ${fmtUsd(token.liquidity)}`);
+  lines.push(`- Volume 24h: ${fmtUsd(token.volume24h)}`);
+  lines.push(`- Market Cap: ${token.marketCap ? fmtUsd(token.marketCap) : '—'}`);
+  lines.push(`- Price Change 24h: ${fmtDelta(token.priceChange24h)}`);
+  lines.push('');
+  lines.push('## Risk Findings');
+  if (token.redFlags && token.redFlags.length > 0) {
+    for (const flag of token.redFlags) {
+      lines.push(`- ⚠ ${flag}`);
+    }
+  } else {
+    lines.push('- No automated flags detected. This does not indicate the token is free of risk.');
+  }
+  lines.push('');
+  lines.push('## Token Permissions');
+  const rd = token.risk?.details;
+  lines.push(`- Mint authority: ${rd == null ? 'unknown — not observed' : rd.mintAuthorityRevoked ? 'revoked' : 'active'}`);
+  lines.push(`- Freeze authority: ${rd == null ? 'unknown — not observed' : rd.freezeAuthorityRevoked ? 'revoked' : 'active'}`);
+  if (token.top10HolderPercent != null) {
+    lines.push(`- Top-10 holder %: ${fmt(token.top10HolderPercent, 1)}%`);
+  }
+  lines.push('');
+  lines.push('## Sources');
+  lines.push(`- Market data: DexScreener (pair: ${token.pairAddress ?? 'unknown'})`);
+  lines.push(`- Explorer: ${explorerAddressUrl(token.address, 'mainnet-beta')}`);
+  lines.push('');
+  lines.push(`> **Disclaimer:** ${DISCLAIMER}`);
+  lines.push(`> ${RISK_DISCLAIMER}`);
+  return lines.join('\n');
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
 export default function TokenDetailPage({ params }: { params: Promise<{ address: string }> }) {
   const { address } = use(params);
 
-  // Active tab — synced with URL hash (?tab=chart)
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [isWatched, setIsWatched] = useState(false);
+  const [printClicked, setPrintClicked] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab') as TabId | null;
-    if (tab && TAB_IDS.includes(tab as TabId)) {
-      setActiveTab(tab as TabId);
-    }
-  }, []);
+    if (tab && TAB_IDS.includes(tab)) setActiveTab(tab);
+    setIsWatched(getWatchlist().includes(address));
+  }, [address]);
 
   const handleTabChange = useCallback((tab: string) => {
     setActiveTab(tab as TabId);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', tab);
     window.history.replaceState(null, '', url.toString());
+  }, []);
+
+  const handleWatchlist = useCallback(() => {
+    const nowWatched = toggleWatchlist(address);
+    setIsWatched(nowWatched);
+  }, [address]);
+
+  const handlePrint = useCallback(() => {
+    setPrintClicked(true);
+    setTimeout(() => {
+      window.print();
+      setPrintClicked(false);
+    }, 150);
   }, []);
 
   const query = useQuery<TokenDetailResponse, Error>({
@@ -137,7 +234,6 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
     refetchInterval: 30_000,
   });
 
-  // Depth estimate — only fetch if we have token pair address
   const token = query.data?.token;
   const depthQuery = useQuery<DepthResponse, Error>({
     queryKey: ['market-depth', token?.pairAddress],
@@ -151,14 +247,29 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
     staleTime: 60_000,
   });
 
-  const updatedAt = query.data?.updatedAt ?? 0;
-  const isChainNotSupported = query.error?.message?.includes('CHAIN_NOT_SUPPORTED') ||
-    query.error?.message?.includes('EVM');
+  const aiQuery = useQuery<AiAnalysisResponse, Error>({
+    queryKey: ['ai-analyze', address],
+    queryFn: async () => {
+      const res = await fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'token', tokenAddress: address }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json() as Promise<AiAnalysisResponse>;
+    },
+    enabled: activeTab === 'ai',
+    staleTime: 120_000,
+    retry: 0,
+  });
 
-  // ── Loading state ─────────────────────────────────────────────────────────
+  const updatedAt = query.data?.updatedAt ?? 0;
+  const isChainNotSupported = query.error?.message?.includes('CHAIN_NOT_SUPPORTED') || query.error?.message?.includes('EVM');
+
+  // ── Loading ───────────────────────────────────────────────────────────────
   if (query.isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 print:hidden">
         <PageHeader title="Token Detail" />
         <Card>
           <CardContent className="space-y-4 p-6">
@@ -167,15 +278,12 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
           </CardContent>
         </Card>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} variant="rect" className="h-20" />
-          ))}
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rect" className="h-20" />)}
         </div>
       </div>
     );
   }
 
-  // ── Chain-not-supported ───────────────────────────────────────────────────
   if (isChainNotSupported) {
     return (
       <div className="space-y-4">
@@ -187,7 +295,6 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
     );
   }
 
-  // ── Token not found ───────────────────────────────────────────────────────
   if (query.error?.message === 'TOKEN_NOT_FOUND') {
     return (
       <div className="space-y-4">
@@ -195,25 +302,17 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
         <EmptyState
           title="Token not found"
           description="No pair data found for this address. The token may not have an active pair on supported DEXes."
-          action={
-            <Link href="/app/scanner">
-              <Button variant="primary" size="sm">Go to Scanner</Button>
-            </Link>
-          }
+          action={<Link href="/app/scanner"><Button variant="primary" size="sm">Go to Scanner</Button></Link>}
         />
       </div>
     );
   }
 
-  // ── Generic error ─────────────────────────────────────────────────────────
   if (query.isError) {
     return (
       <div className="space-y-4">
         <PageHeader title="Token Detail" />
-        <ErrorState
-          message="Failed to load token data. Please try again."
-          onRetry={() => void query.refetch()}
-        />
+        <ErrorState message="Failed to load token data. Please try again." onRetry={() => void query.refetch()} />
       </div>
     );
   }
@@ -224,37 +323,94 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
   const pairAddress = token.pairAddress;
 
   return (
-    <div className="space-y-6">
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-start gap-4">
+    <div className="space-y-4">
+      {/* ── Sticky header ──────────────────────────────────────────────── */}
+      <div className="sticky top-0 z-30 -mx-4 flex h-10 items-center gap-3 border-b border-gh-border-subtle bg-gh-bg/95 px-4 backdrop-blur-sm print:hidden">
+        <TokenAvatar src={token.imageUrl || undefined} symbol={token.simbol} size={24} />
+        <span className="shrink-0 text-sm font-semibold text-gh-text">{token.simbol}</span>
+        <NetworkPill network="mainnet-beta" />
+        {/* Animated price with green/red flash */}
+        <span className="font-mono text-sm tabular-nums text-gh-text">
+          <AnimatedNumber
+            value={token.harga}
+            format={fmtPrice}
+            flash
+          />
+        </span>
+        {token.priceChange24h != null && (
+          <span className={`text-xs font-mono tabular-nums ${deltaClass(token.priceChange24h)}`}>
+            {fmtDelta(token.priceChange24h)}
+          </span>
+        )}
+        <div className="ml-auto flex items-center gap-1.5">
+          {/* Watchlist star */}
+          <button
+            type="button"
+            onClick={handleWatchlist}
+            aria-label={isWatched ? 'Remove from watchlist' : 'Add to watchlist'}
+            className={`rounded p-1 transition-colors hover:bg-gh-card-hover focus-visible:outline-2 ${
+              isWatched ? 'text-accent' : 'text-gh-muted hover:text-gh-text'
+            }`}
+          >
+            <Star size={14} fill={isWatched ? 'currentColor' : 'none'} aria-hidden />
+          </button>
+          {/* Copy address */}
+          <CopyAddressButton address={token.address} />
+          {/* Open in Terminal */}
+          <Link
+            href={`/app/terminal?token=${token.address}`}
+            aria-label="Open in Terminal"
+            className="flex items-center gap-1 rounded p-1 text-gh-muted hover:bg-gh-card-hover hover:text-gh-text focus-visible:outline-2"
+          >
+            <Terminal size={14} aria-hidden />
+          </Link>
+        </div>
+      </div>
+
+      {/* ── Stale data warning ─────────────────────────────────────────── */}
+      {updatedAt > 0 && (Date.now() - updatedAt) > 120_000 && (
+        <Banner variant="warning">
+          Market data may be outdated. <StaleDataBadge timestamp={updatedAt} />
+        </Banner>
+      )}
+
+      {/* ── Full header (non-sticky, for context) ──────────────────────── */}
+      <div className="flex flex-wrap items-start gap-4 print:flex">
         <TokenAvatar src={token.imageUrl || undefined} symbol={token.simbol} size={48} />
         <div className="flex-1 min-w-0">
-          <PageHeader
-            title={`${token.simbol} — ${token.nama}`}
-            subtitle="Token detail on Solana"
-          />
+          <PageHeader title={`${token.simbol} — ${token.nama}`} subtitle="Token detail on Solana" />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <NetworkPill network="mainnet-beta" />
             <AddressChip address={token.address} />
           </div>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex gap-2 shrink-0 print:hidden">
+          {/* Copy report */}
+          <CopyButton
+            value={() => buildMarkdownReport(token, updatedAt)}
+            label="Copy report"
+            copiedLabel="Copied"
+            variant="secondary"
+            size="sm"
+          />
+          {/* Print/PDF */}
+          <button
+            type="button"
+            onClick={handlePrint}
+            aria-label="Print report"
+            className={`inline-flex items-center gap-1.5 rounded-md border border-gh-border bg-gh-raised px-2.5 py-1 text-xs text-gh-text transition-colors hover:bg-gh-card-hover focus-visible:outline-2 ${printClicked ? 'opacity-70' : ''}`}
+          >
+            <Printer size={12} aria-hidden />
+            Print
+          </button>
           <Link href={`/app/swap?inputMint=${token.address}`}>
             <Button variant="primary" size="sm">Swap</Button>
           </Link>
         </div>
       </div>
 
-      {/* ── Stale data warning ──────────────────────────────────────────── */}
-      {updatedAt > 0 && (Date.now() - updatedAt) > 120_000 && (
-        <Banner variant="warning">
-          Market data may be outdated.{' '}
-          <StaleDataBadge timestamp={updatedAt} />
-        </Banner>
-      )}
-
-      {/* ── Price panel ────────────────────────────────────────────────── */}
-      <Card>
+      {/* ── Price panel (print-visible) ────────────────────────────────── */}
+      <Card className="print:border-0 print:shadow-none">
         <CardHeader>
           <CardTitle>Price &amp; Market</CardTitle>
           {updatedAt > 0 && <StaleDataBadge timestamp={updatedAt} />}
@@ -265,8 +421,7 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
               {fmtPrice(token.harga)}
             </div>
             <div className="mt-1 text-xs text-gh-muted">
-              Source: DexScreener · Pair:{' '}
-              <code className="font-mono">{token.pairAddress}</code>
+              Source: DexScreener · Pair: <code className="font-mono">{token.pairAddress}</code>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4 border-t border-gh-border-subtle pt-4 sm:grid-cols-6">
@@ -280,215 +435,267 @@ export default function TokenDetailPage({ params }: { params: Promise<{ address:
         </CardContent>
       </Card>
 
-      {/* ── Tabs ────────────────────────────────────────────────────────── */}
+      {/* ── Disclaimer (always visible, print too) ────────────────────── */}
+      <p className="text-xs text-gh-muted print:block">{DISCLAIMER}</p>
+
+      {/* ── Tabs ──────────────────────────────────────────────────────── */}
       <Tabs value={activeTab} onValueChange={handleTabChange}>
-        <TabsList>
+        <TabsList className="print:hidden">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="chart">Chart</TabsTrigger>
           <TabsTrigger value="liquidity">Liquidity</TabsTrigger>
           <TabsTrigger value="holders">Holders</TabsTrigger>
           <TabsTrigger value="trades">Trades</TabsTrigger>
           <TabsTrigger value="risk">Risk</TabsTrigger>
+          <TabsTrigger value="ai">AI</TabsTrigger>
         </TabsList>
 
-        {/* ── Overview ─────────────────────────────────────────────────── */}
-        <TabsContent value="overview" className="mt-4 space-y-4">
-          <ScoreBreakdown token={token} />
+        {/* ── Overview ───────────────────────────────────────────────── */}
+        <TabsContent value="overview" className="mt-4">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key="overview"
+              variants={fadeUp}
+              initial="hidden"
+              animate="visible"
+              className="space-y-4"
+            >
+              <ScoreBreakdown token={token} />
 
-          {/* Buy/sell pressure */}
-          {(token.buys24h != null || token.sells24h != null) && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Buy / Sell Pressure (24h)</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <BuySellBar
-                  buys={token.buys24h ?? 0}
-                  sells={token.sells24h ?? 0}
-                />
-              </CardContent>
-            </Card>
-          )}
+              {(token.buys24h != null || token.sells24h != null) && (
+                <Card>
+                  <CardHeader><CardTitle>Buy / Sell Pressure (24h)</CardTitle></CardHeader>
+                  <CardContent>
+                    <BuySellBar buys={token.buys24h ?? 0} sells={token.sells24h ?? 0} />
+                  </CardContent>
+                </Card>
+              )}
 
-          {/* Price impact */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Price Impact Estimate</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <PriceImpactCurve
-                estimates={depthQuery.data?.data}
-                unavailable={!depthQuery.data?.data || depthQuery.data.data.length === 0}
-              />
-            </CardContent>
-          </Card>
+              <Card>
+                <CardHeader><CardTitle>Price Impact Estimate</CardTitle></CardHeader>
+                <CardContent>
+                  <PriceImpactCurve
+                    estimates={depthQuery.data?.data}
+                    unavailable={!depthQuery.data?.data || depthQuery.data.data.length === 0}
+                  />
+                </CardContent>
+              </Card>
+            </motion.div>
+          </AnimatePresence>
         </TabsContent>
 
         {/* ── Chart ────────────────────────────────────────────────────── */}
         <TabsContent value="chart" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Price Chart</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {pairAddress ? (
-                <CandleChart pairAddress={pairAddress} initialTimeframe="1h" />
-              ) : (
-                <p className="text-sm text-gh-muted">
-                  Pair address unavailable — chart cannot be loaded.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          <AnimatePresence mode="wait">
+            <motion.div key="chart" variants={fadeUp} initial="hidden" animate="visible">
+              <Card>
+                <CardHeader><CardTitle>Price Chart</CardTitle></CardHeader>
+                <CardContent>
+                  {pairAddress ? (
+                    <CandleChart pairAddress={pairAddress} initialTimeframe="1h" />
+                  ) : (
+                    <p className="text-sm text-gh-muted">Pair address unavailable — chart cannot be loaded.</p>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          </AnimatePresence>
         </TabsContent>
 
         {/* ── Liquidity ────────────────────────────────────────────────── */}
         <TabsContent value="liquidity" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Liquidity</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {pairAddress ? (
-                <LiquidityChart pairAddress={pairAddress} />
-              ) : (
-                <p className="text-sm text-gh-muted">Pair address unavailable.</p>
-              )}
-            </CardContent>
-          </Card>
+          <AnimatePresence mode="wait">
+            <motion.div key="liquidity" variants={fadeUp} initial="hidden" animate="visible">
+              <Card>
+                <CardHeader><CardTitle>Liquidity</CardTitle></CardHeader>
+                <CardContent>
+                  {pairAddress ? (
+                    <LiquidityChart pairAddress={pairAddress} />
+                  ) : (
+                    <p className="text-sm text-gh-muted">Pair address unavailable.</p>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          </AnimatePresence>
         </TabsContent>
 
-        {/* ── Holders — Coming in P05 ───────────────────────────────────── */}
+        {/* ── Holders ───────────────────────────────────────────────────── */}
         <TabsContent value="holders" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Holders</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <span className="text-2xl">📊</span>
-                <p className="text-sm font-medium text-gh-text">
-                  Holder analysis coming in P05
-                </p>
-                <p className="max-w-xs text-xs text-gh-muted">
-                  Detailed holder distribution, whale tracking, and bubble map
-                  visualization are planned for the next upgrade pack.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <AnimatePresence mode="wait">
+            <motion.div key="holders" variants={fadeUp} initial="hidden" animate="visible">
+              <Card>
+                <CardHeader><CardTitle>Holders</CardTitle></CardHeader>
+                <CardContent>
+                  <EmptyState
+                    title="Holder analysis"
+                    description="Detailed holder distribution, whale tracking, and bubble map visualization are planned for a future update."
+                  />
+                </CardContent>
+              </Card>
+            </motion.div>
+          </AnimatePresence>
         </TabsContent>
 
-        {/* ── Trades — Coming in P05 ────────────────────────────────────── */}
+        {/* ── Trades ───────────────────────────────────────────────────── */}
         <TabsContent value="trades" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Trades</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <span className="text-2xl">📋</span>
-                <p className="text-sm font-medium text-gh-text">
-                  Trade feed coming in P05
-                </p>
-                <p className="max-w-xs text-xs text-gh-muted">
-                  Live and recent trade history, whale transaction alerts, and
-                  on-chain activity feed are planned for the next upgrade pack.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <AnimatePresence mode="wait">
+            <motion.div key="trades" variants={fadeUp} initial="hidden" animate="visible">
+              <Card>
+                <CardHeader><CardTitle>Recent Trades</CardTitle></CardHeader>
+                <CardContent>
+                  <EmptyState
+                    title="Trade feed"
+                    description="Live and recent trade history, whale transaction alerts, and on-chain activity feed are planned for a future update."
+                  />
+                </CardContent>
+              </Card>
+            </motion.div>
+          </AnimatePresence>
         </TabsContent>
 
         {/* ── Risk ─────────────────────────────────────────────────────── */}
-        <TabsContent value="risk" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Risk Indicators</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <TabsContent value="risk" className="mt-4 print:block">
+          <AnimatePresence mode="wait">
+            <motion.div key="risk" variants={fadeUp} initial="hidden" animate="visible" className="space-y-4">
               <Banner variant="warning">
-                Risk indicators are heuristic signals derived from on-chain data. They are not
-                investment advice. &apos;Unknown&apos; means the data could not be determined — it
-                does not mean safe.
+                {RISK_DISCLAIMER}
               </Banner>
 
-              {/* Authority flags */}
-              <div>
-                <h3 className="mb-2 text-sm font-semibold text-gh-text">Token Permissions</h3>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <PermissionRow
+              {/* Score breakdown columns */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Score Breakdown</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-3 gap-3 text-xs">
+                    <div className="rounded-sm border border-gh-border-subtle bg-gh-surface p-3">
+                      <div className="mb-1 font-semibold text-gh-text">Observed</div>
+                      <div className="text-gh-muted">On-chain data directly read from the blockchain or DEX pair.</div>
+                    </div>
+                    <div className="rounded-sm border border-gh-border-subtle bg-gh-surface p-3">
+                      <div className="mb-1 font-semibold text-gh-text">Calculated</div>
+                      <div className="text-gh-muted">Derived by the scoring algorithm from observed data points.</div>
+                    </div>
+                    <div className="rounded-sm border border-gh-border-subtle bg-gh-surface p-3">
+                      <div className="mb-1 font-semibold text-gh-text">Unknown</div>
+                      <div className="text-gh-muted">Could not be determined from available data sources — not observed.</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Token permissions */}
+              <Card>
+                <CardHeader><CardTitle>Token Permissions</CardTitle></CardHeader>
+                <CardContent className="space-y-2">
+                  <EvidenceRow
                     label="Mint authority"
-                    value={
-                      riskDetails == null
-                        ? 'unknown'
-                        : riskDetails.mintAuthorityRevoked
-                        ? 'revoked'
-                        : 'active'
-                    }
+                    value={riskDetails == null ? null : (riskDetails.mintAuthorityRevoked ? 'revoked' : 'active')}
+                    severity={riskDetails == null ? 'unknown' : (riskDetails.mintAuthorityRevoked ? 'positive' : 'negative')}
+                    source="Solana RPC"
+                    sourceType="Observed"
+                    explorerUrl={explorerAddressUrl(token.address, 'mainnet-beta')}
+                    description="Whether the mint authority can create new tokens."
                   />
-                  <PermissionRow
+                  <EvidenceRow
                     label="Freeze authority"
-                    value={
-                      riskDetails == null
-                        ? 'unknown'
-                        : riskDetails.freezeAuthorityRevoked
-                        ? 'revoked'
-                        : 'active'
-                    }
+                    value={riskDetails == null ? null : (riskDetails.freezeAuthorityRevoked ? 'revoked' : 'active')}
+                    severity={riskDetails == null ? 'unknown' : (riskDetails.freezeAuthorityRevoked ? 'positive' : 'negative')}
+                    source="Solana RPC"
+                    sourceType="Observed"
+                    explorerUrl={explorerAddressUrl(token.address, 'mainnet-beta')}
+                    description="Whether token accounts can be frozen by the authority."
                   />
-                  <PermissionRow label="Liquidity lock" value="unknown" />
+                  <EvidenceRow
+                    label="Liquidity lock"
+                    value={null}
+                    severity="unknown"
+                    source="DexScreener"
+                    sourceType="Unknown"
+                    description="LP lock status requires a dedicated escrow program query."
+                  />
                   {token.top10HolderPercent != null && (
-                    <PermissionRow
+                    <EvidenceRow
                       label="Top-10 holder %"
                       value={`${fmt(token.top10HolderPercent, 1)}%`}
-                      numeric
-                      risk={
-                        token.top10HolderPercent > 80
-                          ? 'high'
-                          : token.top10HolderPercent > 60
-                          ? 'medium'
-                          : 'low'
+                      severity={
+                        token.top10HolderPercent > 80 ? 'negative' :
+                        token.top10HolderPercent > 60 ? 'warning' : 'positive'
                       }
+                      source="DexScreener"
+                      sourceType="Observed"
+                      description="Percentage of supply held by the top 10 addresses."
                     />
                   )}
-                </div>
-              </div>
+                </CardContent>
+              </Card>
 
-              {/* Red flags */}
+              {/* Red flags with provenance */}
               {token.redFlags && token.redFlags.length > 0 && (
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold text-gh-text">Findings</h3>
-                  <ul className="space-y-1">
-                    {token.redFlags.map((flag, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm">
-                        <Badge variant="warning" size="sm">flag</Badge>
-                        <span className="text-gh-text">{flag}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <Card>
+                  <CardHeader><CardTitle>Findings</CardTitle></CardHeader>
+                  <CardContent>
+                    <Stagger className="space-y-2">
+                      {token.redFlags.map((flag, i) => (
+                        <StaggerItem key={i}>
+                          <div className="flex items-start gap-3 rounded-sm border border-accent/20 bg-accent/5 px-3 py-2 text-sm">
+                            <Badge variant="warning" size="sm">flag</Badge>
+                            <div className="flex-1">
+                              <span className="text-gh-text">{flag}</span>
+                              <div className="mt-1 text-xs text-gh-muted">
+                                Source: Deterministic red-flag scanner ·{' '}
+                                <a
+                                  href={explorerAddressUrl(token.address, 'mainnet-beta')}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-info hover:underline"
+                                >
+                                  Verify on Explorer
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </StaggerItem>
+                      ))}
+                    </Stagger>
+                  </CardContent>
+                </Card>
               )}
 
               {(!token.redFlags || token.redFlags.length === 0) && riskDetails != null && (
-                <p className="text-sm text-gh-muted">
-                  No automated red flags detected. This does not indicate the token is safe — always
-                  do your own research.
-                </p>
+                <Banner variant="info">
+                  No automated red flags detected from available on-chain data. This does not indicate the token is free of risk — always do your own research.
+                </Banner>
               )}
 
               {riskDetails == null && (
-                <p className="text-sm text-gh-muted">
-                  Detailed risk data unavailable for this token.
-                </p>
+                <Banner variant="info">
+                  Detailed risk data unavailable for this token. All permissions shown as &apos;Unknown — not observed&apos;.
+                </Banner>
               )}
-            </CardContent>
-          </Card>
+            </motion.div>
+          </AnimatePresence>
+        </TabsContent>
+
+        {/* ── AI ───────────────────────────────────────────────────────── */}
+        <TabsContent value="ai" className="mt-4">
+          <AnimatePresence mode="wait">
+            <motion.div key="ai" variants={fadeUp} initial="hidden" animate="visible" className="space-y-4">
+              <Banner variant="info">
+                {DISCLAIMER}
+              </Banner>
+
+              <TrialGate feature="ai.deep_research" resourceKey={address}>
+                <AiPanel query={aiQuery} address={address} />
+              </TrialGate>
+            </motion.div>
+          </AnimatePresence>
         </TabsContent>
       </Tabs>
 
-      {/* ── Back link ───────────────────────────────────────────────────── */}
-      <div>
+      {/* ── Back link ─────────────────────────────────────────────────── */}
+      <div className="print:hidden">
         <Link href="/app/scanner" className="text-sm text-info hover:underline">
           ← Back to Scanner
         </Link>
@@ -519,30 +726,192 @@ function MetricCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PermissionRow({
-  label,
-  value,
-  numeric = false,
-  risk,
-}: {
-  label: string;
-  value: string;
-  numeric?: boolean;
-  risk?: 'high' | 'medium' | 'low';
-}) {
-  let badgeVariant: 'negative' | 'warning' | 'positive' | 'neutral' = 'neutral';
-  if (!numeric) {
-    if (value === 'active') badgeVariant = 'negative';
-    else if (value === 'revoked') badgeVariant = 'positive';
-    else badgeVariant = 'neutral';
-  } else if (risk) {
-    badgeVariant = risk === 'high' ? 'negative' : risk === 'medium' ? 'warning' : 'positive';
-  }
+function CopyAddressButton({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* ignore */ }
+  }, [address]);
 
   return (
-    <div className="flex items-center justify-between gap-2 rounded-sm border border-gh-border-subtle bg-gh-surface px-3 py-2">
-      <span className="text-sm text-gh-muted">{label}</span>
-      <Badge variant={badgeVariant} size="sm">{value}</Badge>
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label={copied ? 'Address copied' : 'Copy address'}
+      className="rounded p-1 text-gh-muted transition-colors hover:bg-gh-card-hover hover:text-gh-text focus-visible:outline-2"
+    >
+      {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+    </button>
+  );
+}
+
+function EvidenceRow({
+  label,
+  value,
+  severity,
+  source,
+  sourceType,
+  explorerUrl,
+  description,
+}: {
+  label: string;
+  value: string | null;
+  severity: 'positive' | 'negative' | 'warning' | 'unknown';
+  source: string;
+  sourceType: 'Observed' | 'Calculated' | 'Unknown';
+  explorerUrl?: string;
+  description?: string;
+}) {
+  const badgeVariant: Record<string, 'positive' | 'negative' | 'warning' | 'neutral'> = {
+    positive: 'positive',
+    negative: 'negative',
+    warning: 'warning',
+    unknown: 'neutral',
+  };
+  const displayValue = value ?? 'Unknown — not observed';
+
+  return (
+    <div className="rounded-sm border border-gh-border-subtle bg-gh-surface px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gh-muted">{label}</span>
+          {description && (
+            <span className="hidden text-xs text-gh-subtle sm:inline">— {description}</span>
+          )}
+        </div>
+        <Badge variant={badgeVariant[severity]} size="sm">{displayValue}</Badge>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-gh-subtle">
+        <Badge variant="neutral" size="sm">{sourceType}</Badge>
+        <span>Source: {source}</span>
+        {explorerUrl && (
+          <a
+            href={explorerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-info hover:underline"
+          >
+            How to verify ↗
+          </a>
+        )}
+      </div>
     </div>
+  );
+}
+
+function AiPanel({
+  query,
+  address,
+}: {
+  query: ReturnType<typeof useQuery<AiAnalysisResponse, Error>>;
+  address: string;
+}) {
+  if (query.isLoading) {
+    return (
+      <Card>
+        <CardContent className="space-y-3 p-6">
+          <Skeleton variant="line" />
+          <Skeleton variant="line" width="80%" />
+          <Skeleton variant="line" width="60%" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (query.isError) {
+    return (
+      <ErrorState
+        message="AI analysis unavailable. The model may be offline."
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+
+  if (!query.data) {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center text-sm text-gh-muted">
+          Click the AI tab to load analysis for this token.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const response = query.data;
+  const explorerUrl = explorerAddressUrl(address, 'mainnet-beta');
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>AI Analysis</CardTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            variant={response.isModelGenerated ? 'info' : 'warning'}
+            dot={response.isModelGenerated}
+            size="sm"
+          >
+            {response.isModelGenerated ? 'Server AI' : 'Deterministic fallback — not AI-generated'}
+          </Badge>
+          <Badge variant={response.confidence === 'high' ? 'positive' : 'neutral'} size="sm">
+            {response.confidence} confidence
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Stagger className="space-y-3">
+          {response.text.split(/\.(?:\s+|\n)/).filter(s => s.trim().length > 3).slice(0, 8).map((point, i) => (
+            <StaggerItem key={i}>
+              <p className="text-sm text-gh-text">{point.trim()}.</p>
+            </StaggerItem>
+          ))}
+        </Stagger>
+
+        {response.evidences.length > 0 && (
+          <div>
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-gh-muted">Evidence Sources</div>
+            <div className="rounded-md border border-gh-border-subtle">
+              <table className="w-full text-xs">
+                <tbody>
+                  {response.evidences.map((ev, i) => (
+                    <tr key={i} className="border-b border-gh-border-subtle last:border-0">
+                      <td className="px-3 py-1.5 text-gh-muted">{ev.source}</td>
+                      <td className="px-3 py-1.5 text-gh-text">
+                        {new Date(ev.observedAt).toLocaleTimeString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {response.warnings.length > 0 && (
+          <div className="space-y-1">
+            {response.warnings.map((w, i) => (
+              <p key={i} className="text-xs text-gh-muted italic">{w}</p>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2 border-t border-gh-border-subtle pt-3">
+          <a href={explorerUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-info hover:underline">
+            Verify on Explorer ↗
+          </a>
+          <CopyButton
+            value={response.text}
+            label="Copy analysis"
+            copiedLabel="Copied"
+            size="sm"
+            variant="secondary"
+          />
+        </div>
+
+        <p className="text-xs italic text-gh-muted">{DISCLAIMER}</p>
+      </CardContent>
+    </Card>
   );
 }
