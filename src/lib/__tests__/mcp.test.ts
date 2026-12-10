@@ -16,71 +16,71 @@ describe('McpQuotaManager', () => {
     _resetMcpQuota();
   });
 
-  it('free plan allows 10 MCP calls then rejects 11th', () => {
+  it('free plan allows 10 MCP calls then rejects 11th', async () => {
     const wallet = 'wallet-free-1';
     const plan: AiPlan = 'free';
 
     // Consume 10 × cost-1 calls
     for (let i = 0; i < 10; i++) {
-      const result = manager.check(wallet, plan, 1);
+      const result = await manager.check(wallet, plan, 1);
       expect(result.allowed).toBe(true);
-      manager.consume(wallet, plan, 1);
+      await manager.consume(wallet, plan, 1);
     }
 
     // 11th should be rejected
-    const rejected = manager.check(wallet, plan, 1);
+    const rejected = await manager.check(wallet, plan, 1);
     expect(rejected.allowed).toBe(false);
     expect(rejected.remaining).toBe(0);
   });
 
-  it('elite plan allows 5000 calls then rejects 5001st', () => {
+  it('elite plan allows 5000 calls then rejects 5001st', async () => {
     const wallet = 'wallet-elite-1';
     const plan: AiPlan = 'elite';
 
-    // Consume 5000 × cost-1 calls via getStatus+consume in batches
+    // Consume 5000 × cost-1 calls via consume in batches
     for (let i = 0; i < 5000; i++) {
-      manager.consume(wallet, plan, 1);
+      await manager.consume(wallet, plan, 1);
     }
-    const status = manager.getStatus(wallet, plan);
+    const status = await manager.getStatus(wallet, plan);
     expect(status.remaining).toBe(0);
 
-    const rejected = manager.check(wallet, plan, 1);
+    const rejected = await manager.check(wallet, plan, 1);
     expect(rejected.allowed).toBe(false);
   });
 
-  it('quota resets after _resetMcpQuota()', () => {
+  it('quota resets after _resetMcpQuota()', async () => {
     const wallet = 'wallet-reset-1';
     const plan: AiPlan = 'free';
 
     // Exhaust free quota
     for (let i = 0; i < 10; i++) {
-      manager.consume(wallet, plan, 1);
+      await manager.consume(wallet, plan, 1);
     }
-    expect(manager.check(wallet, plan, 1).allowed).toBe(false);
+    expect((await manager.check(wallet, plan, 1)).allowed).toBe(false);
 
     _resetMcpQuota();
 
-    expect(manager.check(wallet, plan, 1).allowed).toBe(true);
+    expect((await manager.check(wallet, plan, 1)).allowed).toBe(true);
   });
 
-  it('check with cost > remaining fails', () => {
+  it('check with cost > remaining fails', async () => {
     const wallet = 'wallet-cost-1';
     const plan: AiPlan = 'free';
 
     // Use 8 of 10 quota units
-    manager.consume(wallet, plan, 8);
+    await manager.consume(wallet, plan, 8);
 
     // Cost 5 should fail (8 + 5 = 13 > 10)
-    const result = manager.check(wallet, plan, 5);
+    const result = await manager.check(wallet, plan, 5);
     expect(result.allowed).toBe(false);
   });
 
-  it('getStatus returns correct remaining', () => {
+  it('getStatus returns correct remaining', async () => {
     const wallet = 'wallet-status-1';
     const plan: AiPlan = 'free';
 
-    manager.consume(wallet, plan, 3);
-    const status = manager.getStatus(wallet, plan);
+    await manager.consume(wallet, plan, 3);
+    const status = await manager.getStatus(wallet, plan);
     expect(status.remaining).toBe(7);
     expect(status.limit).toBe(10);
   });

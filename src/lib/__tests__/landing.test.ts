@@ -123,9 +123,9 @@ describe('PLAN_QUOTAS', () => {
     expect(PLAN_QUOTAS.free.aiPerDay).toBe(3);
   });
 
-  it('elite plan has 5000 MCP calls/day', async () => {
+  it('premium plan has 5000 MCP calls/day', async () => {
     const { PLAN_QUOTAS } = await import('@/content/landing');
-    expect(PLAN_QUOTAS.elite.mcpPerDay).toBe(5000);
+    expect(PLAN_QUOTAS.premium.mcpPerDay).toBe(5000);
   });
 });
 

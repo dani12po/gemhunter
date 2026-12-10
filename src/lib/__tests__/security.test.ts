@@ -356,14 +356,14 @@ describe('SECURITY: AI', () => {
     expect(prompt).not.toContain(wallet.slice(0, 12));
   });
 
-  it('AI-03: free plan 3/day — the 4th request is rejected', () => {
+  it('AI-03: free plan 3/day — the 4th request is rejected', async () => {
     const ctx: AiRequestContext = { plan: 'free', requestId: 'sec-ai-03' };
     const key = 'security-test-wallet';
     for (let i = 0; i < 3; i++) {
-      expect(checkQuota(ctx, key).allowed).toBe(true);
-      consumeQuota(ctx, key);
+      expect((await checkQuota(ctx, key)).allowed).toBe(true);
+      await consumeQuota(ctx, key);
     }
-    const fourth = checkQuota(ctx, key);
+    const fourth = await checkQuota(ctx, key);
     expect(fourth.allowed).toBe(false);
     expect(fourth.remaining).toBe(0);
   });

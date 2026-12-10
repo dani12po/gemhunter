@@ -25,58 +25,58 @@ describe('rateLimiter', () => {
     _resetAll();
   });
 
-  it('free plan allows 3 requests then rejects 4th', () => {
+  it('free plan allows 3 requests then rejects 4th', async () => {
     const ctx = freeContext();
 
-    const r1 = checkQuota(ctx, 'wallet1');
+    const r1 = await checkQuota(ctx, 'wallet1');
     expect(r1.allowed).toBe(true);
-    consumeQuota(ctx, 'wallet1');
+    await consumeQuota(ctx, 'wallet1');
 
-    const r2 = checkQuota(ctx, 'wallet1');
+    const r2 = await checkQuota(ctx, 'wallet1');
     expect(r2.allowed).toBe(true);
-    consumeQuota(ctx, 'wallet1');
+    await consumeQuota(ctx, 'wallet1');
 
-    const r3 = checkQuota(ctx, 'wallet1');
+    const r3 = await checkQuota(ctx, 'wallet1');
     expect(r3.allowed).toBe(true);
-    consumeQuota(ctx, 'wallet1');
+    await consumeQuota(ctx, 'wallet1');
 
     // 4th request should be rejected
-    const r4 = checkQuota(ctx, 'wallet1');
+    const r4 = await checkQuota(ctx, 'wallet1');
     expect(r4.allowed).toBe(false);
     expect(r4.remaining).toBe(0);
   });
 
-  it('starter plan allows 20 requests', () => {
+  it('starter plan allows 20 requests', async () => {
     const ctx = starterContext();
     const key = 'wallet-starter';
 
     for (let i = 0; i < 20; i++) {
-      const r = checkQuota(ctx, key);
+      const r = await checkQuota(ctx, key);
       expect(r.allowed).toBe(true);
-      consumeQuota(ctx, key);
+      await consumeQuota(ctx, key);
     }
 
     // 21st request should be denied
-    const r21 = checkQuota(ctx, key);
+    const r21 = await checkQuota(ctx, key);
     expect(r21.allowed).toBe(false);
   });
 
-  it('daily reset at UTC midnight', () => {
+  it('daily reset at UTC midnight', async () => {
     const ctx = freeContext();
     const key = 'wallet-reset';
 
     // Exhaust the free quota
-    consumeQuota(ctx, key);
-    consumeQuota(ctx, key);
-    consumeQuota(ctx, key);
+    await consumeQuota(ctx, key);
+    await consumeQuota(ctx, key);
+    await consumeQuota(ctx, key);
 
-    expect(checkQuota(ctx, key).allowed).toBe(false);
+    expect((await checkQuota(ctx, key)).allowed).toBe(false);
 
     // Simulate time passing past the reset time by directly clearing state
     _resetAll();
 
     // After reset, the quota should be available again
-    const afterReset = checkQuota(ctx, key);
+    const afterReset = await checkQuota(ctx, key);
     expect(afterReset.allowed).toBe(true);
     expect(afterReset.remaining).toBe(3);
   });
