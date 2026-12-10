@@ -41,6 +41,10 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
   // Wallet
   'wallet/address': { max: 20, windowMs: 60_000 },
 
+  // Terminal panels (P05)
+  'terminal/holders': { max: 30, windowMs: 60_000 },
+  'terminal/whales': { max: 30, windowMs: 60_000 },
+
   // AI
   'ai/analyze': { max: 30, windowMs: 60_000 },
   'ai/inference': { max: 10, windowMs: 60_000 },

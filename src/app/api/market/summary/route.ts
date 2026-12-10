@@ -45,6 +45,11 @@ export async function GET(req: NextRequest) {
 
     let topGainerSymbol = '';
     let topGainerPercent = -Infinity;
+    // P05: top loser + aggregate buy/sell ratio for the Market Pulse panel
+    let topLoserSymbol = '';
+    let topLoserPercent = Infinity;
+    let buys24h = 0;
+    let sells24h = 0;
     const narrativeCounts: Record<string, number> = {};
     let count = 0;
 
@@ -59,6 +64,17 @@ export async function GET(req: NextRequest) {
         topGainerPercent = change1h;
         topGainerSymbol = profile.symbol || pair.baseToken?.symbol || '?';
       }
+      if (change1h < topLoserPercent) {
+        topLoserPercent = change1h;
+        topLoserSymbol = profile.symbol || pair.baseToken?.symbol || '?';
+      }
+
+      const t = pair.txns?.h24 ?? null;
+      if (t && typeof t.buys === 'number' && typeof t.sells === 'number') {
+        buys24h += t.buys;
+        sells24h += t.sells;
+      }
+
 
       const narrative = classifyNarrative({
         name: profile.name || pair.baseToken?.name || '',
@@ -76,6 +92,10 @@ export async function GET(req: NextRequest) {
           tokensScanned: count,
           topGainerSymbol,
           topGainerPercent: topGainerPercent === -Infinity ? 0 : topGainerPercent,
+          topLoserSymbol,
+          topLoserPercent: topLoserPercent === Infinity ? 0 : topLoserPercent,
+          buys24h,
+          sells24h,
           topNarrative,
           updatedAt: Date.now(),
           source: 'dexscreener',
