@@ -198,6 +198,10 @@ export const USER_DATA_PREFIXES = [
   'gem_sidebar_collapsed',
   'gem_watchlist',
   'gem_activity',
+  // P05 terminal workspace keys
+  'gem_terminal_layout',
+  'gem_watchlist_alerts',
+  'gem_command_recent',
 ];
 
 export function clearAllUserData(): void {
