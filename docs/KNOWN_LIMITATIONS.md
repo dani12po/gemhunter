@@ -61,9 +61,23 @@ Last updated: Evolution Pack Phase 09-10 (Deployment + QA Gate). Removed: items 
 
 Smart money tracking, alerts/webhooks, portfolio snapshot, market overview — all exist only as MCP catalogue stubs. No notifications beyond browser gem alerts. No mobile app.
 
-## Items fixed in Evolution Phases 01-09 (removed from limitations)
+## Upgrade Pack additions (P08, 2026-12-10)
 
-- **ESLint not configured** — fixed in Phase 02 (foundation/tooling).
+33. **GeckoTerminal terms unverified (P04).** GeckoTerminal API is used for OHLCV and chart data. The owner must review GeckoTerminal's terms of service before commercial use. Free/non-commercial use may be acceptable; verify before monetising.
+34. **Holder data = top largest accounts via RPC, not a full holder list.** `getTokenLargestAccounts` returns only the ~20 largest token accounts. This is not a complete holder list and cannot distinguish wallets from protocol-owned accounts. Labelled as "top accounts" in the UI.
+35. **Trial engine uses HMAC-signed cookie — abuse-resistance, not strong identity.** The 2-use-per-feature trial is enforced server-side via a signed visitor cookie. It prevents casual abuse but can be bypassed by clearing cookies or using private browsing. It is not equivalent to identity verification. See `src/lib/trial/`.
+36. **Alerts active only while the browser tab is open (no worker).** Price and whale alerts implemented in the terminal workspace fire only while the tab is active. There is no background service worker or push notification infrastructure. Closing the tab stops all alerts.
+37. **AI route uses real market evidence but Ollama must be self-hosted.** `/api/ai/analyze` now fetches real DexScreener evidence before constructing the prompt, but the actual LLM inference requires a self-hosted Ollama server. Without it, responses fall back to the deterministic analyzer. No cloud LLM key is used by default.
+38. **Vercel function count exceeds Hobby plan limit.** 26 serverless API routes are deployed. Vercel Hobby allows approximately 12 functions. Vercel Pro is required, or routes must be consolidated. Confirmed in P08-GATES.txt.
+39. **npm audit: 27 vulnerabilities (0 critical, 4 high, 23 moderate).** The 4 high-severity issues are the `bigint-buffer` overflow chain via `@raydium-io/raydium-sdk-v2` alpha. No stable replacement exists. All are accepted risk — see `docs/SECURITY_FINDINGS.md`.
+40. **E2E Playwright specs exist but Chromium is not installed in CI.** Specs added in P08 (`e2e/landing.spec.ts`, `e2e/terminal.spec.ts`, `e2e/token.spec.ts`, `e2e/accessibility.spec.ts`) must be run manually: `npx playwright install chromium --with-deps && npx playwright test`.
+41. **Lighthouse not in CI.** Run manually after `npm run build && npm start`: `npx lighthouse http://localhost:3000 --only-categories=performance,accessibility`.
+
+## Items fixed in Evolution Phases 01-09 and Upgrade Pack P01-P08 (removed from limitations)
+
+- **ESLint not configured** — fixed in Phase 02 / Upgrade P02 (flat config, 0 errors).
+- **btn-classic raw hex** — fixed in Upgrade P03 (all raw hex replaced with design tokens).
+- **No motion library** — fixed in Upgrade P02 (Framer Motion added; system motion hooks).
 - **TypeScript strict mode not enabled** — fixed in Phase 02.
 - **No `tsconfig.json` paths** — configured in Phase 02.
 - **DexScreener called directly from browser** — fixed in Phase 03 (server-side proxy via `/api/market/`).

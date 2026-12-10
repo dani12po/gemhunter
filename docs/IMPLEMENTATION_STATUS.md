@@ -31,7 +31,7 @@ Laporan fase berada di `docs/reports/PROMPT-0X-*.md`; laporan fase lama diarsipk
 | P07  | TRADING_PAGES       | **DONE** | `docs/reports/PROMPT-07-REPORT.md` | Fee ATA server-side; 1 RPC batch balances; liquidity/create-token/burn refactor; alert(=0; 397 tests. |
 | P08  | PAGES_POLISH        | **DONE** | `docs/reports/PROMPT-08-REPORT.md` | Overview real data; AI Research; PlanComparison; Developers 2-col; Settings; design tokens final. |
 | P09  | BACKEND_HARDENING   | **DONE** | `docs/reports/PROMPT-09-REPORT.md` | Unified rateLimit (Upstash+in-memory); CSP nonce middleware; PII redaction log; respond.ts; 427 tests. |
-| P10  | QA_RELEASE_GATE     | **DONE** | `docs/reports/PROMPT-10-REPORT.md` | tsc 0 / lint 0 / vitest 427/427 / build PASS / scan-secrets 0 / check-no-raw-hex 0. E2E test files created. Verdict: READY FOR INTERNAL BETA ONLY. |
+| UP08 | QA_RELEASE_GATE     | **DONE** | `docs/upgrade-pack-reports/P08-REPORT.md` | tsc 0 / lint 0 / vitest 841/841 / build PASS / scan-secrets 0 / check-hex 0 / check-contrast 0. E2E specs added (landing, terminal, token, accessibility). 3 chart/canvas allow-hex fixes. Verdict: READY FOR PUBLIC BETA (Solana features). |
 
 ## Blocker Status (dari audit awal, diperbarui P10)
 

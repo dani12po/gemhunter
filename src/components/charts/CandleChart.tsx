@@ -24,27 +24,28 @@ export interface CandleChartProps {
 }
 
 function getCssVar(name: string): string {
-  if (typeof window === 'undefined') return '#888';
+  if (typeof window === 'undefined') return '#888'; // allow-hex: canvas SSR fallback
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 function buildChartOptions() {
+  // allow-hex: lightweight-charts requires literal color strings; CSS vars primary
   return {
     layout: {
-      background: { color: getCssVar('--gh-card') || '#242424' },
-      textColor: getCssVar('--gh-muted') || '#aaaaaa',
+      background: { color: getCssVar('--gh-card') || '#242424' }, // allow-hex: chart lib fallback
+      textColor: getCssVar('--gh-muted') || '#aaaaaa', // allow-hex: chart lib fallback
       fontSize: 11,
     },
     grid: {
-      vertLines: { color: getCssVar('--gh-border-subtle') || '#3a3a3a' },
-      horzLines: { color: getCssVar('--gh-border-subtle') || '#3a3a3a' },
+      vertLines: { color: getCssVar('--gh-border-subtle') || '#3a3a3a' }, // allow-hex: chart lib fallback
+      horzLines: { color: getCssVar('--gh-border-subtle') || '#3a3a3a' }, // allow-hex: chart lib fallback
     },
     crosshair: { mode: 1 },
     rightPriceScale: {
-      borderColor: getCssVar('--gh-border') || '#444444',
+      borderColor: getCssVar('--gh-border') || '#444444', // allow-hex: chart lib fallback
     },
     timeScale: {
-      borderColor: getCssVar('--gh-border') || '#444444',
+      borderColor: getCssVar('--gh-border') || '#444444', // allow-hex: chart lib fallback
       timeVisible: true,
       secondsVisible: false,
     },
@@ -64,13 +65,14 @@ function candlesToLightweight(candles: NormalizedCandle[]) {
 }
 
 function volumeToHistogram(candles: NormalizedCandle[]) {
+  // allow-hex: lightweight-charts color; CSS var primary, hex fallback
   return candles.map((c) => ({
     time: Math.floor(c.timestamp / 1000) as import('lightweight-charts').UTCTimestamp,
     value: parseFloat(c.volume),
     color:
       parseFloat(c.close) >= parseFloat(c.open)
-        ? (getCssVar('--gh-green') || '#5cb85c') + '99'
-        : (getCssVar('--gh-red') || '#d9534f') + '99',
+        ? (getCssVar('--gh-green') || '#5cb85c') + '99' // allow-hex: chart lib fallback
+        : (getCssVar('--gh-red') || '#d9534f') + '99', // allow-hex: chart lib fallback
   }));
 }
 
@@ -146,11 +148,12 @@ export function CandleChart({ pairAddress, initialTimeframe = '1h', className }:
       chartRef.current = chart;
 
       const candleSeries = chart.addSeries(CandlestickSeries, {
-        upColor: getCssVar('--gh-green') || '#5cb85c',
-        downColor: getCssVar('--gh-red') || '#d9534f',
+        // allow-hex: lightweight-charts series config; CSS vars primary
+        upColor: getCssVar('--gh-green') || '#5cb85c', // allow-hex: chart lib fallback
+        downColor: getCssVar('--gh-red') || '#d9534f', // allow-hex: chart lib fallback
         borderVisible: false,
-        wickUpColor: getCssVar('--gh-green') || '#5cb85c',
-        wickDownColor: getCssVar('--gh-red') || '#d9534f',
+        wickUpColor: getCssVar('--gh-green') || '#5cb85c', // allow-hex: chart lib fallback
+        wickDownColor: getCssVar('--gh-red') || '#d9534f', // allow-hex: chart lib fallback
       });
 
       const volumeSeries = chart.addSeries(HistogramSeries, {

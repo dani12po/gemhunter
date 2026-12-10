@@ -1,0 +1,181 @@
+GEM HUNTER — P08 Quality Gate Results
+Branch: upgrade/pro-redesign
+Date: 2026-12-10
+Runner: Windows / PowerShell / Node 18+
+
+═══════════════════════════════════════════════════════════════
+GIT LOG (last 5)
+═══════════════════════════════════════════════════════════════
+2545c0c (HEAD -> upgrade/pro-redesign) docs: P07 upgrade pack report
+a4997b7 test: p07 tests
+b834cb5 fix(copy): disclosure pass, remove investment claims
+454f8f5 feat(ux): ai-research wallet settings developers polish
+1b2eb6d feat(ux): swap liquidity create-token burn-lp motion polish
+
+═══════════════════════════════════════════════════════════════
+npx tsc --noEmit
+═══════════════════════════════════════════════════════════════
+RESULT: 0 errors
+(npm notice run gemhunter@1.0.0 typecheck — EXIT 0)
+
+═══════════════════════════════════════════════════════════════
+npm run lint (last 6 lines)
+═══════════════════════════════════════════════════════════════
+  71:14  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+✖ 89 problems (0 errors, 89 warnings)
+  0 errors and 4 warnings potentially fixable with the `--fix` option.
+RESULT: 0 errors, 89 warnings (all pre-existing @typescript-eslint/no-explicit-any)
+
+═══════════════════════════════════════════════════════════════
+npx vitest run (last 15 lines)
+═══════════════════════════════════════════════════════════════
+ Test Files  51 passed (51)
+      Tests  841 passed (841)
+   Start at  06:24:48
+   Duration  17.55s (tests 50%, import 40%, worker 5%, transform 5%)
+    Isolate  51 workers spawned · ~1.02s startup each
+RESULT: 841/841 PASS ✅
+
+═══════════════════════════════════════════════════════════════
+npm run build (last 15 lines)
+═══════════════════════════════════════════════════════════════
+├ ○ /pricing                               194 B         220 kB
+├ ○ /robots.txt                            224 B         103 kB
+├ ○ /security                            1.55 kB         104 kB
+└ ○ /sitemap.xml                           224 B         103 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/1255-d8a1861c775d9bcc.js      46.3 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
+  └ other shared chunks (total)          2.29 kB
+ƒ Middleware                             35.1 kB
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+RESULT: BUILD PASS ✅
+
+═══════════════════════════════════════════════════════════════
+npm audit (last 8 lines)
+═══════════════════════════════════════════════════════════════
+27 vulnerabilities (23 moderate, 4 high)
+To address all issues possible (including breaking changes), run:
+  npm audit fix --force
+Some issues need review, and may require choosing
+a different dependency.
+RESULT: 0 critical, 4 high, 23 moderate — all accepted (bigint-buffer chain via
+  Raydium SDK alpha; removing it requires replacing the SDK — out of scope).
+  See docs/SECURITY_FINDINGS.md for rationale.
+
+═══════════════════════════════════════════════════════════════
+node scripts/scan-secrets.mjs
+═══════════════════════════════════════════════════════════════
+No secrets detected.
+RESULT: PASS ✅
+
+═══════════════════════════════════════════════════════════════
+node scripts/check-no-raw-hex.mjs (last 5 lines)
+═══════════════════════════════════════════════════════════════
+GEM HUNTER — Raw Hex Literal Check
+Files scanned: 363
+PASS: no raw hex literals found
+RESULT: PASS ✅
+NOTE: 3 files had chart/canvas fallback hex — fixed in P08 by adding
+  per-line `// allow-hex: <reason>` comments where hex strings are
+  required by third-party library APIs (lightweight-charts, HTML canvas).
+  All use CSS vars as primary values; hex only as SSR/init fallback.
+
+═══════════════════════════════════════════════════════════════
+node scripts/check-contrast.mjs (last 5 lines)
+═══════════════════════════════════════════════════════════════
+  ✓ Info text on card (#5b9bd5 on #242424): 5.24:1 (min 4.5:1)
+  ○ Subtle on page bg (decorative only): 3.89:1 — must not be used for meaningful text
+  ○ Subtle on card (decorative only): 3.47:1 — must not be used for meaningful text
+PASS: all required text pairs meet WCAG contrast thresholds
+RESULT: PASS ✅
+
+═══════════════════════════════════════════════════════════════
+API ROUTE COUNT
+═══════════════════════════════════════════════════════════════
+Get-ChildItem src/app/api -Recurse -Filter route.ts | Measure-Object
+Count: 26 routes
+
+Routes listed:
+  ai/analyze/route.ts
+  ai/inference/route.ts
+  auth/challenge/route.ts
+  auth/session/route.ts
+  csp-report/route.ts
+  health/route.ts
+  jupiter/quote/route.ts
+  jupiter/swap/route.ts
+  jupiter/token-info/route.ts
+  market/history/[address]/route.ts
+  market/liquidity/[address]/route.ts
+  market/new/route.ts
+  market/summary/route.ts
+  market/token/[address]/route.ts
+  market/tokens/route.ts
+  mcp/auth/nonce/route.ts
+  mcp/call/route.ts
+  mcp/tools/route.ts
+  subscription/plans/route.ts
+  subscription/verify/route.ts
+  terminal/holders/[address]/route.ts
+  terminal/whales/route.ts
+  trial/consume/route.ts
+  trial/status/route.ts
+  upload/route.ts
+  wallet/[address]/route.ts
+
+RESULT: 26 routes — EXCEEDS Vercel Hobby limit (~12 functions).
+  Requires Vercel Pro or route consolidation before Hobby deploy.
+  See KNOWN_LIMITATIONS.md #29.
+
+═══════════════════════════════════════════════════════════════
+CSP STATUS
+═══════════════════════════════════════════════════════════════
+src/middleware.ts: Content-Security-Policy-Report-Only (NOT enforced)
+Flag: CSP_ENFORCE=true in env switches to enforcement mode.
+Current state: Report-Only — violations reported to /api/csp-report.
+Action required: Enable CSP_ENFORCE=true only after reviewing csp-report
+  traffic on staging and confirming 0 violations.
+
+═══════════════════════════════════════════════════════════════
+PLAYWRIGHT E2E
+═══════════════════════════════════════════════════════════════
+Status: MANUAL — Chromium browser not installed in this environment.
+Existing specs: auth.spec.ts, misc.spec.ts, redirects.spec.ts,
+  scanner.spec.ts, swap.spec.ts
+New specs added in P08:
+  e2e/landing.spec.ts    — reduced-motion, no forbidden words
+  e2e/terminal.spec.ts   — panel add/persist, trial locked state
+  e2e/token.spec.ts      — tabs visible and keyboard-navigable
+  e2e/accessibility.spec.ts — axe-core on /, /app/scanner, /app/terminal
+
+To run manually:
+  npx playwright install chromium --with-deps
+  npx playwright test --reporter=list
+
+═══════════════════════════════════════════════════════════════
+LIGHTHOUSE
+═══════════════════════════════════════════════════════════════
+Status: MANUAL — requires a running production server.
+Targets: Perf ≥ 85 mobile on /, A11y ≥ 95.
+Instructions:
+  npm run build && npm start
+  npx lighthouse http://localhost:3000 --only-categories=performance,accessibility
+    --form-factor=mobile --output=json --output-path=docs/reports/lighthouse-mobile.json
+
+═══════════════════════════════════════════════════════════════
+SUMMARY
+═══════════════════════════════════════════════════════════════
+tsc        : ✅ 0 errors
+lint       : ✅ 0 errors (89 pre-existing warnings)
+vitest     : ✅ 841/841
+build      : ✅ PASS
+scan-secrets: ✅ PASS
+check-hex  : ✅ PASS (3 files fixed with allow-hex comments in P08)
+check-contrast: ✅ PASS
+npm audit  : ⚠️  27 vulns (0 critical, 4 high, 23 moderate) — all accepted risk
+API routes : ⚠️  26 routes > Vercel Hobby limit — requires Pro or consolidation
+CSP        : ⚠️  Report-Only — set CSP_ENFORCE=true after staging review
+E2E        : ⚠️  MANUAL (Chromium not installed; specs written and ready)
+Lighthouse : ⚠️  MANUAL (requires running server)

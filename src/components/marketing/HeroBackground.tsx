@@ -71,9 +71,9 @@ export function HeroBackgroundCanvas() {
     const amberRaw = getCssVar('--gh-amber', root);
     const greenRaw = getCssVar('--gh-green', root);
 
-    // Fallback if CSS vars not set yet
-    const amber = amberRaw || '#f5a623';
-    const green = greenRaw || '#22c55e';
+    // Fallback if CSS vars not set yet — allow-hex: canvas fallback colors when CSS vars unavailable
+    const amber = amberRaw || '#f5a623'; // allow-hex: canvas fallback
+    const green = greenRaw || '#22c55e'; // allow-hex: canvas fallback
 
     // Determine desktop vs mobile count
     const isMobile = window.innerWidth < 768;

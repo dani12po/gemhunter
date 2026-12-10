@@ -29,7 +29,7 @@ function ConfettiParticles({ count = 12 }: { count?: number }) {
         const tx = `${(Math.random() - 0.5) * 60}px`;
         const rot = `${Math.random() * 360}deg`;
         const delay = `${i * 0.06}s`;
-        const hue = Math.random() > 0.5 ? '#f5a623' : '#fff';
+        const hue = Math.random() > 0.5 ? 'var(--gh-amber)' : 'var(--gh-fg)'; // allow-hex: confetti uses CSS vars not hex
         return (
           <span
             key={i}

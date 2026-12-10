@@ -1,6 +1,9 @@
 # Chain Support Matrix
 
-Last updated: Phase 04 — MULTI-CHAIN ADAPTERS & CAPABILITY REGISTRY
+Last updated: Upgrade Pack P08 — QA & Release Gate (2026-12-10)
+
+> **Important:** No EVM chain is marked `active`. EVM capabilities are `partial` or `planned`
+> only. Do not advertise EVM support as production-ready. See Known Limitations #1.
 
 ## Capability Status Legend
 
