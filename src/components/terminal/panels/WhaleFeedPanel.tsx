@@ -4,6 +4,8 @@
  * WhaleFeedPanel — recent large transactions for the focused token.
  * Data: /api/terminal/whales?address= (60 s cached, rate-limited).
  * Required footer: "RPC signatures only — partial history"
+ *
+ * P06: gated with TrialGate feature='terminal.whale_feed'.
  */
 
 import * as React from 'react';
@@ -17,6 +19,7 @@ import { useTerminalPoll } from '@/hooks/useTerminalPoll';
 import { explorerTxUrl } from '@/lib/explorer';
 import type { SupportedNetwork } from '@/lib/network/defaults';
 import { cn } from '@/lib/cn';
+import { TrialGate } from '@/components/entitlements/TrialGate';
 
 interface WhaleTxResponseData {
   transactions: Array<{
@@ -73,16 +76,17 @@ export function WhaleFeedPanel() {
   const updatedAt = data?.updatedAt ?? 0;
 
   return (
-    <TerminalPanel
-      title="Large Transactions"
-      source="Solana RPC getSignaturesForAddress"
-      updatedAt={address ? updatedAt : 0}
-      paused={address ? paused : false}
-      onTogglePause={() => address && setPaused(!paused)}
-      onRefresh={() => void refetch()}
-      expanded={expanded}
-      onToggleExpand={() => setExpanded((e) => !e)}
-    >
+    <TrialGate feature="terminal.whale_feed" resourceKey={address || 'global'}>
+      <TerminalPanel
+        title="Large Transactions"
+        source="Solana RPC getSignaturesForAddress"
+        updatedAt={address ? updatedAt : 0}
+        paused={address ? paused : false}
+        onTogglePause={() => address && setPaused(!paused)}
+        onRefresh={() => void refetch()}
+        expanded={expanded}
+        onToggleExpand={() => setExpanded((e) => !e)}
+      >
       {!address && (
         <EmptyState
           title="No token selected"
@@ -151,6 +155,7 @@ export function WhaleFeedPanel() {
       <div className="mt-auto border-t border-gh-border-subtle px-3 py-2 text-[10px] text-gh-subtle">
         RPC signatures only — partial history
       </div>
-    </TerminalPanel>
+      </TerminalPanel>
+    </TrialGate>
   );
 }

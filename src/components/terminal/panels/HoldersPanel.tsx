@@ -6,6 +6,8 @@
  * HONESTY (required by P05):
  * - Header MUST say: "Top largest accounts (Solana RPC) — not a full holder list"
  * - Cluster hints are labelled as *hints*
+ *
+ * P06: gated with TrialGate feature='terminal.holder_bubblemap'.
  */
 
 import * as React from 'react';
@@ -15,6 +17,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTerminal } from '../context';
 import { useTerminalPoll } from '@/hooks/useTerminalPoll';
+import { TrialGate } from '@/components/entitlements/TrialGate';
 
 interface HolderAccountResponse {
   address: string;
@@ -130,16 +133,17 @@ export function HoldersPanel() {
   const updatedAt = data?.updatedAt ?? 0;
 
   return (
-    <TerminalPanel
-      title="Holders & Concentration"
-      source="Top largest accounts (Solana RPC) — not a full holder list"
-      updatedAt={address ? updatedAt : 0}
-      paused={address ? paused : false}
-      onTogglePause={() => address && setPaused(!paused)}
-      onRefresh={() => void refetch()}
-      expanded={expanded}
-      onToggleExpand={() => setExpanded((e) => !e)}
-    >
+    <TrialGate feature="terminal.holder_bubblemap" resourceKey={address || 'global'}>
+      <TerminalPanel
+        title="Holders & Concentration"
+        source="Top largest accounts (Solana RPC) — not a full holder list"
+        updatedAt={address ? updatedAt : 0}
+        paused={address ? paused : false}
+        onTogglePause={() => address && setPaused(!paused)}
+        onRefresh={() => void refetch()}
+        expanded={expanded}
+        onToggleExpand={() => setExpanded((e) => !e)}
+      >
       {!address && (
         <EmptyState
           title="No token selected"
@@ -219,5 +223,6 @@ export function HoldersPanel() {
         </div>
       )}
     </TerminalPanel>
+    </TrialGate>
   );
 }

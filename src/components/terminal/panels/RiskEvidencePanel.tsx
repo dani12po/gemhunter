@@ -2,7 +2,7 @@
 
 /**
  * RiskEvidencePanel — ScoreBreakdown (Observed / Calculated / Unknown) for the
- * focused token, with the P06 AI-explanation placeholder.
+ * focused token, with the P06 AI-explanation placeholder (TrialGate gated).
  */
 
 import * as React from 'react';
@@ -11,6 +11,7 @@ import { TerminalPanel } from '../TerminalPanel';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
 import { useTerminal } from '../context';
+import { TrialGate } from '@/components/entitlements/TrialGate';
 
 interface EvidenceRow {
   label: string;
@@ -128,11 +129,13 @@ export function RiskEvidencePanel() {
             )}
           </div>
 
-          {/* AI placeholder (P06) */}
-          <div className="rounded border border-dashed border-gh-border px-3 py-3 text-center">
-            <BrainCircuit size={16} className="mx-auto mb-1 text-gh-subtle" />
-            <p className="text-xs text-gh-muted">AI analysis available with trial — coming in P06</p>
-          </div>
+          {/* AI placeholder (P06) — gated with TrialGate */}
+          <TrialGate feature="ai.deep_research" resourceKey={token.address}>
+            <div className="rounded border border-dashed border-gh-border px-3 py-3 text-center">
+              <BrainCircuit size={16} className="mx-auto mb-1 text-gh-subtle" />
+              <p className="text-xs text-gh-muted">AI deep research available with Pro plan</p>
+            </div>
+          </TrialGate>
 
           <p className="text-[10px] text-gh-subtle">
             Scores are heuristic indicators, not investment advice. &quot;Unknown&quot; means the data
