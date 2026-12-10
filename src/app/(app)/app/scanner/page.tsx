@@ -41,6 +41,9 @@ export default function ScannerPage() {
   return (
     <ErrorBoundary>
       <PageHeader title={T.pageTitle} subtitle={T.pageSubtitle} />
+      <p className="mb-4 text-xs text-gh-muted">
+        GEM HUNTER provides market data and analysis tools, not financial advice. Crypto assets are highly volatile.
+      </p>
       <TokenScanner
         tokens={tokens}
         allTokens={allTokens}

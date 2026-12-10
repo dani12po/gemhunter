@@ -14,6 +14,7 @@ import {
   BrainCircuit,
   CreditCard,
   Settings,
+  Code2,
   Menu,
   X,
   ChevronLeft,
@@ -89,6 +90,7 @@ const NAV: NavGroup[] = [
     items: [
       { icon: CreditCard, label: 'Subscription', href: '/app/subscription' },
       { icon: Settings, label: 'Settings', href: '/app/settings' },
+      { icon: Code2, label: 'Developers', href: '/app/developers' },
     ],
   },
 ];

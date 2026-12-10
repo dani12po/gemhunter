@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Shield, Flag } from 'lucide-react';
 import { Switch } from '@/components/ui/Switch';
 import { Button } from '@/components/ui/Button';
-import { Banner, PageHeader } from '@/components/ui';
+import { Banner, Badge, PageHeader, Skeleton } from '@/components/ui';
 import pkg from '../../../../../package.json';
 import {
   Dialog,
@@ -63,6 +63,77 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <div className="text-gh-subtle text-[10px] font-semibold uppercase tracking-widest mb-2 mt-6 first:mt-0">
       {children}
+    </div>
+  );
+}
+
+// ── Trial & quota panel ────────────────────────────────────────────────────
+
+interface TrialStatusData {
+  features: Record<string, { remaining: number; total: number }>;
+  aiQuota: { remaining: number; limit: number; resetAt: number } | null;
+}
+
+function TrialUsagePanel() {
+  const [data, setData] = useState<TrialStatusData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    fetch('/api/trial/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: TrialStatusData | null) => setData(d))
+      .catch(() => setData(null))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="bg-gh-card border border-gh-border rounded-lg px-4 py-3 space-y-2">
+        <Skeleton variant="line" />
+        <Skeleton variant="line" width="70%" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="bg-gh-card border border-gh-border rounded-lg px-4 py-3 text-xs text-gh-muted">
+        Trial usage not available.
+      </div>
+    );
+  }
+
+  const featureEntries = Object.entries(data.features ?? {});
+
+  return (
+    <div className="bg-gh-card border border-gh-border rounded-lg px-4 py-2 space-y-1">
+      {featureEntries.length > 0 ? featureEntries.map(([featureId, usage]) => (
+        <div key={featureId} className="flex items-center justify-between gap-2 py-1.5 border-b border-gh-border-subtle last:border-0">
+          <span className="text-xs text-gh-muted font-mono">{featureId}</span>
+          <div className="flex items-center gap-2">
+            <Badge variant={usage.remaining > 0 ? 'positive' : 'neutral'} size="sm">
+              {usage.remaining}/{usage.total} left
+            </Badge>
+          </div>
+        </div>
+      )) : (
+        <p className="py-2 text-xs text-gh-muted">No trial usage recorded yet.</p>
+      )}
+
+      {data.aiQuota && (
+        <div className="pt-2 border-t border-gh-border-subtle">
+          <div className="flex items-center justify-between gap-2 py-1">
+            <span className="text-xs text-gh-muted">AI quota today</span>
+            <Badge variant={data.aiQuota.remaining > 0 ? 'info' : 'warning'} size="sm">
+              {data.aiQuota.remaining}/{data.aiQuota.limit} remaining
+            </Badge>
+          </div>
+          <p className="text-[10px] text-gh-subtle">
+            Resets at {new Date(data.aiQuota.resetAt).toLocaleTimeString()}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -282,6 +353,10 @@ export default function SettingsPage() {
           </Dialog>
         </SettingRow>
       </div>
+
+      {/* ── Usage & Quotas ───────────────────────────────────────────────── */}
+      <SectionTitle>Usage &amp; Quotas</SectionTitle>
+      <TrialUsagePanel />
 
       {/* ── About ───────────────────────────────────────────────────────── */}
       <SectionTitle>About</SectionTitle>

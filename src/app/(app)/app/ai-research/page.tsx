@@ -20,6 +20,8 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
+import { Stagger, StaggerItem } from '@/components/motion/Stagger';
+import { TrialGate } from '@/components/entitlements/TrialGate';
 import { AI_CONTENT as C, type AiMode, type AiQuotaUiState } from '@/content/ai';
 import { resolveAiQuotaUiState } from '@/content/ai';
 import type { AiResponse } from '@/lib/ai/types';
@@ -44,7 +46,7 @@ function toKeyPoints(text: string): string[] {
   return text
     .split(/(?<=\.)\s+|\n+/)
     .map((s) => s.trim())
-    .filter((s) => s.length > 3 && !s.startsWith('AI-generated'))
+    .filter((s) => s.length > 3 && !s.startsWith('Deterministic analysis') && !s.startsWith('AI-generated'))
     .slice(0, 8);
 }
 
@@ -103,6 +105,8 @@ function ResultView({ response, label }: { response: AiResponse; label?: string 
         .map(([, v]) => formatEvidenceValue(v))
     : [];
 
+  const isServerAi = response.isModelGenerated;
+
   return (
     <Card>
       <CardHeader>
@@ -112,25 +116,26 @@ function ResultView({ response, label }: { response: AiResponse; label?: string 
             {response.confidence} confidence
           </Badge>
           <Badge
-            variant={response.isModelGenerated ? 'info' : 'warning'}
+            variant={isServerAi ? 'info' : 'warning'}
+            dot={isServerAi}
             size="sm"
-            title={response.isModelGenerated ? C.modeServerExplanation : C.modeOfflineExplanation}
+            title={isServerAi ? C.modeServerExplanation : C.modeOfflineExplanation}
           >
-            {response.isModelGenerated ? C.modeServer : C.modeOffline}
+            {isServerAi ? C.modeServer : 'Deterministic fallback — not AI-generated'}
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Key points */}
+        {/* Key points with Stagger */}
         <section aria-label={C.resultKeyPoints}>
           <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-gh-muted">
             {C.resultKeyPoints}
           </div>
-          <ul className="list-inside list-disc space-y-1 text-sm text-gh-text">
+          <Stagger as="ul" className="list-inside list-disc space-y-1 text-sm text-gh-text">
             {keyPoints.map((p, i) => (
-              <li key={i}>{p}</li>
+              <StaggerItem key={i} as="li">{p}</StaggerItem>
             ))}
-          </ul>
+          </Stagger>
         </section>
 
         {/* Risks */}
@@ -157,7 +162,7 @@ function ResultView({ response, label }: { response: AiResponse; label?: string 
           </ul>
         </section>
 
-        {/* Evidence */}
+        {/* Evidence with Stagger */}
         <section aria-label={C.resultEvidence}>
           <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-gh-muted">
             {C.resultEvidence}
@@ -165,19 +170,22 @@ function ResultView({ response, label }: { response: AiResponse; label?: string 
           <div className="overflow-x-auto rounded-md border border-gh-border-subtle">
             <table className="w-full text-xs">
               <tbody>
-                {response.evidences.map((ev, i) =>
-                  Object.entries(ev.data).map(([k, v]) => (
-                    <tr
-                      key={`${i}-${k}`}
-                      className="border-b border-gh-border-subtle last:border-0"
-                    >
-                      <td className="px-3 py-1.5 text-gh-muted">{k}</td>
-                      <td className="px-3 py-1.5 font-mono tabular-nums text-gh-text">
-                        {formatEvidenceValue(v)}
-                      </td>
-                    </tr>
-                  )),
-                )}
+                <Stagger as="tbody">
+                  {response.evidences.map((ev, i) =>
+                    Object.entries(ev.data).map(([k, v]) => (
+                      <StaggerItem
+                        key={`${i}-${k}`}
+                        as="tr"
+                        className="border-b border-gh-border-subtle last:border-0"
+                      >
+                        <td className="px-3 py-1.5 text-gh-muted">{k}</td>
+                        <td className="px-3 py-1.5 font-mono tabular-nums text-gh-text">
+                          {formatEvidenceValue(v)}
+                        </td>
+                      </StaggerItem>
+                    )),
+                  )}
+                </Stagger>
               </tbody>
             </table>
           </div>
@@ -358,19 +366,21 @@ function AiResearchInner() {
         )}
 
         {!loading && primary && (
-          <>
-            {mode === 'compare' ? (
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <ResultView response={primary} label="A" />
-                {secondary && <ResultView response={secondary} label="B" />}
+          <TrialGate feature="ai.deep_research" resourceKey={tokenAddress.trim()}>
+            <>
+              {mode === 'compare' ? (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <ResultView response={primary} label="A" />
+                  {secondary && <ResultView response={secondary} label="B" />}
+                </div>
+              ) : (
+                <ResultView response={primary} />
+              )}
+              <div className="flex justify-end">
+                <CopyButton value={resultText} label={C.copyResult} copiedLabel={C.copied} />
               </div>
-            ) : (
-              <ResultView response={primary} />
-            )}
-            <div className="flex justify-end">
-              <CopyButton value={resultText} label={C.copyResult} copiedLabel={C.copied} />
-            </div>
-          </>
+            </>
+          </TrialGate>
         )}
 
         {!loading && !primary && !error && quotaState.kind !== 'exceeded' && (

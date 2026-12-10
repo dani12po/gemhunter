@@ -17,6 +17,8 @@ import {
   StaleDataBadge,
   Badge,
 } from '@/components/ui';
+import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
+import { Stagger, StaggerItem } from '@/components/motion/Stagger';
 import { detectAddressNamespace } from '@/lib/chain/detectAddress';
 import type { DataProvenance } from '@/lib/domain/provenance';
 
@@ -41,12 +43,6 @@ interface WalletResponse {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function fmtSol(sol: string): string {
-  const n = parseFloat(sol);
-  if (!Number.isFinite(n)) return '—';
-  return n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 9 });
-}
 
 function fmtAmount(amount: string): string {
   const n = parseFloat(amount);
@@ -185,7 +181,11 @@ export default function WalletDetailPage({ params }: { params: Promise<{ address
           ) : (
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold font-mono tabular-nums text-gh-text">
-                {fmtSol(nativeBalance.sol)}
+                <AnimatedNumber
+                  value={solNum}
+                  format={(n) => n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 9 })}
+                  flash
+                />
               </span>
               <span className="text-sm text-gh-muted">SOL</span>
             </div>
@@ -221,10 +221,11 @@ export default function WalletDetailPage({ params }: { params: Promise<{ address
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <Stagger as="tbody">
                   {tokenBalances.map((tb) => (
-                    <tr
+                    <StaggerItem
                       key={tb.mint}
+                      as="tr"
                       className="border-b border-gh-border-subtle last:border-0 hover:bg-gh-card-hover"
                     >
                       <td className="px-4 py-2">
@@ -236,9 +237,9 @@ export default function WalletDetailPage({ params }: { params: Promise<{ address
                       <td className="px-4 py-2 text-right">
                         <Badge variant="neutral" size="sm">{tb.decimals}</Badge>
                       </td>
-                    </tr>
+                    </StaggerItem>
                   ))}
-                </tbody>
+                </Stagger>
               </table>
             </div>
           )}
