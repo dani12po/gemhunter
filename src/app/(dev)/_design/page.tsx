@@ -21,6 +21,13 @@ import {
   AddressChip,
   StaleDataBadge,
 } from '@/components/ui';
+import {
+  AnimatedNumber,
+  HoverLift,
+  Pressable,
+  Stagger,
+  StaggerItem,
+} from '@/components/motion';
 
 // Guard: dev-only page
 export default function DesignPage() {
@@ -304,6 +311,100 @@ export default function DesignPage() {
             />
           </CardContent>
         </Card>
+      </Section>
+
+      {/* ══════════════════════════════════════════════
+          SECTION: Motion Primitives
+      ══════════════════════════════════════════════ */}
+      <Section title="Motion Primitives (P02)">
+        <p className="mb-4 text-xs text-gh-muted">
+          All motion components respect{' '}
+          <code className="rounded bg-gh-raised px-1 py-0.5 font-mono text-[11px]">
+            prefers-reduced-motion
+          </code>
+          . Disable in OS accessibility settings to see animations.
+        </p>
+
+        {/* AnimatedNumber */}
+        <div className="mb-6">
+          <p className="mb-2 text-xs font-semibold text-gh-subtle uppercase tracking-wider">AnimatedNumber</p>
+          <div className="flex flex-wrap items-center gap-6">
+            <div className="flex flex-col items-center gap-1">
+              <AnimatedNumber value={0} className="text-2xl font-bold text-gh-text" />
+              <span className="text-xs text-gh-muted">Zero</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <AnimatedNumber value={-1234} className="text-2xl font-bold text-negative" />
+              <span className="text-xs text-gh-muted">Negative</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <AnimatedNumber value={1_234_567} className="text-2xl font-bold text-accent" />
+              <span className="text-xs text-gh-muted">1.23M</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <AnimatedNumber value={4_200_000_000} className="text-2xl font-bold text-positive" />
+              <span className="text-xs text-gh-muted">4.20B</span>
+            </div>
+          </div>
+        </div>
+
+        {/* HoverLift */}
+        <div className="mb-6">
+          <p className="mb-2 text-xs font-semibold text-gh-subtle uppercase tracking-wider">HoverLift</p>
+          <div className="flex flex-wrap gap-3">
+            {(['amber', 'green', 'red', 'none'] as const).map((glow) => (
+              <HoverLift key={glow} glow={glow}>
+                <Card className="w-32 cursor-pointer">
+                  <CardContent>
+                    <p className="text-xs text-gh-muted">Glow: {glow}</p>
+                    <p className="text-sm font-semibold text-gh-text">Hover me</p>
+                  </CardContent>
+                </Card>
+              </HoverLift>
+            ))}
+          </div>
+        </div>
+
+        {/* Pressable */}
+        <div className="mb-6">
+          <p className="mb-2 text-xs font-semibold text-gh-subtle uppercase tracking-wider">Pressable</p>
+          <div className="flex flex-wrap gap-3">
+            <Pressable>
+              <Button variant="primary">Press me (div)</Button>
+            </Pressable>
+            <Pressable as="button" scale={0.9}>
+              <span className="inline-flex h-10 items-center rounded-md border border-gh-border bg-gh-card px-4 text-sm text-gh-text">
+                Press me (button, scale 0.9)
+              </span>
+            </Pressable>
+          </div>
+        </div>
+
+        {/* Stagger + StaggerItem */}
+        <div className="mb-6">
+          <p className="mb-2 text-xs font-semibold text-gh-subtle uppercase tracking-wider">Stagger / StaggerItem</p>
+          <Stagger className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'].map((name) => (
+              <StaggerItem key={name}>
+                <Card className="text-center">
+                  <CardContent className="py-3">
+                    <p className="text-xs font-semibold text-gh-text">{name}</p>
+                  </CardContent>
+                </Card>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
+
+        {/* Badge pulse variant */}
+        <div className="mb-6">
+          <p className="mb-2 text-xs font-semibold text-gh-subtle uppercase tracking-wider">Badge — Pulse variant</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge variant="pulse" dot>Live</Badge>
+            <Badge variant="positive" dot>Active</Badge>
+            <Badge variant="warning" dot>Stale</Badge>
+          </div>
+        </div>
       </Section>
     </div>
   );
